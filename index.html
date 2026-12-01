@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A.N.A. – Accueil des Nouveaux Arrivants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: chaleureux, festif, accueillant — l'affiche d'une association de quartier.
+   IDEA: la maquette A.N.A. reproduite fidèlement, rendue vivante (inscriptions réelles).
+   PICTURE: la photo de groupe devant la cathédrale, coupée par une vague violette.
+   COLOUR and TYPE: violet profond, magenta, jaune vif sur blanc ; Nunito, titres en italique 900.
+   LAYOUT: en-tête, bandeau, sorties, valeurs, pied de page — identiques sur ordinateur et mobile. */
+:root{color-scheme:light;--violet:#4b136f;--violet2:#6a1b9a;--magenta:#c81f9e;--jaune:#fcd21f;--jaune2:#f7b500;--lav:#f7f1fc;--ink:#2a1238;--muted:#5d4a6b;--line:#eadff3}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+h1,h2,.it{font-style:italic;font-weight:900;color:var(--violet);line-height:1.05;text-wrap:balance;margin:0}
+.rays{display:inline-block;width:38px;height:34px;vertical-align:middle}
+
+/* Boutons */
+.btn{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;font-weight:800;text-decoration:none;min-height:44px;padding:10px 22px;transition:transform .15s,box-shadow .15s}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--magenta);outline-offset:2px}
+.btn-y{background:var(--jaune);color:var(--violet);box-shadow:0 6px 16px rgba(247,181,0,.35)}
+.btn-y:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(247,181,0,.45)}
+.btn-v{background:linear-gradient(90deg,var(--violet2),#8e24aa);color:#fff;font-size:15px;padding:8px 20px}
+.btn-v:hover{transform:translateY(-2px)}
+.btn svg{width:22px;height:22px;flex:none}
+.btn-big{font-size:22px;padding:14px 30px}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+
+/* En-tête */
+header{position:sticky;top:0;z-index:20;background:#fff;box-shadow:0 2px 14px rgba(75,19,111,.08)}
+.hd{display:flex;align-items:center;gap:24px;min-height:76px}
+.logo{display:flex;align-items:center;gap:8px;text-decoration:none;flex:none}
+.logo img{width:62px;height:auto}
+.logo b{display:block;font-size:36px;font-weight:900;color:var(--violet);line-height:.9;letter-spacing:.5px}
+.logo small{display:block;font-size:9.5px;font-weight:800;color:var(--violet);letter-spacing:.2px}
+.sep{width:1px;height:36px;background:var(--line)}
+nav.main{display:flex;align-items:center;gap:6px;margin-left:auto}
+nav.main>a,.dd>button{color:var(--violet);font-weight:800;text-decoration:none;padding:10px 12px;border:0;background:none;border-radius:10px;font-size:16px}
+nav.main>a.on{color:var(--magenta);box-shadow:inset 0 -3px 0 var(--jaune)}
+nav.main>a:hover,.dd>button:hover{color:var(--magenta)}
+.dd{position:relative}
+.dd>button::after{content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin:0 0 3px 8px}
+.dd ul{position:absolute;top:100%;left:0;list-style:none;margin:6px 0 0;padding:8px;background:#fff;border-radius:14px;box-shadow:0 12px 30px rgba(75,19,111,.18);min-width:220px;display:none}
+.dd.open ul{display:block}
+.dd ul a{display:block;padding:10px 12px;border-radius:8px;text-decoration:none;font-weight:700;color:var(--violet)}
+.dd ul a:hover{background:var(--lav)}
+.burger{display:none;margin-left:auto;background:none;border:0;width:48px;height:48px;padding:10px}
+.burger span{display:block;height:4px;border-radius:2px;background:var(--violet);margin:5px 0}
+.drawer{display:none}
+
+/* Bandeau */
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);background:#fff;overflow:hidden}
+.hero .txt{position:relative;z-index:2;padding:clamp(28px,4vw,52px) 0 72px max(5vw,16px)}
+.hero h1{font-size:clamp(34px,4.3vw,52px)}
+.hero h1 em{color:var(--magenta);font-style:italic;display:block}
+.hero p{font-size:19px;font-weight:700;color:var(--violet);margin:16px 0 26px;max-width:30ch}
+.hero .ph{position:relative;min-height:340px}
+.hero .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
+.hero .ph::before{content:"";position:absolute;inset:0 auto 0 -1px;width:22%;background:linear-gradient(90deg,#fff 10%,rgba(255,255,255,0));z-index:1}
+.wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:70px;z-index:3;display:block}
+.hero .hr{position:absolute;right:-64px;top:clamp(14px,2.6vw,34px);width:50px;height:46px;z-index:3}
+.swoosh{position:absolute;left:0;top:0;width:180px;height:60px;z-index:1}
+
+/* Sorties */
+.sec{padding:clamp(30px,4vw,48px) 0}
+.sh{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.sh h2{font-size:clamp(28px,3vw,38px)}
+.link{color:var(--violet);font-weight:800;text-decoration:none;border-bottom:2px solid var(--violet);display:inline-flex;align-items:center;gap:6px;background:none;border-top:0;border-left:0;border-right:0;padding:4px 0}
+.link:hover{color:var(--magenta);border-color:var(--magenta)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.card{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 28px rgba(75,19,111,.12)}
+.card .im{position:relative;min-height:240px}
+.card .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:8px;background:var(--violet2);color:#fff;font-weight:800;font-size:14px;padding:7px 14px;border-radius:999px;border:2px solid #fff}
+.tag svg{width:20px;height:20px}
+.card .bd{padding:18px 18px 16px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:21px;line-height:1.15;color:var(--violet);font-weight:800}
+.meta{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--violet)}
+.meta svg{width:18px;height:18px;flex:none;color:var(--magenta)}
+.card p{margin:2px 0;font-size:14.5px;color:var(--muted);line-height:1.4}
+.places{font-size:13.5px;font-weight:800;color:var(--muted)}
+.places.full{color:var(--magenta)}
+.card .btn{margin-top:auto;align-self:flex-start}
+.dots{display:none;justify-content:center;gap:10px;margin-top:16px}
+.dots button{width:14px;height:14px;border-radius:50%;border:2px solid var(--violet2);background:#fff;padding:0}
+.dots button.on{background:var(--violet)}
+.dots button::before{content:"";display:block;width:44px;height:44px;margin:-17px}
+
+/* Valeurs */
+.vals h2{text-align:center;font-size:clamp(28px,3vw,38px);margin-bottom:18px}
+.vrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--lav);border-radius:18px;padding:22px 10px}
+.v{display:flex;gap:16px;align-items:center;padding:6px 22px}
+.v+.v{border-left:2px solid var(--line)}
+.ic{flex:none;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--magenta),var(--violet2));color:var(--jaune)}
+.ic.y{background:var(--magenta)}
+.ic svg{width:38px;height:38px}
+.v h3{margin:0;font-size:22px;color:var(--violet);font-weight:800}
+.v p{margin:2px 0 0;font-size:14.5px;color:var(--muted);line-height:1.4}
+
+/* Pied de page */
+footer{position:relative;margin-top:40px;background:linear-gradient(100deg,#5a1580,#8e1fa3 60%,#b02aa8);color:#fff;overflow:hidden}
+footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
+.ft{position:relative;display:flex;align-items:center;gap:28px;flex-wrap:wrap;padding:80px 0 34px}
+.ft .logo b,.ft .logo small{color:#fff}
+.ft .sep{background:rgba(255,255,255,.35);height:44px}
+.fi{display:flex;align-items:center;gap:12px;font-weight:700;text-decoration:none}
+.fi svg{width:30px;height:30px;flex:none}
+.sky{position:absolute;right:0;bottom:0;width:min(420px,45%);height:110px;opacity:.55}
+.legal{position:relative;font-size:13px;opacity:.8;padding-bottom:22px}
+
+/* Fenêtres */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(42,18,56,.55);display:none;align-items:center;justify-content:center;padding:16px}
+.ov.open{display:flex}
+.dlg{background:#fff;border-radius:20px;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:26px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.dlg h2{font-size:28px;margin-bottom:4px}
+.dlg .sub{color:var(--muted);font-weight:700;margin:0 0 16px}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:var(--lav);border-radius:50%;font-size:24px;color:var(--violet);line-height:1}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.f label{display:flex;flex-direction:column;gap:4px;font-weight:800;font-size:14px;color:var(--violet)}
+.f .w{grid-column:1/-1}
+.f input[type=text],.f input[type=email],.f input[type=tel]{font:inherit;font-size:16px;padding:11px 13px;border:2px solid var(--line);border-radius:12px;min-height:46px}
+.f input:focus{border-color:var(--violet2);outline:none}
+.chk{flex-direction:row!important;align-items:flex-start;gap:10px!important;font-weight:600!important;color:var(--muted)!important}
+.chk input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--violet)}
+.err{color:#b00020;font-weight:700;font-size:14px;min-height:20px;margin:6px 0 0}
+.note{background:var(--lav);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--muted);margin:12px 0}
+.ok{font-size:17px}
+.ok strong{color:var(--violet)}
+.acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.cal{list-style:none;padding:0;margin:0}
+.cal li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.cal .d{background:var(--violet);color:#fff;border-radius:12px;text-align:center;padding:6px;font-weight:800;line-height:1.1;white-space:nowrap}
+.cal .d b{display:block;font-size:26px;color:var(--jaune)}
+.cal h3{margin:0;font-size:17px;color:var(--violet)}
+.cal small{color:var(--muted);font-weight:700}
+.proto{font-size:12.5px;color:var(--muted);text-align:center;margin:8px 0 0}
+
+/* Mobile : mêmes éléments, disposition empilée */
+@media(max-width:980px){
+  nav.main,.hd>.sep,.hd>.btn-y{display:none}
+  .burger{display:block}
+  .drawer.open{display:block;border-top:1px solid var(--line);padding:8px 0 16px}
+  .drawer a{display:block;padding:12px 4px;font-weight:800;color:var(--violet);text-decoration:none;border-bottom:1px solid var(--lav)}
+  .drawer a.sub{padding-left:22px;font-weight:700}
+  .drawer .btn{margin-top:12px;justify-content:center;width:100%}
+  .hero{grid-template-columns:1fr}
+  .hero .ph{order:-1;min-height:0;aspect-ratio:16/9}
+  .hero .ph::before,.swoosh{display:none}
+  .sh h2{font-size:27px}
+  .hero .txt{padding:22px max(5vw,16px) 64px}
+  .hero .rays{display:none}
+  .cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding:4px 2px 10px;scrollbar-width:none}
+  .cards::-webkit-scrollbar{display:none}
+  .card{flex:0 0 100%;scroll-snap-align:center;grid-template-columns:1fr}
+  .card .im{min-height:0;aspect-ratio:16/9}
+  .dots{display:flex}
+  .vrow{grid-template-columns:1fr;padding:10px}
+  .v{padding:14px 10px}
+  .v+.v{border-left:0;border-top:2px solid var(--line)}
+  .ft{flex-direction:column;align-items:flex-start;gap:18px}
+  .ft .sep{display:none}
+}
+@media(max-width:600px){
+  .logo img{width:50px}.logo b{font-size:30px}.logo small{font-size:8px}
+  .hero p{font-size:17px}
+  .btn-big{font-size:20px;width:100%;justify-content:center}
+  .f{grid-template-columns:1fr}
+  .cal li{grid-template-columns:76px minmax(0,1fr)}
+  .cal li .btn{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><g fill="currentColor"><circle cx="8" cy="14" r="1.3"/><circle cx="12" cy="14" r="1.3"/><circle cx="16" cy="14" r="1.3"/><circle cx="8" cy="18" r="1.3"/><circle cx="12" cy="18" r="1.3"/></g></symbol>
+  <symbol id="i-arr" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="currentColor"/><circle cx="12" cy="9.5" r="2.6" fill="#fff"/></symbol>
+  <symbol id="i-grp" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="9" r="2.3"/><circle cx="19" cy="9" r="2.3"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0zM1 18.5a4 4 0 0 1 5.6-3.7A7 7 0 0 0 5 19H1zM23 18.5a4 4 0 0 0-5.6-3.7A7 7 0 0 1 19 19h4z"/></g></symbol>
+  <symbol id="i-mus" viewBox="0 0 24 24"><path d="M12 2 2 7h20zM4 9h16v2H4zM5 12h2.5v6H5zM10.75 12h2.5v6h-2.5zM16.5 12H19v6h-2.5zM3 19h18v3H3z" fill="currentColor"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 48 48"><path d="M4 22l8-8 8 3 5-3 7 2 12 6-4 8-5 1-6 6c-2 2-4 1-5 0l-1-1c-2 1-4 0-4-2-2 0-3-2-3-3-2 0-3-2-2-4l-3-2z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M20 17l-5 6c-1 2 1 4 3 3l6-5 9 8M23 31l3 3M19 28l3 3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-ppl" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="24" cy="15" r="6"/><circle cx="11" cy="19" r="4.5"/><circle cx="37" cy="19" r="4.5"/><path d="M13 40c0-7 5-12 11-12s11 5 11 12zM3 37c0-5 3.5-8 8-8 2 0 3.5.6 5 1.6M45 37c0-5-3.5-8-8-8-2 0-3.5.6-5 1.6"/></g></symbol>
+  <symbol id="i-loc" viewBox="0 0 48 48"><path d="M24 44S38 30 38 19a14 14 0 0 0-28 0c0 11 14 25 14 25z" fill="currentColor"/><circle cx="24" cy="19" r="5.5" fill="#c81f9e"/></symbol>
+  <symbol id="i-rays" viewBox="0 0 40 36"><g stroke="#fcd21f" stroke-width="5" stroke-linecap="round"><path d="M14 4l6 9M4 16l11 4M8 30l10-4"/></g></symbol>
+</svg>
+
+<header>
+  <div class="wrap hd">
+    <a class="logo" href="#accueil" aria-label="A.N.A. – Accueil des Nouveaux Arrivants, retour à l'accueil">
+      <img src="img/logo.png" alt="">
+      <span><b>A.N.A.</b><small>ACCUEIL DES NOUVEAUX ARRIVANTS</small></span>
+    </a>
+    <span class="sep"></span>
+    <nav class="main" aria-label="Menu principal">
+      <a href="#accueil" class="on">Accueil</a>
+      <div class="dd" id="dd">
+        <button type="button" aria-expanded="false" aria-controls="ddm">L'association</button>
+        <ul id="ddm">
+          <li><a href="#valeurs">Qui sommes-nous ?</a></li>
+          <li><a href="#valeurs">Nos valeurs</a></li>
+          <li><a href="#sorties">Nos sorties</a></li>
+        </ul>
+      </div>
+      <a href="#valeurs">Découvrir Rouen</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="btn btn-y" href="#sorties"><svg><use href="#i-cal"/></svg>Inscription</a>
+    <button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
+  </div>
+  <div class="wrap drawer" id="drawer">
+    <a href="#accueil">Accueil</a>
+    <a href="#valeurs">L'association</a>
+    <a class="sub" href="#valeurs">Qui sommes-nous ?</a>
+    <a class="sub" href="#valeurs">Nos valeurs</a>
+    <a href="#valeurs">Découvrir Rouen</a>
+    <a href="#contact">Contact</a>
+    <a class="btn btn-y" href="#sorties"><svg><use href="#i-cal"/></svg>Inscription</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="accueil">
+    <svg class="swoosh" viewBox="0 0 180 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h180C120 10 60 30 0 60z" fill="#fcd21f"/><path d="M0 0h120C80 8 40 24 0 44z" fill="#8e24aa"/></svg>
+    <div class="txt">
+      <svg class="rays hr" aria-hidden="true"><use href="#i-rays"/></svg>
+      <h1>Faites de nouvelles <em>rencontres</em> près de chez vous</h1>
+      <p>Des sorties, des découvertes et des moments de convivialité avec l'ANA.</p>
+      <a class="btn btn-y btn-big" href="#sorties"><svg><use href="#i-cal"/></svg>Inscription<svg><use href="#i-arr"/></svg></a>
+    </div>
+    <div class="ph"><img src="img/hero.jpg" alt="Un groupe d'amis souriants devant la cathédrale de Rouen"></div>
+    <svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 50C300 10 520 70 800 40S1240 0 1440 20V70H0z" fill="#fcd21f"/>
+      <path d="M0 58C320 22 540 76 820 48S1250 10 1440 30V70H0z" fill="#9c27b0"/>
+      <path d="M0 66C340 40 560 82 840 58S1260 26 1440 44V70H0z" fill="#fff"/>
+    </svg>
+  </section>
+
+  <section class="sec" id="sorties" aria-labelledby="t-sorties">
+    <div class="wrap">
+      <div class="sh">
+        <h2 id="t-sorties"><svg class="rays" aria-hidden="true"><use href="#i-rays"/></svg> Nos prochaines sorties</h2>
+        <button class="link" type="button" id="openCal">Voir le calendrier des sorties <svg width="20" height="20"><use href="#i-arr"/></svg></button>
+      </div>
+      <div class="cards" id="cards" tabindex="0" aria-label="Prochaines sorties, faites défiler"></div>
+      <div class="dots" id="dots" aria-label="Choisir une sortie"></div>
+      <p class="proto">Prototype : les sorties, dates et places sont des exemples.</p>
+    </div>
+  </section>
+
+  <section class="sec vals" id="valeurs" aria-labelledby="t-vals">
+    <div class="wrap">
+      <h2 id="t-vals">L'ANA, c'est avant tout des rencontres <svg class="rays" aria-hidden="true"><use href="#i-rays"/></svg></h2>
+      <div class="vrow">
+        <div class="v"><span class="ic"><svg><use href="#i-hand"/></svg></span><div><h3>Accueil</h3><p>Accompagner les nouveaux habitants et faciliter leur intégration.</p></div></div>
+        <div class="v"><span class="ic"><svg style="color:#fff"><use href="#i-ppl"/></svg></span><div><h3>Convivialité</h3><p>Partager des moments simples et chaleureux, en toute bienveillance.</p></div></div>
+        <div class="v"><span class="ic y"><svg><use href="#i-loc"/></svg></span><div><h3>Vie locale</h3><p>Découvrir Rouen et sa région à travers des sorties variées et accessibles à tous.</p></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer id="contact">
+  <svg class="top" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 0h1440v20C1180 50 900 10 640 30S220 50 0 22z" fill="#fff"/>
+    <path d="M0 22C220 50 420 34 640 30S1180 50 1440 20v8C1180 58 900 20 640 38S220 58 0 30z" fill="#fcd21f"/>
+  </svg>
+  <svg class="sky" viewBox="0 0 420 110" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+    <g fill="#f3a6f0">
+      <path d="M0 110V92h30v-8h20v8h24V80h14v12h30v18z"/>
+      <path d="M118 110V60l6-6 6 6v-8h8v-20l6-24 6 24v20h8v8l6-6 6 6v50z"/>
+      <path d="M180 110V70h10V50l5-14 5 14v20h10v40z"/>
+      <path d="M216 96c40-38 110-38 150 0" fill="none" stroke="#f3a6f0" stroke-width="5"/>
+      <path d="M216 96h204v14H216z"/>
+      <path d="M236 96v-14M266 96V72M300 96V68M334 96V72M364 96V82" stroke="#f3a6f0" stroke-width="3"/>
+    </g>
+  </svg>
+  <div class="wrap">
+    <div class="ft">
+      <a class="logo" href="#accueil" aria-label="Retour à l'accueil">
+        <img src="img/logo.png" alt="">
+        <span><b>A.N.A.</b><small>ACCUEIL DES NOUVEAUX ARRIVANTS</small></span>
+      </a>
+      <span class="sep"></span>
+      <a class="fi" href="mailto:assoana76@gmail.com"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>assoana76@gmail.com</a>
+      <span class="sep"></span>
+      <a class="fi" href="https://www.facebook.com/" rel="noopener"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M13.2 21v-7h2.3l.4-2.8h-2.7V9.5c0-.8.3-1.4 1.4-1.4H16V5.6c-.3 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v2.1H8v2.8h2.4v7z" fill="#7b1fa2"/></svg><span>Suivez-nous sur Facebook<br>ANA Association</span></a>
+    </div>
+    <p class="legal">© 2026 A.N.A. – Accueil des Nouveaux Arrivants · Agglomération de Rouen</p>
+  </div>
+</footer>
+
+<!-- Fenêtre d'inscription -->
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dt">
+  <div class="dlg">
+    <button class="x" type="button" data-close aria-label="Fermer">×</button>
+    <div id="dbody"></div>
+  </div>
+</div>
+
+<script>
+{
+const TODAY=new Date(); // date du jour
+const sorties=[
+  {id:'corderie',titre:'Visite guidée de la Corderie Vallois',type:'Visite culturelle',icone:'i-mus',date:new Date(2026,11,5,14,30),lieu:'Notre-Dame-de-Bondeville',desc:"Une visite guidée d'un site industriel emblématique, entre patrimoine et savoir-faire.",img:'img/corderie.jpg',places:15,inscrits:13,attente:0,attenteMax:5},
+  {id:'noel',titre:'À la découverte du Marché de Noël de Rouen',type:'Sortie conviviale',icone:'i-grp',date:new Date(2026,11,12,17,0),lieu:'Rouen',desc:"Une sortie conviviale pour profiter de l'ambiance magique du Marché de Noël de Rouen.",img:'img/noel.jpg',places:20,inscrits:20,attente:3,attenteMax:5}
+];
+const mes={}; // inscriptions de ce visiteur : id -> {statut, rang}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtD=d=>d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const fmtH=d=>d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':','h');
+const veille=d=>{const v=new Date(d);v.setDate(v.getDate()-1);return v};
+const peutAnnuler=s=>TODAY<new Date(s.date.getFullYear(),s.date.getMonth(),s.date.getDate()-1,23,59);
+const reste=s=>Math.max(0,s.places-s.inscrits);
+const etat=s=>{
+  if(mes[s.id]) return mes[s.id].statut==='inscrit'?{t:'Vous êtes inscrit(e)',c:''}:{t:`Vous êtes en liste d'attente (n° ${mes[s.id].rang})`,c:'full'};
+  if(reste(s)>0) return {t:`${reste(s)} place${reste(s)>1?'s':''} restante${reste(s)>1?'s':''} sur ${s.places}`,c:''};
+  if(s.attente<s.attenteMax) return {t:`Complet · liste d'attente : ${s.attenteMax-s.attente} place${s.attenteMax-s.attente>1?'s':''}`,c:'full'};
+  return {t:'Complet, liste d\'attente pleine',c:'full'};
+};
+const bouton=s=>{
+  if(mes[s.id]) return `<button class="btn btn-v" type="button" data-gerer="${s.id}"><svg><use href="#i-cal"/></svg>Mon inscription<svg><use href="#i-arr"/></svg></button>`;
+  const ferme=reste(s)===0&&s.attente>=s.attenteMax;
+  return `<button class="btn btn-v" type="button" data-ins="${s.id}" ${ferme?'disabled':''}><svg><use href="#i-cal"/></svg>${reste(s)>0?'Inscription':"Liste d'attente"}<svg><use href="#i-arr"/></svg></button>`;
+};
+function render(){
+  const list=[...sorties].sort((a,b)=>a.date-b.date);
+  $('#cards').innerHTML=list.map(s=>{const e=etat(s);return `
+  <article class="card" id="c-${s.id}">
+    <div class="im"><img src="${s.img}" alt="${esc(s.titre)}"><span class="tag"><svg><use href="#${s.icone}"/></svg>${esc(s.type)}</span></div>
+    <div class="bd">
+      <h3>${esc(s.titre)}</h3>
+      <div class="meta"><svg><use href="#i-cal"/></svg>${esc(fmtD(s.date))} · ${fmtH(s.date)}</div>
+      <div class="meta"><svg><use href="#i-pin"/></svg>${esc(s.lieu)}</div>
+      <p>${esc(s.desc)}</p>
+      <div class="places ${e.c}">${esc(e.t)}</div>
+      ${bouton(s)}
+    </div>
+  </article>`}).join('');
+  $('#dots').innerHTML=list.map((s,i)=>`<button type="button" aria-label="Sortie ${i+1} : ${esc(s.titre)}" data-dot="${s.id}" class="${i===0?'on':''}"></button>`).join('');
+}
+const ov=$('#ov'),body=$('#dbody');let last=null;
+function ouvrir(html){last=document.activeElement;body.innerHTML=html;ov.classList.add('open');(body.querySelector('input,button.btn')||ov.querySelector('.x')).focus()}
+function fermer(){ov.classList.remove('open');if(last)last.focus()}
+function formulaire(s){
+  const att=reste(s)===0;
+  ouvrir(`<h2 id="dt">${att?"Liste d'attente":'Inscription'}</h2>
+  <p class="sub">${esc(s.titre)}<br>${esc(fmtD(s.date))} · ${fmtH(s.date)} · ${esc(s.lieu)}</p>
+  ${att?`<div class="note">La sortie est complète. Si une place se libère, la première personne de la liste d'attente la récupère automatiquement et reçoit un e-mail.</div>`:''}
+  <form class="f" id="fins" novalidate>
+    <label>Prénom<input type="text" name="prenom" autocomplete="given-name" required></label>
+    <label>Nom<input type="text" name="nom" autocomplete="family-name" required></label>
+    <label class="w">E-mail<input type="email" name="email" autocomplete="email" required></label>
+    <label class="w">Téléphone<input type="tel" name="tel" autocomplete="tel" required></label>
+    <label class="w chk"><input type="checkbox" name="rgpd" required><span>J'accepte que l'A.N.A. utilise mes coordonnées pour gérer mon inscription et me rappeler la sortie. L'association note la participation pour encourager l'engagement de chacun.</span></label>
+    <div class="w"><p class="err" id="err" role="alert"></p><button class="btn btn-y" type="submit"><svg><use href="#i-cal"/></svg>${att?"M'inscrire en liste d'attente":'Confirmer mon inscription'}</button></div>
+  </form>`);
+  $('#fins').addEventListener('submit',ev=>{
+    ev.preventDefault();const f=new FormData(ev.target);
+    const vide=['prenom','nom','email','tel'].some(k=>!String(f.get(k)||'').trim());
+    if(vide){$('#err').textContent='Merci de remplir tous les champs.';return}
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.get('email'))){$('#err').textContent="L'adresse e-mail ne semble pas valide.";return}
+    if(!f.get('rgpd')){$('#err').textContent='Merci de cocher la case de consentement.';return}
+    if(reste(s)>0){s.inscrits++;mes[s.id]={statut:'inscrit'}}else{s.attente++;mes[s.id]={statut:'attente',rang:s.attente}}
+    render();confirmation(s,String(f.get('prenom')).trim(),String(f.get('email')).trim());
+  });
+}
+function confirmation(s,prenom,email){
+  const m=mes[s.id],v=veille(s.date),r=new Date(s.date);r.setDate(r.getDate()-2);
+  ouvrir(`<h2 id="dt">${m.statut==='inscrit'?'Inscription confirmée':"Vous êtes sur la liste d'attente"}</h2>
+  <p class="ok">Merci ${esc(prenom)} ! ${m.statut==='inscrit'?`Votre place est réservée pour <strong>${esc(s.titre)}</strong>.`:`Vous êtes <strong>n° ${m.rang}</strong> sur la liste d'attente de <strong>${esc(s.titre)}</strong>.`}</p>
+  <div class="note">Un e-mail de confirmation part à <strong>${esc(email)}</strong>, avec votre lien personnel pour annuler et rejoindre l'espace de discussion de la sortie. Un rappel vous sera envoyé le ${esc(fmtD(r))}.<br><br>Vous pouvez annuler jusqu'au <strong>${esc(fmtD(v))}</strong> inclus. Si vous ne pouvez pas venir, prévenez-nous : une autre personne pourra profiter de votre place.</div>
+  <div class="acts"><button class="btn btn-y" type="button" data-close>Parfait</button><button class="link" type="button" data-gerer="${s.id}">Gérer mon inscription</button></div>
+  <p class="proto">Prototype : aucun e-mail n'est réellement envoyé.</p>`);
+}
+function gerer(s){
+  const m=mes[s.id],ok=peutAnnuler(s);
+  ouvrir(`<h2 id="dt">Mon inscription</h2>
+  <p class="sub">${esc(s.titre)}<br>${esc(fmtD(s.date))} · ${fmtH(s.date)}</p>
+  <p>${m.statut==='inscrit'?'Vous êtes inscrit(e) à cette sortie.':`Vous êtes n° ${m.rang} sur la liste d'attente.`}</p>
+  ${ok?`<div class="note">Annulation possible jusqu'au ${esc(fmtD(veille(s.date)))} inclus.</div>
+  <div class="acts"><button class="btn btn-v" type="button" id="annul">Annuler mon inscription</button><button class="link" type="button" data-close>Garder ma place</button></div>`
+  :`<div class="note">Le délai d'annulation est dépassé (veille de la sortie). Si vous avez un empêchement, prévenez l'association à assoana76@gmail.com.</div>`}`);
+  const b=$('#annul');if(b)b.addEventListener('click',()=>{
+    if(m.statut==='inscrit'){if(s.attente>0){s.attente--}else{s.inscrits--}}else{s.attente--}
+    delete mes[s.id];render();
+    ouvrir(`<h2 id="dt">Inscription annulée</h2><p class="ok">Merci d'avoir prévenu ! ${m.statut==='inscrit'?"Votre place est proposée à la première personne de la liste d'attente, s'il y en a une.":''}</p><div class="acts"><button class="btn btn-y" type="button" data-close>Fermer</button></div>`);
+  });
+}
+function calendrier(){
+  const list=[...sorties].sort((a,b)=>a.date-b.date);
+  ouvrir(`<h2 id="dt">Calendrier des sorties</h2><p class="sub">Décembre 2026</p><ul class="cal">${list.map(s=>`<li><div class="d"><b>${s.date.getDate()}</b>${esc(s.date.toLocaleDateString('fr-FR',{month:'short'}))}</div><div><h3>${esc(s.titre)}</h3><small>${fmtH(s.date)} · ${esc(s.lieu)} · ${esc(etat(s).t)}</small></div>${bouton(s)}</li>`).join('')}</ul>`);
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-ins],[data-gerer],[data-close],[data-dot]');
+  if(!t){if(!e.target.closest('#dd'))dd.classList.remove('open');return}
+  const s=sorties.find(x=>x.id===(t.dataset.ins||t.dataset.gerer));
+  if(t.dataset.ins&&s)formulaire(s);
+  else if(t.dataset.gerer&&s)gerer(s);
+  else if(t.dataset.dot){$('#c-'+t.dataset.dot).scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})}
+  else if('close' in t.dataset)fermer();
+});
+ov.addEventListener('click',e=>{if(e.target===ov)fermer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(ov.classList.contains('open'))fermer();dd.classList.remove('open')}});
+$('#openCal').addEventListener('click',calendrier);
+const dd=$('#dd'),ddb=dd.querySelector('button');
+ddb.addEventListener('click',()=>{const o=dd.classList.toggle('open');ddb.setAttribute('aria-expanded',o)});
+dd.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>dd.classList.remove('open')));
+const bg=$('#burger'),dr=$('#drawer');
+bg.addEventListener('click',()=>{const o=dr.classList.toggle('open');bg.setAttribute('aria-expanded',o);bg.setAttribute('aria-label',o?'Fermer le menu':'Ouvrir le menu')});
+dr.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{dr.classList.remove('open');bg.setAttribute('aria-expanded','false')}));
+const cards=$('#cards');
+cards.addEventListener('scroll',()=>{const w=cards.clientWidth;if(!w)return;const i=Math.round(cards.scrollLeft/(w+16));document.querySelectorAll('#dots button').forEach((b,j)=>b.classList.toggle('on',i===j))},{passive:true});
+cards.addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;e.preventDefault();cards.scrollBy({left:(e.key==='ArrowRight'?1:-1)*cards.clientWidth,behavior:'smooth'})});
+render();
+}
+</script>
+</body>
+</html>
