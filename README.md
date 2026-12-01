@@ -10,6 +10,7 @@ img/logo.png    logo de l'association
 img/hero.jpg    photo du bandeau d'accueil
 img/noel.jpg    photo de la sortie « Marché de Noël »
 img/corderie.jpg photo de la sortie « Corderie Vallois »
+firestore.rules règles de sécurité de la base Firebase (à copier dans la console)
 .nojekyll       indique à GitHub Pages de servir les fichiers tels quels
 ```
 
@@ -27,21 +28,38 @@ img/corderie.jpg photo de la sortie « Corderie Vallois »
 Les sorties sont décrites au début du script, dans `index.html`, dans le tableau `sorties` :
 
 ```js
-{id:'corderie', titre:'Visite guidée de la Corderie Vallois', type:'Visite culturelle',
+{id:'corderie-2026-12-05', titre:'Visite guidée de la Corderie Vallois', type:'Visite culturelle',
  date:new Date(2026,11,5,14,30), lieu:'Notre-Dame-de-Bondeville', ...,
- img:'img/corderie.jpg', places:15, inscrits:13, attente:0, attenteMax:5}
+ img:'img/corderie.jpg', places:15, attenteMax:5}
 ```
 
-Attention : dans `new Date(année, mois, jour, heure, minute)`, les mois commencent à 0 (janvier = 0, décembre = 11).
+- `id` doit être unique et ne jamais changer une fois les inscriptions ouvertes (il relie la sortie à ses inscrits dans Firebase). Utilisez des lettres, des chiffres et des tirets, avec la date à la fin.
+- Dans `new Date(année, mois, jour, heure, minute)`, les mois commencent à 0 (janvier = 0, décembre = 11).
+- Les sorties passées disparaissent automatiquement de la page.
 
-Pensez à retirer une sortie du tableau une fois qu'elle est passée.
+## Base de données Firebase
+
+Les inscriptions sont enregistrées dans Firestore, la base de données du projet Firebase `accueil-des-nouveaux-arrivants`. À faire une seule fois :
+
+1. Dans la [console Firebase](https://console.firebase.google.com/), ouvrez le projet, puis **Firestore Database > Créer une base de données**.
+2. Choisissez **mode production** et une région en Europe (par exemple `europe-west9`, Paris). La région ne peut plus être changée ensuite.
+3. Ouvrez l'onglet **Règles**, remplacez tout le contenu par celui du fichier `firestore.rules`, puis cliquez sur **Publier**.
+
+C'est tout : le site crée lui-même les données à la première inscription.
+
+**Où voir les inscrits ?** Dans la console Firebase, **Firestore Database > Données** :
+
+- `compteurs` : un document par sortie, avec le nombre d'inscrits et de personnes en liste d'attente ;
+- `inscriptions` : un document par inscription (prénom, nom, e-mail, téléphone, statut `inscrit`, `attente` ou `annule`, date).
+
+Grâce aux règles de sécurité, ces coordonnées ne sont visibles que dans la console, jamais sur le site. Chaque inscrit reçoit un lien personnel secret pour retrouver ou annuler son inscription.
+
+**La clé `apiKey` visible dans `index.html` n'est pas un mot de passe** : Firebase la conçoit pour être publique. La protection des données vient des règles de sécurité.
+
+**Mode démonstration :** si Firebase ne répond pas (base pas encore créée, pas de connexion), le site fonctionne quand même, mais n'enregistre rien. Un message l'indique sous les sorties.
 
 ## Limites de cette version
 
-Cette version est un prototype statique :
-
-- les inscriptions ne sont pas enregistrées (elles disparaissent au rechargement de la page) ;
-- aucun e-mail ni SMS n'est envoyé ;
-- l'espace administrateur, le sondage et l'espace de discussion ne sont pas encore construits.
-
-GitHub Pages n'héberge que des pages statiques. Pour enregistrer les inscriptions et envoyer les e-mails, il faudra ajouter un service extérieur (base de données et service d'envoi d'e-mails), comme prévu dans le cahier des charges.
+- **Aucun e-mail ni SMS n'est envoyé.** Les e-mails automatiques (confirmation, rappel à J-2, place libérée) demandent des Cloud Functions Firebase ou l'extension « Trigger Email », qui nécessitent le forfait Blaze (paiement à l'usage, généralement gratuit pour ce volume).
+- **Liste d'attente :** quand un inscrit annule, le compteur libère la place pour la liste d'attente, mais la personne suivante n'est pas prévenue automatiquement. L'administrateur la repère dans la console (statut `attente`, plus petit `rang`) et la contacte.
+- **Pas encore construits :** l'espace administrateur, le sondage après la sortie et l'espace de discussion.
