@@ -34,3 +34,5 @@ ni fichier `.env`. Les secrets se saisissent uniquement dans **Vercel > Settings
 - [ ] Étape 6 – Espace organisateurs
 - [ ] Étape 7 – Évaluations
 - [ ] Étape 8 – RGPD et sécurité
+
+Mise à jour
