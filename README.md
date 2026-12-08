@@ -27,12 +27,10 @@ ni fichier `.env`. Les secrets se saisissent uniquement dans **Vercel > Settings
 ## Avancement du back-end
 
 - [x] Étape 1 – Fondations (structure, connexion Firebase, modèle de données)
-- [ ] Étape 2 – Sorties
+- [x] Étape 2 – Sorties (/api/sorties)
 - [ ] Étape 3 – Inscription
 - [ ] Étape 4 – Annulation H-4 et liste d'attente
 - [ ] Étape 5 – Envois programmés
 - [ ] Étape 6 – Espace organisateurs
 - [ ] Étape 7 – Évaluations
 - [ ] Étape 8 – RGPD et sécurité
-
-Mise à jour
