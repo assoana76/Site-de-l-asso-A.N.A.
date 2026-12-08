@@ -1,79 +1,19 @@
 rules_version = '2';
 
-// Règles de sécurité Firestore du site A.N.A.
-// À copier dans la console Firebase : Firestore Database > Règles > Publier.
+// Règles de sécurité Firestore du site A.N.A. – version back-end
 //
-// Principe :
-// - tout le monde peut lire les compteurs de places (pour afficher les places restantes) ;
-// - tout le monde peut créer une inscription, mais personne ne peut lister les inscriptions :
-//   les coordonnées des inscrits ne sont visibles que dans la console Firebase (administrateurs) ;
-// - une inscription se lit et s'annule uniquement avec son lien personnel (identifiant secret de 28 caractères) ;
-// - rien ne peut être supprimé depuis le site.
+// Principe : PERSONNE ne lit ni n'écrit directement depuis un navigateur.
+// Toutes les opérations passent par le serveur (Vercel), qui utilise le
+// SDK Admin de Firebase : celui-ci n'est pas soumis à ces règles.
+// C'est ce qui protège les coordonnées, la liste rouge et les commentaires internes.
+//
+// ⚠️ À publier à l'étape 3, en même temps que le nouveau formulaire :
+// l'ancienne page index.html écrit encore directement dans la base.
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Compteurs de places : compteurs/{idSortie} = { inscrits, attente }
-    match /compteurs/{sortieId} {
-      allow read: if true;
-
-      allow create: if request.resource.data.keys().hasOnly(['inscrits', 'attente'])
-        && request.resource.data.inscrits is int
-        && request.resource.data.attente is int
-        && request.resource.data.inscrits >= 0
-        && request.resource.data.attente >= 0
-        && request.resource.data.inscrits + request.resource.data.attente == 1;
-
-      // Un compteur ne bouge que d'une unité à la fois, et jamais en dessous de zéro
-      allow update: if request.resource.data.keys().hasOnly(['inscrits', 'attente'])
-        && request.resource.data.inscrits is int
-        && request.resource.data.attente is int
-        && request.resource.data.inscrits >= 0
-        && request.resource.data.attente >= 0
-        && unSeulPas(request.resource.data.inscrits - resource.data.inscrits,
-                     request.resource.data.attente - resource.data.attente);
-
-      allow delete: if false;
-    }
-
-    // Inscriptions : inscriptions/{jeton secret}
-    match /inscriptions/{token} {
-      allow get: if true;     // lecture d'une inscription précise, avec son jeton
-      allow list: if false;   // impossible de parcourir la liste des inscrits
-
-      allow create: if token.size() >= 20
-        && request.resource.data.keys().hasOnly(['sortieId', 'sortie', 'prenom', 'nom', 'email', 'tel',
-                                                 'statut', 'rang', 'consentement', 'creeLe', 'limiteAnnulation'])
-        && texte(request.resource.data.sortieId, 80)
-        && texte(request.resource.data.sortie, 150)
-        && texte(request.resource.data.prenom, 60)
-        && texte(request.resource.data.nom, 60)
-        && texte(request.resource.data.email, 120)
-        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
-        && texte(request.resource.data.tel, 20)
-        && request.resource.data.statut in ['inscrit', 'attente']
-        && request.resource.data.rang is int
-        && request.resource.data.consentement == true
-        && request.resource.data.creeLe == request.time
-        && request.resource.data.limiteAnnulation is timestamp;
-
-      // Annulation uniquement, et seulement jusqu'à la veille de la sortie
-      allow update: if resource.data.statut in ['inscrit', 'attente']
-        && request.time <= resource.data.limiteAnnulation
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'annuleLe'])
-        && request.resource.data.statut == 'annule'
-        && request.resource.data.annuleLe == request.time;
-
-      allow delete: if false;
-    }
-
-    function texte(v, max) {
-      return v is string && v.size() > 0 && v.size() <= max;
-    }
-
-    function unSeulPas(di, da) {
-      return (di == 1 && da == 0) || (di == -1 && da == 0)
-          || (di == 0 && da == 1) || (di == 0 && da == -1);
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

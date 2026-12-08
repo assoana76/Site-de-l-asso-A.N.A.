@@ -1,0 +1,29 @@
+{
+  "name": "site-ana",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Site de l'A.N.A. – Accueil des Nouveaux Arrivants",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "emulateurs": "firebase emulators:start --project demo-ana"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0",
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "server-only": "^0.0.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "typescript": "^5.8.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
