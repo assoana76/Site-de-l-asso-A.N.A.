@@ -19,6 +19,7 @@ export const COLLECTIONS = {
   envois: 'envois',
   journalAudit: 'journalAudit',
   parametres: 'parametres',
+  limites: 'limites', // compteurs anti-robots par adresse IP (anonymisée)
 } as const;
 
 /* ------------------------------------------------------------------ */
