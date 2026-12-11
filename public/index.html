@@ -320,7 +320,7 @@ const TZ={timeZone:'Europe/Paris'};
 const fmtD=d=>d.toLocaleDateString('fr-FR',{...TZ,weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const fmtH=d=>d.toLocaleTimeString('fr-FR',{...TZ,hour:'2-digit',minute:'2-digit'}).replace(':','h');
 const limite=s=>new Date(s.date.getTime()-modalites.delaiAnnulationHeures*3600e3);
-const peutAnnuler=s=>Date.now()<limite(s).getTime();
+const peutAnnuler=(s,m)=>m&&m.statut==='attente'?Date.now()<s.date.getTime():Date.now()<limite(s).getTime();
 const lienPerso=t=>location.origin+'/#inscription-'+t;
 const pl=(n,mot)=>`${n} ${mot}${n>1?'s':''}`;
 const icone=c=>/visite|cultur|mus/i.test(c||'')?'i-mus':'i-grp';
@@ -338,18 +338,22 @@ async function chargerSorties(){
   sorties=j.sorties.map(depuisServeur);modalites=j.modalites;
 }
 const inscrire=(s,d)=>api(API+'/inscriptions',{method:'POST',body:JSON.stringify({sortieId:s.id,...d,engagement:true,versionModalites:modalites.version})});
+const annulerInscription=token=>api(API+'/inscriptions/'+encodeURIComponent(token)+'/annuler',{method:'POST'});
 async function lireInscription(token){
   const i=(await api(API+'/inscriptions/'+encodeURIComponent(token))).inscription;
   return {sortieId:i.sortie.id,statut:i.statut,position:i.position,token,sortie:i.sortie};
 }
 
 /* ===== Affichage des cartes ===== */
+const dispo=s=>{
+  if(s.placesRestantes>0) return `${pl(s.placesRestantes,'place')} ${s.placesRestantes>1?'restantes':'restante'} sur ${s.places}`;
+  if(s.attenteRestante>0) return `Complet · liste d'attente : ${pl(s.attenteRestante,'place')}`;
+  return "Complet, liste d'attente pleine";
+};
 const etat=s=>{
   const m=mes[s.id];
-  if(m) return m.statut==='confirmee'?{t:'Vous êtes inscrit(e)',c:''}:{t:`Vous êtes en liste d'attente${m.position?` (n° ${m.position})`:''}`,c:'full'};
-  if(s.placesRestantes>0) return {t:`${pl(s.placesRestantes,'place')} ${s.placesRestantes>1?'restantes':'restante'} sur ${s.places}`,c:''};
-  if(s.attenteRestante>0) return {t:`Complet · liste d'attente : ${pl(s.attenteRestante,'place')}`,c:'full'};
-  return {t:"Complet, liste d'attente pleine",c:'full'};
+  if(m) return m.statut==='confirmee'?{t:`✓ Vous êtes inscrit(e) · ${dispo(s)}`,c:''}:{t:`Vous êtes en liste d'attente${m.position?` (n° ${m.position})`:''} · ${dispo(s)}`,c:'full'};
+  return {t:dispo(s),c:s.placesRestantes>0?'':'full'};
 };
 const bouton=s=>{
   if(mes[s.id]) return `<button class="btn btn-v" type="button" data-gerer="${esc(s.id)}"><svg><use href="#i-cal"/></svg>Mon inscription<svg><use href="#i-arr"/></svg></button>`;
@@ -447,13 +451,31 @@ function confirmation(s,prenom,emailEnvoye){
   const c=$('#copier');c.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lienPerso(m.token));c.textContent='Lien copié'}catch(e){$('#lien').select();c.textContent='Sélectionnez le lien pour le copier'}});
 }
 function gerer(s){
-  const m=mes[s.id],ok=peutAnnuler(s);
+  const m=mes[s.id],ok=peutAnnuler(s,m),att=m.statut==='attente';
   ouvrir(`<h2 id="dt">Mon inscription</h2>
-  <p class="sub">${esc(s.titre)}<br>${esc(s.dateTexte)} · ${esc(s.heureTexte)}</p>
-  <p>${m.statut==='confirmee'?'Vous êtes inscrit(e) à cette sortie.':`Vous êtes n° ${m.position||'?'} sur la liste d'attente.`}</p>
-  ${ok?`<div class="note">Annulation possible jusqu'au ${esc(fmtD(limite(s)))} à ${esc(fmtH(limite(s)))}.<br>L'annulation en ligne sera disponible très prochainement. En attendant, prévenez l'association à assoana76@gmail.com.</div>`
-  :`<div class="note">Le délai d'annulation est dépassé (${modalites.delaiAnnulationHeures} heures avant le début). Si vous avez un empêchement, prévenez l'association à assoana76@gmail.com.</div>`}
-  <div class="acts"><button class="btn btn-y" type="button" data-close>Fermer</button></div>`);
+  <p class="sub">${esc(s.titre)}<br>${esc(s.dateTexte)} · ${esc(s.heureTexte)} · ${esc(s.lieu)}</p>
+  <p>${att?`Vous êtes n° ${m.position||'?'} sur la liste d'attente.`:'Vous êtes inscrit(e) à cette sortie.'}</p>
+  ${ok?`<div class="note">${att?"Vous pouvez quitter la liste d'attente à tout moment avant le début de la sortie.":`Vous pouvez annuler jusqu'au <strong>${esc(fmtD(limite(s)))} à ${esc(fmtH(limite(s)))}</strong>. Votre place sera automatiquement proposée à la première personne de la liste d'attente.`}</div>
+  <p class="err" id="err" role="alert"></p>
+  <div class="acts" id="zoneAnnul"><button class="btn btn-v" type="button" id="annuler">${att?"Quitter la liste d'attente":'Annuler mon inscription'}</button><button class="link" type="button" data-close>Fermer</button></div>`
+  :`<div class="note">Le délai d'annulation en ligne est dépassé (${modalites.delaiAnnulationHeures} heures avant le début). Si vous avez un empêchement, prévenez l'association à <a href="mailto:assoana76@gmail.com">assoana76@gmail.com</a>.</div>
+  <div class="acts"><button class="btn btn-y" type="button" data-close>Fermer</button></div>`}`);
+  if(!ok)return;
+  $('#annuler').addEventListener('click',()=>{
+    // Deuxième clic de confirmation, sans fenêtre du navigateur
+    $('#zoneAnnul').innerHTML=`<p style="width:100%;margin:0 0 8px"><strong>Confirmez-vous l'annulation ?</strong></p><button class="btn btn-v" type="button" id="confirmer">Oui, annuler</button><button class="link" type="button" data-close>Non, garder ma place</button>`;
+    $('#confirmer').focus();
+    $('#confirmer').addEventListener('click',async ev=>{
+      ev.target.disabled=true;$('#err').textContent='';
+      try{
+        await annulerInscription(m.token);
+        delete mes[s.id];const ls=lsGet();delete ls[s.id];lsSet(ls);
+        try{await chargerSorties()}catch(e){}
+        render();
+        ouvrir(`<h2 id="dt">Annulation confirmée</h2><p class="ok">Votre inscription à <strong>${esc(s.titre)}</strong> est annulée. Merci de nous avoir prévenus !</p><div class="acts"><button class="btn btn-y" type="button" data-close>Fermer</button></div>`);
+      }catch(e){ev.target.disabled=false;$('#err').textContent=e.message}
+    });
+  });
 }
 function calendrier(){
   ouvrir(`<h2 id="dt">Calendrier des sorties</h2><p class="sub">Sorties à venir</p><ul class="cal">${sorties.map(s=>`<li><div class="d"><b>${s.date.toLocaleDateString('fr-FR',{...TZ,day:'numeric'})}</b>${esc(s.date.toLocaleDateString('fr-FR',{...TZ,month:'short'}))}</div><div><h3>${esc(s.titre)}</h3><small>${esc(s.heureTexte)} · ${esc(s.lieu)} · ${esc(etat(s).t)}</small></div>${bouton(s)}</li>`).join('')}</ul>`);

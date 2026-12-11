@@ -1,12 +1,22 @@
 import 'server-only';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { Timestamp } from 'firebase-admin/firestore';
 import { db } from './firebase-admin';
 import { COLLECTIONS } from './modele';
 
-/** Jeton secret du lien personnel : 32 caractères aléatoires, impossible à deviner. */
-export function genererJeton(): string {
-  return randomBytes(24).toString('base64url');
+/**
+ * Jeton du lien personnel d'une inscription : 32 caractères impossibles à deviner,
+ * calculés à partir de l'identifiant de l'inscription et d'une clé secrète (JETON_SECRET).
+ * On peut ainsi remettre le même lien dans chaque e-mail (rappels, promotion…)
+ * sans jamais stocker le jeton en clair dans la base.
+ * ⚠️ Changer JETON_SECRET rend tous les liens déjà envoyés inutilisables.
+ */
+export function jetonPour(inscriptionId: string): string {
+  const secret = process.env.JETON_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error('Variable JETON_SECRET manquante ou trop courte (32 caractères minimum)');
+  }
+  return createHmac('sha256', secret).update(`inscription:${inscriptionId}`).digest('base64url').slice(0, 32);
 }
 
 /** Empreinte SHA-256 : on ne stocke jamais un jeton ou une adresse IP en clair. */

@@ -162,6 +162,7 @@ export type CleModele =
   | 'confirmation'
   | 'attente'
   | 'promotion'
+  | 'annulation'
   | 'rappel_veille'
   | 'rappel_h1'
   | 'sms_absent'

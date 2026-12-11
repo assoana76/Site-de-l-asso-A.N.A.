@@ -11,7 +11,7 @@ import {
   type StatutInscription,
 } from './modele';
 import { lireParametres } from './parametres';
-import { empreinte, genererJeton } from './securite';
+import { empreinte, jetonPour } from './securite';
 import { normaliserSortie, versPublic, type SortiePublique } from './sorties';
 
 export type DonneesInscription = {
@@ -53,7 +53,7 @@ export async function creerInscription(d: DonneesInscription) {
   const refSortie = base.collection(COLLECTIONS.sorties).doc(d.sortieId);
   const refParticipant = base.collection(COLLECTIONS.participants).doc(d.email);
   const refInscription = base.collection(COLLECTIONS.inscriptions).doc();
-  const jeton = genererJeton();
+  const jeton = jetonPour(refInscription.id);
 
   const resultat = await base.runTransaction(async (tx) => {
     // 1. Toutes les lectures d'abord (règle des transactions Firestore)
@@ -219,7 +219,11 @@ export async function lireParJeton(jeton: string) {
     statut: ins.statut,
     position: ins.statut === 'attente' ? await positionEnAttente(ins.sortieId, doc.id) : null,
     prenom: (docParticipant.data() as Participant | undefined)?.prenom ?? '',
-    peutAnnuler: ins.statut !== 'annulee' && Date.now() < limite,
+    // Liste d'attente : annulable jusqu'au début. Place confirmée : jusqu'à H-4.
+    peutAnnuler:
+      ins.statut === 'attente'
+        ? Date.now() < sortie.debut.toMillis()
+        : ins.statut === 'confirmee' && Date.now() < limite,
     limiteAnnulation: new Date(limite).toISOString(),
     sortie: versPublic(ins.sortieId, sortie),
   };
