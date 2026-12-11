@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { fournisseurEmail } from '@/lib/email';
 import { lireParametres } from '@/lib/parametres';
 
 // Page de contrôle : /api/sante
@@ -9,8 +10,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const reglages = {
     lienPersonnel_JETON_SECRET: (process.env.JETON_SECRET?.length ?? 0) >= 32 ? 'ok' : 'MANQUANT',
-    emails_BREVO_API_KEY: process.env.BREVO_API_KEY ? 'ok' : 'pas encore configuré',
-    emails_EMAIL_EXPEDITEUR: process.env.EMAIL_EXPEDITEUR ? 'ok' : 'pas encore configuré',
+    emails: fournisseurEmail() ? `ok (${fournisseurEmail()})` : 'pas encore configuré',
     SITE_URL: process.env.SITE_URL || 'pas configuré (adresse Vercel utilisée)',
   };
   try {

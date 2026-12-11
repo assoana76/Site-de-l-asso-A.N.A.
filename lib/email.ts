@@ -1,23 +1,73 @@
 import 'server-only';
 
+import nodemailer, { type Transporter } from 'nodemailer';
+
 /**
- * Envoi d'e-mails via l'API de Brevo.
- * Variables Vercel nécessaires : BREVO_API_KEY, EMAIL_EXPEDITEUR.
- * Sans clé Brevo, rien n'est envoyé mais l'inscription fonctionne quand même.
+ * Envoi des e-mails.
+ * Deux fournisseurs possibles, choisis par les variables Vercel :
+ *  - Gmail (par défaut) : GMAIL_UTILISATEUR + GMAIL_MOT_DE_PASSE_APPLICATION
+ *  - Brevo (plus tard, si besoin) : EMAIL_FOURNISSEUR=brevo + BREVO_API_KEY + EMAIL_EXPEDITEUR
+ * Sans réglage, rien n'est envoyé mais l'inscription fonctionne quand même.
  */
 
 export type Email = { a: string; nom: string; sujet: string; html: string; texte: string };
 
-export async function envoyerEmail(m: Email): Promise<void> {
-  const cle = process.env.BREVO_API_KEY;
-  const expediteur = process.env.EMAIL_EXPEDITEUR;
-  if (!cle || !expediteur) throw new Error('Brevo non configuré (BREVO_API_KEY ou EMAIL_EXPEDITEUR manquant)');
+const NOM_EXPEDITEUR = 'A.N.A. – Accueil des Nouveaux Arrivants';
 
+export function fournisseurEmail(): 'gmail' | 'brevo' | null {
+  if (process.env.EMAIL_FOURNISSEUR === 'brevo') {
+    return process.env.BREVO_API_KEY && process.env.EMAIL_EXPEDITEUR ? 'brevo' : null;
+  }
+  return process.env.GMAIL_UTILISATEUR && process.env.GMAIL_MOT_DE_PASSE_APPLICATION ? 'gmail' : null;
+}
+
+export async function envoyerEmail(m: Email): Promise<void> {
+  const fournisseur = fournisseurEmail();
+  if (fournisseur === 'gmail') return envoyerParGmail(m);
+  if (fournisseur === 'brevo') return envoyerParBrevo(m);
+  throw new Error('E-mails non configurés (ajoutez GMAIL_UTILISATEUR et GMAIL_MOT_DE_PASSE_APPLICATION dans Vercel)');
+}
+
+/* ---------- Gmail ---------- */
+let transporteur: Transporter | null = null;
+
+async function envoyerParGmail(m: Email): Promise<void> {
+  const utilisateur = process.env.GMAIL_UTILISATEUR!.trim();
+  if (!transporteur) {
+    transporteur = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: {
+        user: utilisateur,
+        // Google affiche le mot de passe d'application avec des espaces : on les retire
+        pass: process.env.GMAIL_MOT_DE_PASSE_APPLICATION!.replace(/\s/g, ''),
+      },
+      connectionTimeout: 10_000,
+      socketTimeout: 15_000,
+    });
+  }
+  await transporteur.sendMail({
+    from: { name: NOM_EXPEDITEUR, address: utilisateur }, // Gmail impose d'envoyer depuis le compte lui-même
+    to: { name: m.nom, address: m.a },
+    replyTo: utilisateur,
+    subject: m.sujet,
+    html: m.html,
+    text: m.texte,
+  });
+}
+
+/* ---------- Brevo ---------- */
+async function envoyerParBrevo(m: Email): Promise<void> {
   const rep = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
-    headers: { 'api-key': cle, 'content-type': 'application/json', accept: 'application/json' },
+    headers: {
+      'api-key': process.env.BREVO_API_KEY!,
+      'content-type': 'application/json',
+      accept: 'application/json',
+    },
     body: JSON.stringify({
-      sender: { name: "A.N.A. – Accueil des Nouveaux Arrivants", email: expediteur },
+      sender: { name: NOM_EXPEDITEUR, email: process.env.EMAIL_EXPEDITEUR },
       to: [{ email: m.a, name: m.nom }],
       subject: m.sujet,
       htmlContent: m.html,
