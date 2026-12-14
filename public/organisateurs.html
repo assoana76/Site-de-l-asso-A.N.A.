@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Espace organisateurs – A.N.A.</title>
+<link rel="icon" href="/img/logo.png">
+<style>
+:root{--violet:#9457E2;--violet-f:#4b136f;--magenta:#CD4AC1;--jaune:#FFF34C;--rouge:#943C3A;--lav:#f6f1fd;--ink:#2a1238;--muted:#66597a;--line:#e6dcf3;--ok:#1f7a4d;--warn:#b25b00}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--lav)}
+a{color:var(--violet-f)}
+button,input,select,textarea{font:inherit}
+h1,h2,h3{font-style:italic;font-weight:800;color:var(--violet-f);margin:0 0 12px}
+h1{font-size:22px}h2{font-size:20px}h3{font-size:16px}
+.cache{display:none!important}
+header{background:var(--violet);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;position:sticky;top:0;z-index:5}
+header img{height:36px;background:#fff;border-radius:8px;padding:2px}
+header strong{font-style:italic;font-size:17px;flex:1}
+header button{background:transparent;color:#fff;border:2px solid #fff;border-radius:999px;padding:4px 12px;cursor:pointer}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:56px;z-index:4}
+nav button{border:0;background:transparent;padding:8px 12px;border-radius:999px;white-space:nowrap;cursor:pointer;color:var(--violet-f);font-weight:600}
+nav button.on{background:var(--violet);color:#fff}
+main{max-width:1150px;margin:0 auto;padding:16px}
+.carte{background:#fff;border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(75,19,111,.08)}
+.grille{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer;background:var(--violet);color:#fff;min-height:38px}
+.btn.j{background:var(--jaune);color:var(--violet-f)}
+.btn.l{background:#fff;color:var(--violet-f);border:2px solid var(--line)}
+.btn.r{background:var(--rouge)}
+.btn.p{padding:4px 10px;min-height:30px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,nav button:focus-visible{outline:3px solid var(--magenta);outline-offset:2px}
+label{display:block;font-weight:600;margin-bottom:10px}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=datetime-local],input[type=date],input[type=search],select,textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:#fff}
+textarea{min-height:90px;resize:vertical}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:500}
+.chk input{margin-top:4px;width:18px;height:18px}
+.form2{display:grid;gap:0 16px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.form2 .w{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:700;font-size:12.5px;text-transform:uppercase}
+.tab-scroll{overflow-x:auto}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--lav);color:var(--violet-f);white-space:nowrap}
+.badge.ok{background:#dff3e8;color:var(--ok)}.badge.att{background:#fff3d6;color:var(--warn)}.badge.ko{background:#f7e0e0;color:var(--rouge)}.badge.gris{background:#eee;color:#555}
+.muet{color:var(--muted);font-size:13px}
+.msg{padding:10px 14px;border-radius:10px;margin:8px 0;font-weight:600}
+.msg.err{background:#f7e0e0;color:var(--rouge)}.msg.ok{background:#dff3e8;color:var(--ok)}.msg.info{background:#fff8c7;color:#5d4a00}
+.ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.esp{justify-content:space-between}
+.pointage{display:flex;gap:4px;flex-wrap:wrap}
+.pointage button{border:2px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:13px;font-weight:600}
+.pointage button.on.present{background:var(--ok);color:#fff;border-color:var(--ok)}
+.pointage button.on.absent_prevenu{background:var(--warn);color:#fff;border-color:var(--warn)}
+.pointage button.on.absent_non_prevenu{background:var(--rouge);color:#fff;border-color:var(--rouge)}
+.barre{display:flex;align-items:center;gap:8px;margin:4px 0}
+.barre span:first-child{width:170px;flex:none;font-size:13px}
+.barre .fond{flex:1;background:var(--lav);border-radius:6px;height:18px;overflow:hidden}
+.barre .rempli{height:100%;background:linear-gradient(90deg,var(--violet),var(--magenta))}
+.barre b{width:48px;text-align:right}
+.kpi{font-size:28px;font-weight:800;color:var(--violet-f)}
+.photo-apercu{max-width:220px;max-height:140px;border-radius:10px;display:block;margin:6px 0}
+dialog{border:0;border-radius:16px;padding:20px;max-width:640px;width:calc(100% - 24px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(42,18,56,.45)}
+.connexion{max-width:380px;margin:60px auto}
+.com{border-left:3px solid var(--magenta);padding:4px 10px;margin:8px 0;background:var(--lav);border-radius:0 8px 8px 0}
+@media(max-width:640px){main{padding:10px}.carte{padding:12px}th.mob,td.mob{display:none}#quiSuisJe{display:none}
+  table.empile,table.empile tbody,table.empile tr,table.empile td{display:block;width:100%}table.empile tr:first-child{display:none}table.empile tr{border-bottom:2px solid var(--line);padding:6px 0}table.empile td{border:0;padding:4px 0}}
+</style>
+</head>
+<body>
+
+<!-- ============ CONNEXION ============ -->
+<section id="ecranConnexion" class="cache">
+  <div class="carte connexion">
+    <div style="text-align:center"><img src="/img/logo.png" alt="" style="height:70px"><h1>Espace organisateurs</h1></div>
+    <form id="formConnexion">
+      <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+      <label>Mot de passe<input type="password" name="motDePasse" autocomplete="current-password" required></label>
+      <div id="msgConnexion"></div>
+      <button class="btn" type="submit" style="width:100%;justify-content:center">Se connecter</button>
+    </form>
+    <p style="text-align:center"><button class="btn l p" type="button" id="btnOubli">Mot de passe oublié ?</button></p>
+    <p class="muet" style="text-align:center">Accès réservé aux organisateurs de l'équipe active de l'ANA.</p>
+  </div>
+</section>
+
+<!-- ============ APPLICATION ============ -->
+<section id="ecranApp" class="cache">
+  <header>
+    <img src="/img/logo.png" alt="">
+    <strong>Espace organisateurs</strong>
+    <span id="quiSuisJe"></span>
+    <button type="button" id="btnDeconnexion">Se déconnecter</button>
+  </header>
+  <nav id="menu" aria-label="Rubriques">
+    <button data-vue="accueil" class="on">Vue d'ensemble</button>
+    <button data-vue="sorties">Sorties</button>
+    <button data-vue="inscrits">Inscrits & présences</button>
+    <button data-vue="participants">Participants</button>
+    <button data-vue="listeRouge">Liste rouge</button>
+    <button data-vue="idees">Boîte à idées</button>
+    <button data-vue="evaluations">Évaluations</button>
+    <button data-vue="parametres">Paramètres</button>
+  </nav>
+  <main id="vue" tabindex="-1"></main>
+</section>
+
+<dialog id="fenetre"><div id="fenetreCorps"></div></dialog>
+
+<script>
+{
+/* ================= Outils ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ={timeZone:'Europe/Paris'};
+const dateH=iso=>iso?new Date(iso).toLocaleString('fr-FR',{...TZ,weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+const dateC=iso=>iso?new Date(iso).toLocaleDateString('fr-FR',{...TZ,day:'numeric',month:'short',year:'numeric'}):'';
+const STATUT={confirmee:['Confirmée','ok'],attente:["Liste d'attente",'att'],annulee:['Annulée','gris']};
+const PRESENCE={present:'Présent',absent_prevenu:'Absent prévenu',absent_non_prevenu:'Absent non prévenu'};
+const ETATS_IDEE={nouvelle:'Nouvelle',a_etudier:'À étudier',retenue:'Retenue',realisee:'Réalisée',refusee:'Refusée'};
+const DECISIONS={maintien:"Maintien de l'accès",avertissement:'Avertissement',suspension:'Suspension temporaire',levee:'Levée de la mesure'};
+const QUESTIONS={qualitePrix:'9. Rapport qualité-prix',duree:'10. Durée adaptée ?',difficulte:'11. Difficulté adaptée ?',connu:'12. Comment avez-vous connu la sortie ?',similaire:'13. Participeriez-vous à une sortie similaire ?',souhaits:'14. Quelles sorties souhaiteriez-vous ?',remarques:'15. Autres remarques'};
+let moi=null, sortiesCache=[];
+
+/** /api/admin?c=<chemin>&<paramètres> */
+function urlApi(chemin){const [base,qs]=chemin.split('?');return '/api/admin?c='+encodeURIComponent(base)+(qs?'&'+qs:'')}
+async function api(chemin,opts={}){
+  const r=await fetch(urlApi(chemin),{method:opts.method||'GET',headers:{'content-type':'application/json','x-ana':'1'},body:opts.body?JSON.stringify(opts.body):undefined,credentials:'same-origin'});
+  if(r.status===401&&chemin!=='connexion'){afficherConnexion('Votre session a expiré. Reconnectez-vous.');throw new Error('Session expirée')}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.erreur||'Erreur '+r.status);
+  return j;
+}
+const msg=(el,texte,type='err')=>{el.innerHTML=texte?`<div class="msg ${type}" role="${type==='err'?'alert':'status'}">${esc(texte)}</div>`:''};
+function fenetre(html){$('#fenetreCorps').innerHTML=html;const d=$('#fenetre');if(!d.open)d.showModal();return d}
+function fermer(){const d=$('#fenetre');if(d.open)d.close()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-fermer]'))fermer()});
+/** Confirmation dans une fenêtre du site (pas de boîte de dialogue du navigateur) */
+function confirmer(question,libelle='Confirmer',danger=true){
+  return new Promise(res=>{
+    fenetre(`<h2>Confirmation</h2><p>${question}</p><div class="ligne"><button class="btn ${danger?'r':''}" id="ouiConf">${esc(libelle)}</button><button class="btn l" id="nonConf">Annuler</button></div>`);
+    $('#ouiConf').onclick=()=>{fermer();res(true)};$('#nonConf').onclick=()=>{fermer();res(false)};
+    $('#fenetre').addEventListener('close',()=>res(false),{once:true});
+  });
+}
+function telecharger(url){const a=document.createElement('a');a.href=url;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+
+/* ================= Connexion ================= */
+function afficherConnexion(texte){
+  $('#ecranApp').classList.add('cache');$('#ecranConnexion').classList.remove('cache');
+  msg($('#msgConnexion'),texte||'',texte?'info':'err');
+}
+$('#formConnexion').addEventListener('submit',async e=>{
+  e.preventDefault();const f=new FormData(e.target);const b=e.target.querySelector('button');b.disabled=true;msg($('#msgConnexion'),'');
+  try{await api('connexion',{method:'POST',body:{email:f.get('email'),motDePasse:f.get('motDePasse')}});e.target.reset();await demarrer()}
+  catch(err){msg($('#msgConnexion'),err.message)}finally{b.disabled=false}
+});
+$('#btnOubli').addEventListener('click',()=>{
+  fenetre(`<h2>Mot de passe oublié</h2><p>Indiquez votre e-mail : si un compte existe, vous recevrez un lien pour choisir un nouveau mot de passe (pensez à regarder dans vos spams).</p>
+  <form id="fOubli"><label>E-mail<input type="email" name="email" required></label><div id="mOubli"></div><div class="ligne"><button class="btn">Envoyer le lien</button><button type="button" class="btn l" data-fermer>Fermer</button></div></form>`);
+  $('#fOubli').onsubmit=async e=>{e.preventDefault();await api('mot-de-passe-oublie',{method:'POST',body:{email:new FormData(e.target).get('email')}}).catch(()=>{});msg($('#mOubli'),'Si ce compte existe, un e-mail vient de vous être envoyé.','ok')};
+});
+$('#btnDeconnexion').addEventListener('click',async()=>{await api('deconnexion',{method:'POST'}).catch(()=>{});afficherConnexion('Vous êtes déconnecté(e).')});
+
+async function demarrer(){
+  try{moi=await api('moi')}catch(e){afficherConnexion();return}
+  $('#ecranConnexion').classList.add('cache');$('#ecranApp').classList.remove('cache');
+  $('#quiSuisJe').textContent=`${moi.prenom}${moi.role==='admin'?' · admin':''}`;
+  aller(location.hash.slice(1)||'accueil');
+}
+
+/* ================= Navigation ================= */
+const VUES={};
+function aller(vue,arg){
+  if(!VUES[vue])vue='accueil';
+  document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('on',b.dataset.vue===vue));
+  history.replaceState(null,'','#'+vue);
+  const m=$('#vue');m.innerHTML='<p class="muet">Chargement…</p>';
+  VUES[vue](m,arg).catch(e=>{m.innerHTML=`<div class="msg err">${esc(e.message)}</div>`});
+  m.focus({preventScroll:true});
+}
+$('#menu').addEventListener('click',e=>{const b=e.target.closest('button[data-vue]');if(b)aller(b.dataset.vue)});
+async function chargerSorties(){const j=await api('sorties');sortiesCache=j.sorties;return j}
+const optionsSorties=(choisie,vide)=>`${vide?`<option value="">${esc(vide)}</option>`:''}${sortiesCache.map(s=>`<option value="${esc(s.id)}" ${s.id===choisie?'selected':''}>${esc(dateC(s.debut))} – ${esc(s.titre)}</option>`).join('')}`;
+
+/* ================= Vue d'ensemble ================= */
+VUES.accueil=async m=>{
+  const t=await api('tableau');
+  m.innerHTML=`<h1>Bonjour ${esc(moi.prenom)} !</h1>
+  <div class="grille">
+    <div class="carte"><div class="muet">Prochaines sorties</div><div class="kpi">${t.prochaines.length}</div></div>
+    <div class="carte"><div class="muet">Alertes absences (≥ ${t.seuils.alerte})</div><div class="kpi">${t.alertes.length}</div></div>
+    <div class="carte"><div class="muet">Idées nouvelles</div><div class="kpi">${t.ideesNouvelles}</div></div>
+    <div class="carte"><div class="muet">Envois en échec (7 jours)</div><div class="kpi" style="color:${t.envoisEnEchec?'var(--rouge)':'inherit'}">${t.envoisEnEchec}</div></div>
+  </div>
+  <div class="carte"><h2>Prochaines sorties</h2>${t.prochaines.length?`<div class="tab-scroll"><table><tr><th>Date</th><th>Sortie</th><th>Inscrits</th><th>Attente</th><th>État</th><th></th></tr>
+  ${t.prochaines.map(s=>`<tr><td>${esc(dateH(s.debut))}</td><td><strong>${esc(s.titre)}</strong></td><td>${s.nbConfirmes} / ${s.places}</td><td>${s.nbAttente} / ${s.attenteMax}</td><td>${s.publiee?'<span class="badge ok">Publiée</span>':'<span class="badge gris">Brouillon</span>'}</td><td><button class="btn p" data-ins="${esc(s.id)}">Inscrits</button></td></tr>`).join('')}</table></div>`:'<p class="muet">Aucune sortie à venir.</p>'}</div>
+  <div class="carte"><h2>Alertes</h2>${t.alertes.length?t.alertes.map(a=>`<div class="ligne" style="margin:6px 0"><span class="badge ${a.listeRouge?'ko':'att'}">${a.listeRouge?'Liste rouge':'Seuil approchant'}</span> <a href="#" data-part="${esc(a.id)}">${esc(a.prenom)} ${esc(a.nom)}</a> <span class="muet">${a.absences} absence(s) non signalée(s)</span></div>`).join(''):'<p class="muet">Aucune alerte.</p>'}</div>`;
+  m.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>aller('inscrits',b.dataset.ins));
+  m.querySelectorAll('[data-part]').forEach(a=>a.onclick=e=>{e.preventDefault();ficheParticipant(a.dataset.part)});
+};
+
+/* ================= Sorties ================= */
+VUES.sorties=async m=>{
+  const j=await chargerSorties();
+  m.innerHTML=`<div class="ligne esp"><h1>Sorties</h1><button class="btn j" id="nouv">+ Nouvelle sortie</button></div>
+  <div class="carte tab-scroll"><table><tr><th>Date</th><th>Titre</th><th class="mob">Lieu</th><th>Inscrits</th><th>État</th><th></th></tr>
+  ${j.sorties.map(s=>`<tr><td>${esc(dateH(s.debut))}</td><td><strong>${esc(s.titre)}</strong><div class="muet">${esc(s.categorie)}</div></td><td class="mob">${esc(s.lieu)}</td><td>${s.nbConfirmes}/${s.places}<div class="muet">attente ${s.nbAttente}/${s.attenteMax}</div></td>
+  <td>${s.publiee?'<span class="badge ok">Publiée</span>':'<span class="badge gris">Brouillon</span>'}${new Date(s.debut)<new Date()?' <span class="badge">Passée</span>':''}</td>
+  <td class="ligne"><button class="btn p" data-edit="${esc(s.id)}">Modifier</button><button class="btn p l" data-ins="${esc(s.id)}">Inscrits</button></td></tr>`).join('')||'<tr><td colspan="6" class="muet">Aucune sortie pour le moment.</td></tr>'}</table></div>`;
+  $('#nouv').onclick=()=>formSortie(null,j.parametres);
+  m.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>formSortie(j.sorties.find(s=>s.id===b.dataset.edit),j.parametres));
+  m.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>aller('inscrits',b.dataset.ins));
+};
+function formSortie(s,p){
+  const m=$('#vue');const v=s||{titre:'',categorie:'',description:'',lieu:'',debutSaisie:'',photoUrl:'',consignes:'',prix:'',places:p.placesParDefaut,attenteMax:p.attenteParDefaut,publiee:false,questionsFacultatives:[]};
+  m.innerHTML=`<p><button class="btn l p" id="retour">← Retour aux sorties</button></p>
+  <div class="carte"><h1>${s?'Modifier la sortie':'Nouvelle sortie'}</h1>
+  <form id="fs" class="form2">
+    <label class="w">Titre *<input type="text" name="titre" maxlength="120" required value="${esc(v.titre)}"></label>
+    <label>Catégorie<input type="text" name="categorie" maxlength="60" list="cats" value="${esc(v.categorie)}" placeholder="Sortie conviviale, Visite culturelle…"></label>
+    <datalist id="cats"><option>Sortie conviviale</option><option>Visite culturelle</option><option>Découverte</option><option>Balade</option><option>Soirée</option></datalist>
+    <label>Date et heure de début (heure de Paris) *<input type="datetime-local" name="debut" required value="${esc(v.debutSaisie)}"></label>
+    <label class="w">Lieu / point de rendez-vous *<input type="text" name="lieu" maxlength="200" required value="${esc(v.lieu)}"></label>
+    <label class="w">Description<textarea name="description" maxlength="3000">${esc(v.description)}</textarea></label>
+    <label class="w">Consignes (rappelées dans l'e-mail de la veille)<textarea name="consignes" maxlength="1000" placeholder="Ex. : prévoir de bonnes chaussures, rendez-vous devant l'entrée principale…">${esc(v.consignes)}</textarea></label>
+    <label>Prix affiché<input type="text" name="prix" maxlength="60" value="${esc(v.prix||'')}" placeholder="Gratuit, 8 €…"></label>
+    <label>Nombre de places *<input type="number" name="places" min="1" max="1000" required value="${v.places}"></label>
+    <label>Places en liste d'attente *<input type="number" name="attenteMax" min="0" max="1000" required value="${v.attenteMax}"></label>
+    <div class="w"><strong>Photo</strong>
+      ${v.photoUrl?`<img class="photo-apercu" id="apercu" src="${esc(v.photoUrl)}" alt="">`:'<img class="photo-apercu cache" id="apercu" alt="">'}
+      <div class="ligne"><input type="file" id="fichierPhoto" accept="image/jpeg,image/png,image/webp"><span class="muet">ou adresse :</span></div>
+      <input type="text" name="photoUrl" maxlength="500" value="${esc(v.photoUrl||'')}" placeholder="/img/noel.jpg">
+      <div id="msgPhoto" class="muet"></div>
+    </div>
+    <fieldset class="w" style="border:2px solid var(--line);border-radius:10px;margin:10px 0"><legend><strong>Questions facultatives du questionnaire</strong> (les questions 1 à 8 sont toujours posées)</legend>
+      ${Object.entries(QUESTIONS).map(([k,l])=>`<label class="chk"><input type="checkbox" name="q" value="${k}" ${v.questionsFacultatives.includes(k)?'checked':''}> ${esc(l)}</label>`).join('')}
+    </fieldset>
+    <label class="chk w"><input type="checkbox" name="publiee" ${v.publiee?'checked':''}> <span><strong>Publiée</strong> : visible sur le site et ouverte aux inscriptions</span></label>
+    <div class="w" id="msgS"></div>
+    <div class="w ligne"><button class="btn j" type="submit">Enregistrer</button>
+    ${s?`<button class="btn r" type="button" id="suppr">Supprimer la sortie</button>`:''}</div>
+  </form></div>`;
+  $('#retour').onclick=()=>aller('sorties');
+  $('#fichierPhoto').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;const mp=$('#msgPhoto');mp.textContent='Réduction et envoi de la photo…';
+    try{const dataUrl=await reduirePhoto(f);const r=await api('photos',{method:'POST',body:{dataUrl}});
+      $('#fs').photoUrl.value=r.url;const a=$('#apercu');a.src=r.url;a.classList.remove('cache');mp.textContent='Photo enregistrée ✓'}
+    catch(err){mp.textContent=err.message}
+  };
+  $('#fs').onsubmit=async e=>{
+    e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');b.disabled=true;
+    const corps={titre:f.titre.value,categorie:f.categorie.value,description:f.description.value,lieu:f.lieu.value,debut:f.debut.value,photoUrl:f.photoUrl.value,consignes:f.consignes.value,prix:f.prix.value,places:+f.places.value,attenteMax:+f.attenteMax.value,publiee:f.publiee.checked,questionsFacultatives:[...f.querySelectorAll('[name=q]:checked')].map(x=>x.value)};
+    try{
+      if(s){const r=await api('sorties/'+encodeURIComponent(s.id),{method:'PATCH',body:corps});msg($('#msgS'),r.avertissement||'Sortie enregistrée ✓',r.avertissement?'info':'ok')}
+      else{await api('sorties',{method:'POST',body:corps});aller('sorties')}
+    }catch(err){msg($('#msgS'),err.message)}finally{b.disabled=false}
+  };
+  if(s)$('#suppr').onclick=async()=>{
+    if(!await confirmer(`Supprimer définitivement « ${esc(s.titre)} » ?`,'Supprimer'))return;
+    try{await api('sorties/'+encodeURIComponent(s.id),{method:'DELETE'});aller('sorties')}catch(err){msg($('#msgS'),err.message)}
+  };
+}
+/** Réduit la photo dans le navigateur (1600 px max, JPEG) avant l'envoi */
+function reduirePhoto(fichier){
+  return new Promise((res,rej)=>{
+    const img=new Image();img.onload=()=>{
+      const max=1600,k=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);
+      let q=.85,u=c.toDataURL('image/jpeg',q);while(u.length>1_150_000&&q>.4){q-=.1;u=c.toDataURL('image/jpeg',q)}
+      u.length>1_150_000?rej(new Error('Photo trop lourde, essayez une image plus petite.')):res(u);
+    };img.onerror=()=>rej(new Error('Image illisible.'));img.src=URL.createObjectURL(fichier);
+  });
+}
+
+/* ================= Inscrits & présences ================= */
+VUES.inscrits=async(m,sortieId)=>{
+  if(!sortiesCache.length)await chargerSorties();
+  const prochaine=[...sortiesCache].reverse().find(s=>new Date(s.debut)>new Date(Date.now()-2*86400e3));
+  const id=sortieId||(prochaine||sortiesCache[0]||{}).id;
+  m.innerHTML=`<h1>Inscrits & présences</h1><div class="carte"><label>Sortie<select id="choixS">${optionsSorties(id)}</select></label><div id="zoneI"></div></div>`;
+  $('#choixS').onchange=e=>afficherInscrits(e.target.value);
+  if(id)await afficherInscrits(id);else $('#zoneI').innerHTML='<p class="muet">Aucune sortie.</p>';
+};
+async function afficherInscrits(id){
+  const z=$('#zoneI');const s=sortiesCache.find(x=>x.id===id);const {inscrits}=await api(`sorties/${encodeURIComponent(id)}/inscrits`);
+  const conf=inscrits.filter(i=>i.statut==='confirmee'),att=inscrits.filter(i=>i.statut==='attente'),ann=inscrits.filter(i=>i.statut==='annulee');
+  const passee=s&&new Date(s.debut)<new Date();
+  const ligne=i=>`<tr><td><a href="#" data-part="${esc(i.participantId)}"><strong>${esc(i.prenom)} ${esc(i.nom)}</strong></a>
+     ${i.listeRouge?' <span class="badge ko">Liste rouge</span>':i.absences>=3?` <span class="badge att">${i.absences} abs.</span>`:''}${i.suspendu?' <span class="badge ko">Suspendu</span>':''}
+     <div class="muet">${esc(i.telephone)} · ${esc(i.email)}</div><div class="muet">Inscrit le ${esc(dateH(i.inscritLe))}${i.promueLe?` · promu le ${esc(dateH(i.promueLe))}`:''}${i.annuleeLe?` · annulé le ${esc(dateH(i.annuleeLe))} (${i.annuleePar==='organisateur'?'organisateur':'participant'})`:''}</div></td>
+     <td>${i.statut==='attente'?`<span class="badge att">n° ${i.rangAttente}</span>`:`<span class="badge ${STATUT[i.statut][1]}">${STATUT[i.statut][0]}</span>`}</td>
+     <td>${i.statut==='confirmee'?`<div class="pointage" data-id="${esc(i.id)}">${Object.entries(PRESENCE).map(([k,l])=>`<button class="${k} ${i.presence===k?'on':''}" data-p="${k}" aria-pressed="${i.presence===k}">${l}</button>`).join('')}</div>`:''}</td>
+     <td class="ligne">${i.statut!=='annulee'?`<button class="btn p l" data-ann="${esc(i.id)}">Annuler</button>`:''}${i.statut==='attente'?`<button class="btn p" data-prom="${esc(i.id)}">Donner une place</button>`:''}<button class="btn p l" data-com="${esc(i.participantId)}">Commentaire</button></td></tr>`;
+  z.innerHTML=`<div class="ligne esp" style="margin:10px 0"><div><strong>${conf.length} / ${s?.places??'?'}</strong> confirmé(s) · <strong>${att.length}</strong> en attente · ${ann.length} annulation(s)
+    ${passee?` · présents : <strong>${conf.filter(i=>i.presence==='present').length}</strong>`:''}</div>
+    <div class="ligne"><button class="btn p l" id="exp">Exporter (Excel)</button>${att.length&&s&&s.nbConfirmes<s.places&&!passee?'<button class="btn p" id="rempl">Remplir les places libres</button>':''}</div></div>
+    <div id="msgI"></div>
+    <div class="tab-scroll"><table class="empile"><tr><th>Participant</th><th>Statut</th><th>Présence</th><th></th></tr>${[...conf,...att,...ann].map(ligne).join('')||'<tr><td colspan="4" class="muet">Aucun inscrit.</td></tr>'}</table></div>`;
+  $('#exp').onclick=()=>telecharger(urlApi(`sorties/${encodeURIComponent(id)}/export`));
+  if($('#rempl'))$('#rempl').onclick=async()=>{try{const r=await api(`sorties/${encodeURIComponent(id)}/promouvoir`,{method:'POST'});await chargerSorties();await afficherInscrits(id);msg($('#msgI'),`${r.nombre} personne(s) inscrite(s) depuis la liste d'attente.`,'ok')}catch(e){msg($('#msgI'),e.message)}};
+  z.querySelectorAll('.pointage').forEach(g=>g.addEventListener('click',async e=>{
+    const b=e.target.closest('button[data-p]');if(!b)return;const nouveau=b.classList.contains('on')?null:b.dataset.p;
+    try{const r=await api(`inscriptions/${g.dataset.id}/presence`,{method:'POST',body:{presence:nouveau}});
+      g.querySelectorAll('button').forEach(x=>{const on=x.dataset.p===nouveau;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
+      if(nouveau==='absent_non_prevenu')msg($('#msgI'),`Absence non signalée enregistrée (total pour cette personne : ${r.absences}).`,'info');else msg($('#msgI'),'')}
+    catch(err){msg($('#msgI'),err.message)}
+  }));
+  z.querySelectorAll('[data-ann]').forEach(b=>b.onclick=async()=>{
+    if(!await confirmer("Annuler cette inscription ? La personne sera prévenue par e-mail et, s'il s'agit d'une place confirmée, la première personne en attente sera inscrite.",'Annuler l\'inscription'))return;
+    try{await api(`inscriptions/${b.dataset.ann}/annuler`,{method:'POST'});await chargerSorties();await afficherInscrits(id)}catch(e){msg($('#msgI'),e.message)}
+  });
+  z.querySelectorAll('[data-prom]').forEach(b=>b.onclick=async()=>{try{await api(`inscriptions/${b.dataset.prom}/promouvoir`,{method:'POST'});await chargerSorties();await afficherInscrits(id)}catch(e){msg($('#msgI'),e.message)}});
+  z.querySelectorAll('[data-com]').forEach(b=>b.onclick=()=>fenetreCommentaire(b.dataset.com,id));
+  z.querySelectorAll('[data-part]').forEach(a=>a.onclick=e=>{e.preventDefault();ficheParticipant(a.dataset.part)});
+}
+function fenetreCommentaire(participantId,sortieId,apres){
+  fenetre(`<h2>Commentaire interne</h2><p class="muet">Factuel, daté et rattaché à une sortie. Visible uniquement par les organisateurs. La personne peut en demander la communication (droit d'accès RGPD) : restez objectif.</p>
+  <form id="fc"><label>Sortie<select name="sortieId">${optionsSorties(sortieId)}</select></label><label>Commentaire<textarea name="texte" maxlength="2000" required placeholder="Ex. : arrivé avec 30 min de retard sans prévenir."></textarea></label><div id="mc"></div>
+  <div class="ligne"><button class="btn">Enregistrer</button><button type="button" class="btn l" data-fermer>Fermer</button></div></form>`);
+  $('#fc').onsubmit=async e=>{e.preventDefault();const f=e.target;try{await api(`participants/${encodeURIComponent(participantId)}/commentaires`,{method:'POST',body:{sortieId:f.sortieId.value,texte:f.texte.value}});fermer();if(apres)apres()}catch(err){msg($('#mc'),err.message)}};
+}
+
+/* ================= Participants ================= */
+VUES.participants=async m=>{
+  if(!sortiesCache.length)await chargerSorties();
+  m.innerHTML=`<h1>Participants</h1><div class="carte"><label>Rechercher (nom, prénom, e-mail, téléphone)<input type="search" id="rech" placeholder="Tapez pour filtrer…"></label><div id="listeP" class="tab-scroll"></div></div>`;
+  let minuteur;const charger=async()=>{const {participants}=await api('participants?q='+encodeURIComponent($('#rech').value));
+    $('#listeP').innerHTML=`<p class="muet">${participants.length} participant(s)</p><table><tr><th>Nom</th><th class="mob">Contact</th><th>Absences</th><th>Dernière activité</th></tr>${participants.slice(0,300).map(p=>`<tr><td><a href="#" data-part="${esc(p.id)}"><strong>${esc(p.prenom)} ${esc(p.nom)}</strong></a> ${p.listeRouge?'<span class="badge ko">Liste rouge</span>':''}</td><td class="mob">${esc(p.email)}<div class="muet">${esc(p.telephone)}</div></td><td>${p.absences}</td><td>${esc(dateC(p.derniereActivite))}</td></tr>`).join('')}</table>`;
+    $('#listeP').querySelectorAll('[data-part]').forEach(a=>a.onclick=e=>{e.preventDefault();ficheParticipant(a.dataset.part)})};
+  $('#rech').oninput=()=>{clearTimeout(minuteur);minuteur=setTimeout(charger,300)};await charger();
+};
+async function ficheParticipant(id){
+  if(!sortiesCache.length)await chargerSorties();
+  const m=$('#vue');m.innerHTML='<p class="muet">Chargement…</p>';
+  const {participant:p}=await api('participants/'+encodeURIComponent(id));
+  m.innerHTML=`<p><button class="btn l p" id="ret">← Participants</button></p>
+  <div class="carte"><div class="ligne esp"><h1>${esc(p.prenom)} ${esc(p.nom)}</h1><div class="ligne">${p.listeRouge?'<span class="badge ko">Liste rouge</span>':''}${p.suspenduJusquau&&new Date(p.suspenduJusquau)>new Date()?`<span class="badge ko">Suspendu jusqu'au ${esc(dateC(p.suspenduJusquau))}</span>`:''}</div></div>
+   <p>${esc(p.email)} · ${esc(p.telephone)}<br><span class="muet">Premier contact : ${esc(dateC(p.creeLe))} · dernière activité : ${esc(dateC(p.derniereActivite))}</span></p>
+   <p><strong>${p.absences}</strong> absence(s) non signalée(s)${p.listeRougeDepuis?` · sur la liste rouge depuis le ${esc(dateC(p.listeRougeDepuis))}`:''}</p>
+   <div class="ligne"><button class="btn p" id="bCom">+ Commentaire</button><button class="btn p" id="bDec">+ Décision</button><button class="btn p l" id="bRect">Rectifier les coordonnées</button><button class="btn p l" id="bExp">Exporter ses données (RGPD)</button>${moi.role==='admin'?'<button class="btn p r" id="bEff">Effacer ses données</button>':''}</div><div id="msgF"></div></div>
+  <div class="carte tab-scroll"><h2>Historique des sorties</h2><table><tr><th>Sortie</th><th>Statut</th><th>Présence</th><th class="mob">Engagement accepté</th></tr>${p.historique.map(h=>`<tr><td><strong>${esc(h.sortie)}</strong><div class="muet">${esc(dateH(h.debut))}</div></td><td><span class="badge ${STATUT[h.statut][1]}">${STATUT[h.statut][0]}</span>${h.annuleeLe?`<div class="muet">annulée le ${esc(dateH(h.annuleeLe))}</div>`:''}</td><td>${h.presence?esc(PRESENCE[h.presence]):''}</td><td class="mob muet">${esc(dateH(h.engagementAccepteLe))} (${esc(h.versionModalites||'')})</td></tr>`).join('')||'<tr><td colspan="4" class="muet">Aucune inscription.</td></tr>'}</table></div>
+  <div class="carte"><h2>Commentaires internes</h2>${p.commentaires.map(c=>`<div class="com"><div class="ligne esp"><span class="muet">${esc(dateH(c.creeLe))} · ${esc(c.auteur)} · ${esc(c.sortie)}</span><button class="btn p l" data-sc="${esc(c.id)}">Supprimer</button></div>${esc(c.texte)}</div>`).join('')||'<p class="muet">Aucun commentaire.</p>'}</div>
+  <div class="carte"><h2>Décisions (liste rouge)</h2>${p.decisions.map(d=>`<div class="com"><span class="muet">${esc(dateH(d.creeLe))} · ${esc(d.auteur)}</span><br><strong>${esc(DECISIONS[d.decision])}</strong>${d.suspensionJusquau?` jusqu'au ${esc(dateC(d.suspensionJusquau))}`:''} — ${esc(d.motif)}</div>`).join('')||'<p class="muet">Aucune décision.</p>'}</div>`;
+  const recharger=()=>ficheParticipant(id);
+  $('#ret').onclick=()=>aller('participants');
+  $('#bCom').onclick=()=>fenetreCommentaire(id,(p.historique[0]||{}).sortieId,recharger);
+  $('#bDec').onclick=()=>{
+    fenetre(`<h2>Décision motivée</h2><p class="muet">La liste rouge est une alerte : aucune mesure n'est automatique. Toute décision est datée, motivée et enregistrée.</p>
+    <form id="fd"><label>Décision<select name="decision">${Object.entries(DECISIONS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
+    <label id="lFin" class="cache">Suspension jusqu'au (inclus)<input type="date" name="fin"></label>
+    <label>Motif (obligatoire)<textarea name="motif" required maxlength="2000"></textarea></label><div id="md"></div>
+    <div class="ligne"><button class="btn">Enregistrer</button><button type="button" class="btn l" data-fermer>Fermer</button></div></form>`);
+    const f=$('#fd');f.decision.onchange=()=>$('#lFin').classList.toggle('cache',f.decision.value!=='suspension');
+    f.onsubmit=async e=>{e.preventDefault();try{await api(`participants/${encodeURIComponent(id)}/decisions`,{method:'POST',body:{decision:f.decision.value,motif:f.motif.value,suspensionJusquau:f.decision.value==='suspension'?f.fin.value||null:null}});fermer();recharger()}catch(err){msg($('#md'),err.message)}};
+  };
+  $('#bRect').onclick=()=>{
+    fenetre(`<h2>Rectifier les coordonnées</h2><form id="fr"><label>Prénom<input type="text" name="prenom" value="${esc(p.prenom)}" required></label><label>Nom<input type="text" name="nom" value="${esc(p.nom)}" required></label><label>Téléphone<input type="text" name="telephone" value="${esc(p.telephone)}" required></label>
+    <p class="muet">L'e-mail sert d'identifiant : pour le changer, la personne se réinscrit avec la nouvelle adresse.</p><div id="mr"></div><div class="ligne"><button class="btn">Enregistrer</button><button type="button" class="btn l" data-fermer>Fermer</button></div></form>`);
+    $('#fr').onsubmit=async e=>{e.preventDefault();const f=e.target;try{await api('participants/'+encodeURIComponent(id),{method:'PATCH',body:{prenom:f.prenom.value,nom:f.nom.value,telephone:f.telephone.value}});fermer();recharger()}catch(err){msg($('#mr'),err.message)}};
+  };
+  $('#bExp').onclick=async()=>{try{const d=await api(`participants/${encodeURIComponent(id)}/export`);const u=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=`donnees-${p.prenom}-${p.nom}.json`;a.click();URL.revokeObjectURL(u)}catch(e){msg($('#msgF'),e.message)}};
+  if($('#bEff'))$('#bEff').onclick=async()=>{
+    if(!await confirmer(`Effacer définitivement les données de ${esc(p.prenom)} ${esc(p.nom)} ? Ses coordonnées, commentaires et décisions seront supprimés ; ses inscriptions passées seront conservées de façon anonyme pour les statistiques. Cette action est irréversible.`,'Effacer'))return;
+    try{await api('participants/'+encodeURIComponent(id),{method:'DELETE'});aller('participants')}catch(e){msg($('#msgF'),e.message)}
+  };
+  m.querySelectorAll('[data-sc]').forEach(b=>b.onclick=async()=>{if(!await confirmer('Supprimer ce commentaire ?','Supprimer'))return;try{await api('commentaires/'+b.dataset.sc,{method:'DELETE'});recharger()}catch(e){msg($('#msgF'),e.message)}});
+}
+
+/* ================= Liste rouge ================= */
+VUES.listeRouge=async m=>{
+  const j=await api('liste-rouge');
+  m.innerHTML=`<h1>Liste rouge</h1><div class="msg info">À partir de ${j.seuils.listeRouge} absences non signalées, la personne est automatiquement inscrite sur la liste rouge interne. C'est une <strong>alerte</strong> pour les organisateurs, pas une sanction : examinez chaque situation et enregistrez votre décision (maintien, avertissement, suspension temporaire ou levée) depuis sa fiche.</div>
+  <div class="carte tab-scroll"><table><tr><th>Participant</th><th>Absences</th><th>Situation</th></tr>${j.participants.map(p=>`<tr><td><a href="#" data-part="${esc(p.id)}"><strong>${esc(p.prenom)} ${esc(p.nom)}</strong></a><div class="muet">${esc(p.email)}</div></td><td><strong>${p.absences}</strong></td><td>${p.listeRouge?`<span class="badge ko">Liste rouge</span> <span class="muet">depuis le ${esc(dateC(p.listeRougeDepuis))}</span>`:'<span class="badge att">Seuil approchant</span>'}${p.suspenduJusquau&&new Date(p.suspenduJusquau)>new Date()?` <span class="badge ko">Suspendu jusqu'au ${esc(dateC(p.suspenduJusquau))}</span>`:''}</td></tr>`).join('')||`<tr><td colspan="3" class="muet">Personne n'a atteint ${j.seuils.alerte} absences non signalées.</td></tr>`}</table></div>`;
+  m.querySelectorAll('[data-part]').forEach(a=>a.onclick=e=>{e.preventDefault();ficheParticipant(a.dataset.part)});
+};
+
+/* ================= Boîte à idées ================= */
+VUES.idees=async m=>{
+  if(!sortiesCache.length)await chargerSorties();
+  const {idees}=await api('idees');
+  m.innerHTML=`<div class="ligne esp"><h1>Boîte à idées</h1><button class="btn j" id="nouvI">+ Nouvelle idée</button></div>
+  <div class="ligne" style="margin-bottom:12px">${['tous',...Object.keys(ETATS_IDEE)].map(k=>`<button class="btn p l" data-filtre="${k}">${k==='tous'?'Toutes':ETATS_IDEE[k]} (${k==='tous'?idees.length:idees.filter(i=>i.etat===k).length})</button>`).join('')}</div>
+  <div id="listeIdees"></div>`;
+  const rendre=filtre=>{$('#listeIdees').innerHTML=idees.filter(i=>filtre==='tous'||i.etat===filtre).map(i=>`<div class="carte"><div class="ligne esp"><h3 style="margin:0">${esc(i.titre)}</h3>
+    <select data-etat="${esc(i.id)}" aria-label="État">${Object.entries(ETATS_IDEE).map(([k,l])=>`<option value="${k}" ${i.etat===k?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="muet">${esc(dateC(i.creeLe))} · ${esc(i.auteur)}${i.categorie?' · '+esc(i.categorie):''}${i.sortieId?' · sortie : '+esc((sortiesCache.find(s=>s.id===i.sortieId)||{}).titre||i.sortieId):''}</div>
+    <p style="white-space:pre-wrap">${esc(i.description)}</p>
+    ${i.commentaires.map(c=>`<div class="com"><div class="ligne esp"><span class="muet">${esc(dateH(c.creeLe))} · ${esc(c.auteur)}</span><button class="btn p l" data-sci="${esc(i.id)}|${esc(c.id)}">Supprimer</button></div>${esc(c.texte)}</div>`).join('')}
+    <form class="ligne" data-ci="${esc(i.id)}"><input type="text" name="texte" placeholder="Ajouter un commentaire…" maxlength="2000" required style="flex:1;margin:0"><button class="btn p">Commenter</button></form>
+    <p><button class="btn p l" data-supi="${esc(i.id)}">Supprimer l'idée</button></p></div>`).join('')||'<p class="muet">Aucune idée.</p>';
+    $('#listeIdees').querySelectorAll('[data-etat]').forEach(s=>s.onchange=async()=>{await api('idees/'+s.dataset.etat,{method:'PATCH',body:{etat:s.value}});aller('idees')});
+    $('#listeIdees').querySelectorAll('[data-ci]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();await api(`idees/${f.dataset.ci}/commentaires`,{method:'POST',body:{texte:f.texte.value}});aller('idees')});
+    $('#listeIdees').querySelectorAll('[data-sci]').forEach(b=>b.onclick=async()=>{if(!await confirmer('Supprimer ce commentaire (modération) ?','Supprimer'))return;const [i,c]=b.dataset.sci.split('|');await api(`idees/${i}/commentaires/${c}`,{method:'DELETE'});aller('idees')});
+    $('#listeIdees').querySelectorAll('[data-supi]').forEach(b=>b.onclick=async()=>{if(!await confirmer('Supprimer cette idée et ses commentaires ?','Supprimer'))return;await api('idees/'+b.dataset.supi,{method:'DELETE'});aller('idees')});
+  };
+  m.querySelectorAll('[data-filtre]').forEach(b=>b.onclick=()=>rendre(b.dataset.filtre));rendre('tous');
+  $('#nouvI').onclick=()=>{
+    fenetre(`<h2>Nouvelle idée</h2><form id="fi"><label>Titre<input type="text" name="titre" maxlength="150" required></label><label>Catégorie<input type="text" name="categorie" maxlength="60"></label>
+    <label>Rattacher à une sortie (facultatif)<select name="sortieId">${optionsSorties(null,'— Aucune —')}</select></label><label>Description<textarea name="description" maxlength="3000"></textarea></label><div id="mi"></div>
+    <div class="ligne"><button class="btn">Enregistrer</button><button type="button" class="btn l" data-fermer>Fermer</button></div></form>`);
+    $('#fi').onsubmit=async e=>{e.preventDefault();const f=e.target;try{await api('idees',{method:'POST',body:{titre:f.titre.value,categorie:f.categorie.value,description:f.description.value,sortieId:f.sortieId.value||null}});fermer();aller('idees')}catch(err){msg($('#mi'),err.message)}};
+  };
+};
+
+/* ================= Évaluations ================= */
+VUES.evaluations=async m=>{
+  if(!sortiesCache.length)await chargerSorties();
+  m.innerHTML=`<h1>Évaluations et statistiques</h1><div class="carte"><label>Sortie<select id="choixE">${optionsSorties(null,'Toutes les sorties')}</select></label></div><div id="zoneE"></div>`;
+  const afficher=async id=>{
+    const z=$('#zoneE');z.innerHTML='<p class="muet">Chargement…</p>';const st=await api('evaluations'+(id?'?sortieId='+encodeURIComponent(id):''));
+    const barre=(lib,val,max,txt)=>`<div class="barre"><span>${esc(lib)}</span><div class="fond"><div class="rempli" style="width:${max?Math.round((val||0)/max*100):0}%"></div></div><b>${esc(txt??(val??'–'))}</b></div>`;
+    const totalE=st.repartitionEtoiles.reduce((a,b)=>a+b,0);
+    z.innerHTML=`<div class="grille"><div class="carte"><div class="muet">Réponses</div><div class="kpi">${st.nombre}</div></div>
+      <div class="carte"><div class="muet">Note globale moyenne</div><div class="kpi">${st.notes.globale??'–'} <span style="font-size:16px">/ 5</span></div></div>
+      <div class="carte"><div class="muet">Recommandation moyenne</div><div class="kpi">${st.recommandation.moyenne??'–'} <span style="font-size:16px">/ 10</span></div></div>
+      ${st.presence?`<div class="carte"><div class="muet">Taux de présence (pointés)</div><div class="kpi">${st.presence.taux??'–'} %</div><div class="muet">${st.presence.presents} présent(s) / ${st.presence.pointes} pointé(s)</div></div>`:''}</div>
+    <div class="carte"><h2>Notes moyennes</h2>${st.libelles.obligatoires.map(q=>barre(q.libelle,st.notes[q.id],5)).join('')}${st.notes.qualitePrix!=null?barre('Rapport qualité-prix',st.notes.qualitePrix,5):''}</div>
+    <div class="carte"><h2>Répartition des étoiles (note globale)</h2>${[5,4,3,2,1].map(n=>barre('★'.repeat(n),st.repartitionEtoiles[n-1],totalE||1,String(st.repartitionEtoiles[n-1]))).join('')}</div>
+    ${Object.entries(st.choix).filter(([,c])=>Object.values(c).some(x=>x)).map(([q,c])=>{const def=st.libelles.facultatives.find(x=>x.id===q);const tot=Math.max(...Object.values(c),1);return `<div class="carte"><h3>${esc(def.libelle)}</h3>${Object.entries(c).map(([k,n])=>barre(def.choix[k],n,tot,String(n))).join('')}</div>`}).join('')}
+    ${!id&&st.evolution.length?`<div class="carte"><h2>Évolution dans le temps</h2>${st.evolution.map(e=>barre(`${dateC(e.debut)} – ${e.titre}`,e.moyenne,5,`${e.moyenne??'–'} (${e.nombre})`)).join('')}</div>`:''}
+    <div class="carte"><h2>Commentaires (privés)</h2><p class="muet">Ces commentaires ne sont jamais publiés.</p>${st.commentaires.map(c=>`<div class="com"><span class="muet">${esc(dateC(c.date))} · ${'★'.repeat(c.note)}${!id?' · '+esc((sortiesCache.find(s=>s.id===c.sortieId)||{}).titre||''):''}</span>
+      <div><strong>Apprécié :</strong> ${esc(c.plusApprecie)}</div><div><strong>À améliorer :</strong> ${esc(c.aAmeliorer)}</div>${c.souhaits?`<div><strong>Souhaits :</strong> ${esc(c.souhaits)}</div>`:''}${c.remarques?`<div><strong>Remarques :</strong> ${esc(c.remarques)}</div>`:''}</div>`).join('')||'<p class="muet">Aucun commentaire.</p>'}</div>`;
+  };
+  $('#choixE').onchange=e=>afficher(e.target.value);await afficher('');
+};
+
+/* ================= Paramètres ================= */
+VUES.parametres=async m=>{
+  const admin=moi.role==='admin';
+  const [{parametres:p},{modeles},{organisateurs},{envois}]=await Promise.all([api('parametres'),api('modeles'),api('organisateurs'),api('envois')]);
+  const dis=admin?'':'disabled';
+  m.innerHTML=`<h1>Paramètres</h1>${admin?'':'<div class="msg info">Seuls les administrateurs peuvent modifier ces réglages.</div>'}
+  <div class="carte"><h2>Règles de fonctionnement</h2><form id="fp" class="form2">
+    <label>Délai d'annulation en ligne (heures avant le début)<input type="number" name="delaiAnnulationHeures" min="0" max="72" value="${p.delaiAnnulationHeures}" ${dis}></label>
+    <label>Place libérée à moins de ce délai<select name="modePromotionTardive" ${dis}><option value="automatique" ${p.modePromotionTardive==='automatique'?'selected':''}>Promotion automatique jusqu'au début</option><option value="arret_h4" ${p.modePromotionTardive==='arret_h4'?'selected':''}>Pas de promotion automatique après le délai</option><option value="manuel" ${p.modePromotionTardive==='manuel'?'selected':''}>Toujours manuelle (les organisateurs choisissent)</option></select></label>
+    <label>Seuil d'alerte (absences non signalées)<input type="number" name="seuilAlerteAbsences" min="1" max="20" value="${p.seuilAlerteAbsences}" ${dis}></label>
+    <label>Seuil de liste rouge<input type="number" name="seuilListeRouge" min="1" max="20" value="${p.seuilListeRouge}" ${dis}></label>
+    <label>Places par défaut<input type="number" name="placesParDefaut" min="1" value="${p.placesParDefaut}" ${dis}></label>
+    <label>Liste d'attente par défaut<input type="number" name="attenteParDefaut" min="0" value="${p.attenteParDefaut}" ${dis}></label>
+    <label>Conservation des données (mois sans activité)<input type="number" name="conservationMois" min="6" max="120" value="${p.conservationMois}" ${dis}></label>
+    <label class="w">Texte de la case d'engagement (version actuelle : ${esc(p.versionModalites)} — toute modification crée une nouvelle version)<textarea name="texteModalites" ${dis}>${esc(p.texteModalites)}</textarea></label>
+    <label class="chk w"><input type="checkbox" name="envoyerAutresSorties" ${p.envoyerAutresSorties?'checked':''} ${dis}> Proposer les autres sorties aux personnes restées en liste d'attente</label>
+    <label class="chk w"><input type="checkbox" name="smsActifs" ${p.smsActifs?'checked':''} ${dis}> SMS activés (nécessite un prestataire SMS configuré ; les SMS sont payants)</label>
+    <div class="w" id="mp"></div>${admin?'<div class="w"><button class="btn j">Enregistrer les règles</button></div>':''}</form></div>
+  <div class="carte"><h2>Modèles de messages</h2><p class="muet">Variables possibles : {prenom} {titre} {date} {heure} {lieu} {consignes} {limite} {lien} {lienEvaluation} {autresSorties} {site}</p>
+    ${modeles.map(md=>`<details style="margin:8px 0"><summary><strong>${esc(md.nom)}</strong> ${md.modifie?'<span class="badge">modifié</span>':''}</summary><form data-modele="${md.cle}" style="margin-top:8px">${md.canal==='email'?`<label>Objet<input type="text" name="sujet" value="${esc(md.sujet)}" ${dis}></label>`:''}<label>Texte<textarea name="corps" rows="8" ${dis}>${esc(md.corps)}</textarea></label>${admin?`<div class="ligne"><button class="btn p">Enregistrer</button><button type="button" class="btn p l" data-reinit="${md.cle}">Revenir au texte d'origine</button></div>`:''}<div class="m"></div></form></details>`).join('')}</div>
+  <div class="carte"><div class="ligne esp"><h2>Comptes organisateurs</h2>${admin?'<button class="btn p j" id="nouvO">+ Ajouter un organisateur</button>':''}</div>
+    <div class="tab-scroll"><table><tr><th>Prénom</th><th>Fonction</th><th class="mob">E-mail</th><th>Rôle</th><th>Accès</th></tr>${organisateurs.map(o=>`<tr><td>${esc(o.prenom)}</td><td>${esc(o.fonction)}</td><td class="mob">${esc(o.email)}</td>
+    <td>${admin&&o.uid!==moi.uid?`<select data-role="${o.uid}"><option value="organisateur" ${o.role==='organisateur'?'selected':''}>Organisateur</option><option value="admin" ${o.role==='admin'?'selected':''}>Administrateur</option></select>`:(o.role==='admin'?'Administrateur':'Organisateur')}</td>
+    <td>${o.actif?'<span class="badge ok">Actif</span>':'<span class="badge ko">Révoqué</span>'} ${admin&&o.uid!==moi.uid?`<button class="btn p l" data-actif="${o.uid}" data-val="${!o.actif}">${o.actif?'Révoquer':'Réactiver'}</button>`:''}</td></tr>`).join('')}</table></div><div id="mo"></div></div>
+  <div class="carte"><h2>Derniers envois automatiques</h2><div class="tab-scroll"><table><tr><th>Date</th><th>Type</th><th class="mob">Destinataire</th><th>Statut</th></tr>${envois.slice(0,60).map(e=>`<tr><td>${esc(dateH(e.date))}</td><td>${esc(e.type)} (${esc(e.canal)})</td><td class="mob">${esc(e.destinataire)}</td><td>${e.statut==='envoye'?'<span class="badge ok">Envoyé</span>':e.statut==='echec'?`<span class="badge ko" title="${esc(e.erreur)}">Échec</span> ${admin?`<button class="btn p l" data-relance="${esc(e.cle)}">Réessayer</button>`:''}<div class="muet">${esc(e.erreur)}</div>`:'<span class="badge">En cours</span>'}</td></tr>`).join('')||'<tr><td colspan="4" class="muet">Aucun envoi.</td></tr>'}</table></div><div id="me"></div></div>
+  ${admin?`<div class="carte"><h2>Sauvegarde et journal</h2><p>Téléchargez régulièrement une sauvegarde complète (format JSON) et conservez-la dans un endroit sûr réservé au bureau : elle contient des données personnelles.</p><div class="ligne"><button class="btn" id="bSauv">Télécharger une sauvegarde</button><button class="btn l" id="bJournal">Voir le journal des actions sensibles</button></div><div id="zoneJ"></div></div>`:''}`;
+  if(!admin)return;
+  $('#fp').onsubmit=async e=>{e.preventDefault();const f=e.target;const c={};for(const k of ['delaiAnnulationHeures','seuilAlerteAbsences','seuilListeRouge','placesParDefaut','attenteParDefaut','conservationMois'])c[k]=+f[k].value;
+    Object.assign(c,{modePromotionTardive:f.modePromotionTardive.value,texteModalites:f.texteModalites.value,envoyerAutresSorties:f.envoyerAutresSorties.checked,smsActifs:f.smsActifs.checked});
+    try{const r=await api('parametres',{method:'PUT',body:c});msg($('#mp'),`Règles enregistrées ✓ (version des modalités : ${r.versionModalites})`,'ok')}catch(err){msg($('#mp'),err.message)}};
+  m.querySelectorAll('[data-modele]').forEach(f=>{f.onsubmit=async e=>{e.preventDefault();try{await api('modeles/'+f.dataset.modele,{method:'PUT',body:{sujet:f.sujet?f.sujet.value:null,corps:f.corps.value}});msg(f.querySelector('.m'),'Modèle enregistré ✓','ok')}catch(err){msg(f.querySelector('.m'),err.message)}};
+    f.querySelector('[data-reinit]').onclick=async()=>{await api('modeles/'+f.dataset.modele,{method:'PUT',body:{sujet:null,corps:null}});aller('parametres')}});
+  m.querySelectorAll('[data-role]').forEach(s=>s.onchange=async()=>{try{await api('organisateurs/'+s.dataset.role,{method:'PATCH',body:{role:s.value}});msg($('#mo'),'Rôle modifié ✓','ok')}catch(e){msg($('#mo'),e.message)}});
+  m.querySelectorAll('[data-actif]').forEach(b=>b.onclick=async()=>{const val=b.dataset.val==='true';if(!val&&!await confirmer('Révoquer cet accès ? La personne sera déconnectée immédiatement.','Révoquer'))return;try{await api('organisateurs/'+b.dataset.actif,{method:'PATCH',body:{actif:val}});aller('parametres')}catch(e){msg($('#mo'),e.message)}});
+  m.querySelectorAll('[data-relance]').forEach(b=>b.onclick=async()=>{await api('envois/'+encodeURIComponent(b.dataset.relance),{method:'DELETE'});msg($('#me'),"L'envoi sera retenté au prochain passage automatique (dans 15 minutes au plus) s'il s'agit d'un rappel ou d'un questionnaire.",'ok')});
+  $('#nouvO').onclick=()=>{
+    fenetre(`<h2>Ajouter un organisateur</h2><p class="muet">La personne recevra un e-mail de Firebase pour choisir son mot de passe.</p><form id="fo"><label>Prénom<input type="text" name="prenom" required></label><label>Fonction<input type="text" name="fonction"></label><label>E-mail<input type="email" name="email" required></label>
+    <label>Rôle<select name="role"><option value="organisateur">Organisateur</option><option value="admin">Administrateur (comptes, paramètres, effacement)</option></select></label><div id="mfo"></div><div class="ligne"><button class="btn">Créer le compte</button><button type="button" class="btn l" data-fermer>Fermer</button></div></form>`);
+    $('#fo').onsubmit=async e=>{e.preventDefault();const f=e.target;try{await api('organisateurs',{method:'POST',body:{prenom:f.prenom.value,fonction:f.fonction.value,email:f.email.value,role:f.role.value}});fermer();aller('parametres')}catch(err){msg($('#mfo'),err.message)}};
+  };
+  $('#bSauv').onclick=()=>telecharger(urlApi('sauvegarde'));
+  $('#bJournal').onclick=async()=>{const {entrees}=await api('journal');$('#zoneJ').innerHTML=`<div class="tab-scroll" style="margin-top:12px"><table><tr><th>Date</th><th>Qui</th><th>Action</th><th class="mob">Cible</th></tr>${entrees.map(e=>`<tr><td>${esc(dateH(e.date))}</td><td>${esc(e.auteur)}</td><td>${esc(e.action)}</td><td class="mob muet">${esc(e.cible)}</td></tr>`).join('')}</table></div>`};
+};
+
+demarrer();
+}
+</script>
+</body>
+</html>

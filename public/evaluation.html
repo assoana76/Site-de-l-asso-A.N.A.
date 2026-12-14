@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Votre avis – A.N.A.</title>
+<link rel="icon" href="/img/logo.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#9457E2">
+<style>
+:root{--violet:#9457E2;--violet-f:#4b136f;--magenta:#CD4AC1;--jaune:#FFF34C;--lav:#f6f1fd;--ink:#2a1238;--muted:#66597a;--line:#e6dcf3}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--lav)}
+header{background:var(--violet);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+header img{height:42px;background:#fff;border-radius:8px;padding:2px}
+header a{color:#fff;font-weight:800;font-style:italic;text-decoration:none}
+main{max-width:680px;margin:0 auto;padding:16px}
+h1,h2{font-style:italic;font-weight:900;color:var(--violet-f);margin:0 0 10px}
+h1{font-size:24px}
+.carte{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-weight:700;margin-bottom:6px}
+.oblig{color:var(--magenta)}
+.etoiles{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:2px}
+.etoiles input{position:absolute;opacity:0;width:1px;height:1px}
+.etoiles label{font-size:36px;line-height:1;color:#d8cde6;cursor:pointer;padding:2px}
+.etoiles input:checked~label,.etoiles label:hover,.etoiles label:hover~label{color:#f7b500}
+.etoiles input:focus-visible+label{outline:3px solid var(--magenta);border-radius:6px}
+.echelle{display:flex;flex-wrap:wrap;gap:4px}
+.echelle input,.choix input{position:absolute;opacity:0;width:1px;height:1px}
+.echelle label{min-width:40px;text-align:center;padding:8px 0;border:2px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700}
+.echelle input:checked+label,.choix input:checked+label{background:var(--violet);border-color:var(--violet);color:#fff}
+.echelle input:focus-visible+label,.choix input:focus-visible+label{outline:3px solid var(--magenta)}
+.choix{display:flex;flex-wrap:wrap;gap:6px}
+.choix label{padding:8px 14px;border:2px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600}
+textarea{width:100%;min-height:90px;padding:10px;border:2px solid var(--line);border-radius:12px;font:inherit}
+textarea:focus-visible,button:focus-visible{outline:3px solid var(--magenta);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;padding:14px 26px;font:inherit;font-weight:800;background:var(--jaune);color:var(--violet-f);cursor:pointer;width:100%}
+.btn:disabled{opacity:.6}
+.muet{color:var(--muted);font-size:14px}
+.err{color:#943C3A;font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header><img src="/img/logo.png" alt=""><a href="/">A.N.A. – Accueil des Nouveaux Arrivants</a></header>
+<main id="zone"><div class="carte"><p>Chargement du questionnaire…</p></div></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jeton=location.hash.slice(1);
+const zone=$('#zone');
+const fin=(titre,texte)=>{zone.innerHTML=`<div class="carte"><h1>${esc(titre)}</h1><p>${texte}</p><p><a href="/">Voir les prochaines sorties</a></p></div>`};
+
+const etoiles=(id,libelle,oblig)=>`<fieldset><legend>${esc(libelle)} ${oblig?'<span class="oblig">*</span>':''}</legend><div class="etoiles">${[5,4,3,2,1].map(n=>`<input type="radio" name="${id}" id="${id}${n}" value="${n}" ${oblig?'required':''}><label for="${id}${n}" title="${n} sur 5">★<span class="sr">${n} étoile${n>1?'s':''} sur 5</span></label>`).join('')}</div></fieldset>`;
+
+async function charger(){
+  if(!/^[A-Za-z0-9_-]{20,64}$/.test(jeton))return fin('Lien incomplet','Ouvrez le lien reçu par e-mail en entier.');
+  const r=await fetch('/api/evaluations/'+jeton);if(!r.ok)return fin('Lien invalide',"Ce lien de questionnaire n'est pas valide.");
+  const q=await r.json();
+  if(q.dejaRepondu)return fin('Merci !','Vous avez déjà répondu à ce questionnaire.');
+  zone.innerHTML=`<div class="carte"><h1>Votre avis sur « ${esc(q.sortie.titre)} »</h1><p class="muet">${esc(q.sortie.dateTexte)} · ${esc(q.sortie.lieu)}<br>Environ 2 minutes. Les champs marqués <span class="oblig">*</span> sont obligatoires. Seules les notes moyennes peuvent être affichées sur le site : vos commentaires restent réservés aux organisateurs.</p></div>
+  <form id="f" class="carte" novalidate>
+    ${q.obligatoires.map(o=>etoiles(o.id,o.libelle,true)).join('')}
+    <fieldset><legend>Recommanderiez-vous cette sortie ? <span class="oblig">*</span> <span class="muet">(0 = pas du tout, 10 = sans hésiter)</span></legend><div class="echelle">${[...Array(11).keys()].map(n=>`<input type="radio" name="recommandation" id="r${n}" value="${n}" required><label for="r${n}">${n}</label>`).join('')}</div></fieldset>
+    <fieldset><legend><label for="plusApprecie">Qu'avez-vous le plus apprécié ? <span class="oblig">*</span></label></legend><textarea id="plusApprecie" name="plusApprecie" maxlength="2000" required></textarea></fieldset>
+    <fieldset><legend><label for="aAmeliorer">Que faudrait-il améliorer ? <span class="oblig">*</span></label></legend><textarea id="aAmeliorer" name="aAmeliorer" maxlength="2000" required></textarea></fieldset>
+    ${q.facultatives.map(x=>x.type==='etoiles'?etoiles(x.id,x.libelle,false)
+      :x.type==='choix'?`<fieldset><legend>${esc(x.libelle)}</legend><div class="choix">${Object.entries(x.choix).map(([k,l])=>`<input type="radio" name="${x.id}" id="${x.id}_${k}" value="${k}"><label for="${x.id}_${k}">${esc(l)}</label>`).join('')}</div></fieldset>`
+      :x.type==='multiple'?`<fieldset><legend>${esc(x.libelle)} <span class="muet">(plusieurs choix possibles)</span></legend><div class="choix">${Object.entries(x.choix).map(([k,l])=>`<input type="checkbox" name="${x.id}" id="${x.id}_${k}" value="${k}"><label for="${x.id}_${k}">${esc(l)}</label>`).join('')}</div></fieldset>`
+      :`<fieldset><legend><label for="${x.id}">${esc(x.libelle)}</label></legend><textarea id="${x.id}" name="${x.id}" maxlength="2000"></textarea></fieldset>`).join('')}
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn" type="submit">Envoyer mon avis</button>
+  </form>`;
+  $('#f').addEventListener('submit',async e=>{
+    e.preventDefault();const f=e.target,fd=new FormData(f);
+    const notes={};for(const o of q.obligatoires)notes[o.id]=+fd.get(o.id);
+    const reco=fd.get('recommandation');
+    if(Object.values(notes).some(n=>!n)||reco===null||!fd.get('plusApprecie').trim()||!fd.get('aAmeliorer').trim()){$('#err').textContent='Merci de répondre à toutes les questions obligatoires (*).';return}
+    const facultatif={};
+    for(const x of q.facultatives){
+      if(x.type==='multiple')facultatif[x.id]=fd.getAll(x.id);
+      else if(x.type==='etoiles'){const v=fd.get(x.id);if(v)facultatif[x.id]=+v}
+      else{const v=fd.get(x.id);if(v)facultatif[x.id]=String(v)}
+    }
+    const b=f.querySelector('[type=submit]');b.disabled=true;$('#err').textContent='';
+    try{
+      const r=await fetch('/api/evaluations/'+jeton,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({notes,recommandation:+reco,plusApprecie:fd.get('plusApprecie'),aAmeliorer:fd.get('aAmeliorer'),facultatif})});
+      const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erreur||'Erreur');
+      fin('Merci pour votre avis !',"Vos réponses nous aident à améliorer les sorties de l'ANA. À bientôt !");window.scrollTo(0,0);
+    }catch(err){b.disabled=false;$('#err').textContent=err.message}
+  });
+}
+charger().catch(()=>fin('Erreur','Le questionnaire est momentanément indisponible. Réessayez plus tard.'));
+}
+</script>
+</body>
+</html>

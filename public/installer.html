@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installer le site sur mon téléphone – A.N.A.</title>
+<meta name="description" content="Ajouter le site de l'ANA à l'écran d'accueil de votre téléphone">
+<link rel="icon" href="/img/logo.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#9457E2">
+<style>
+:root{--violet:#9457E2;--violet-f:#4b136f;--magenta:#CD4AC1;--jaune:#FFF34C;--lav:#f6f1fd;--ink:#2a1238;--muted:#66597a;--line:#e6dcf3}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.65 Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff}
+header{background:var(--violet);color:#fff}
+header .in{max-width:860px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center}
+header img{height:44px;background:#fff;border-radius:10px;padding:2px}
+header a{color:#fff;text-decoration:none;font-weight:900;font-style:italic}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+h1,h2{font-style:italic;font-weight:900;color:var(--violet-f);line-height:1.15}
+h1{font-size:clamp(26px,4vw,34px)}h2{font-size:21px;margin-top:32px}
+a{color:var(--violet-f)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--magenta);outline-offset:2px}
+.a-completer{background:#fff3a8;padding:0 4px;border-radius:4px;font-weight:700}
+.encadre{background:var(--lav);border-left:4px solid var(--violet);padding:12px 16px;border-radius:0 12px 12px 0;margin:16px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{background:var(--lav)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 22px;font:inherit;font-weight:800;background:var(--jaune);color:var(--violet-f);text-decoration:none;cursor:pointer}
+footer{background:var(--violet-f);color:#fff;padding:20px 16px;text-align:center;font-size:14px}
+footer a{color:#fff}
+.maj{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="in"><img src="/img/logo.png" alt=""><a href="/">A.N.A. – Accueil des Nouveaux Arrivants</a></div></header>
+<main>
+
+<h1>Installer le site sur mon téléphone</h1>
+<p>Ajoutez le site de l'ANA à l'écran d'accueil de votre téléphone : il s'ouvrira comme une application, avec son icône, sans passer par un magasin d'applications.</p>
+<p id="zoneBouton" hidden><button class="btn" id="installer" type="button">Installer l'application ANA</button></p>
+<h2>Sur iPhone ou iPad (Safari)</h2>
+<ol>
+<li>Ouvrez le site de l'ANA dans <strong>Safari</strong>.</li>
+<li>Touchez le bouton <strong>Partager</strong> (le carré avec une flèche vers le haut), en bas ou en haut de l'écran.</li>
+<li>Faites défiler et touchez <strong>« Sur l'écran d'accueil »</strong>.</li>
+<li>Touchez <strong>Ajouter</strong> : l'icône de l'ANA apparaît sur votre écran d'accueil.</li>
+</ol>
+<h2>Sur Android (Chrome)</h2>
+<ol>
+<li>Ouvrez le site de l'ANA dans <strong>Chrome</strong>.</li>
+<li>Touchez le menu <strong>⋮</strong> en haut à droite.</li>
+<li>Touchez <strong>« Installer l'application »</strong> ou <strong>« Ajouter à l'écran d'accueil »</strong>.</li>
+<li>Confirmez : l'icône de l'ANA apparaît avec vos autres applications.</li>
+</ol>
+<h2>Bon à savoir</h2>
+<ul>
+<li>Le site se met à jour tout seul : vous voyez toujours les dernières sorties.</li>
+<li>Sans connexion internet, seule une page d'attente s'affiche : les inscriptions nécessitent une connexion.</li>
+<li>Pour désinstaller, supprimez l'icône comme n'importe quelle application.</li>
+</ul>
+<p><a class="btn" href="/#inscription">Voir les prochaines sorties</a></p>
+<script>
+let invite=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;document.getElementById('zoneBouton').hidden=false});
+document.getElementById('installer').addEventListener('click',async()=>{if(!invite)return;invite.prompt();await invite.userChoice;invite=null;document.getElementById('zoneBouton').hidden=true});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+
+</main>
+<footer><a href="/">Accueil</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/cgu">Conditions d'utilisation</a> · <a href="/confidentialite">Confidentialité et RGPD</a> · <a href="mailto:assoana76@gmail.com">assoana76@gmail.com</a></footer>
+</body>
+</html>
