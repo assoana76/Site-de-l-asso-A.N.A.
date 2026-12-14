@@ -65,6 +65,7 @@ th{color:var(--muted);font-weight:700;font-size:12.5px;text-transform:uppercase}
 dialog{border:0;border-radius:16px;padding:20px;max-width:640px;width:calc(100% - 24px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(42,18,56,.45)}
 .connexion{max-width:380px;margin:60px auto}
+#politique table{margin:10px 0}#politique h2{margin-top:22px}#politique .encadre{background:var(--lav);border-left:4px solid var(--violet);padding:10px 14px;border-radius:0 10px 10px 0}#politique .maj{color:var(--muted);font-size:13px}
 .com{border-left:3px solid var(--magenta);padding:4px 10px;margin:8px 0;background:var(--lav);border-radius:0 8px 8px 0}
 @media(max-width:640px){main{padding:10px}.carte{padding:12px}th.mob,td.mob{display:none}#quiSuisJe{display:none}
   table.empile,table.empile tbody,table.empile tr,table.empile td{display:block;width:100%}table.empile tr:first-child{display:none}table.empile tr{border-bottom:2px solid var(--line);padding:6px 0}table.empile td{border:0;padding:4px 0}}
@@ -103,6 +104,7 @@ dialog::backdrop{background:rgba(42,18,56,.45)}
     <button data-vue="listeRouge">Liste rouge</button>
     <button data-vue="idees">Boîte à idées</button>
     <button data-vue="evaluations">Évaluations</button>
+    <button data-vue="rgpd">RGPD</button>
     <button data-vue="parametres">Paramètres</button>
   </nav>
   <main id="vue" tabindex="-1"></main>
@@ -292,7 +294,7 @@ async function afficherInscrits(id){
   const passee=s&&new Date(s.debut)<new Date();
   const ligne=i=>`<tr><td><a href="#" data-part="${esc(i.participantId)}"><strong>${esc(i.prenom)} ${esc(i.nom)}</strong></a>
      ${i.listeRouge?' <span class="badge ko">Liste rouge</span>':i.absences>=3?` <span class="badge att">${i.absences} abs.</span>`:''}${i.suspendu?' <span class="badge ko">Suspendu</span>':''}
-     <div class="muet">${esc(i.telephone)} · ${esc(i.email)}</div><div class="muet">Inscrit le ${esc(dateH(i.inscritLe))}${i.promueLe?` · promu le ${esc(dateH(i.promueLe))}`:''}${i.annuleeLe?` · annulé le ${esc(dateH(i.annuleeLe))} (${i.annuleePar==='organisateur'?'organisateur':'participant'})`:''}</div></td>
+     <div class="muet">${i.telephone?esc(i.telephone)+' · ':''}${esc(i.email)}</div><div class="muet">Inscrit le ${esc(dateH(i.inscritLe))}${i.promueLe?` · promu le ${esc(dateH(i.promueLe))}`:''}${i.annuleeLe?` · annulé le ${esc(dateH(i.annuleeLe))} (${i.annuleePar==='organisateur'?'organisateur':'participant'})`:''}</div></td>
      <td>${i.statut==='attente'?`<span class="badge att">n° ${i.rangAttente}</span>`:`<span class="badge ${STATUT[i.statut][1]}">${STATUT[i.statut][0]}</span>`}</td>
      <td>${i.statut==='confirmee'?`<div class="pointage" data-id="${esc(i.id)}">${Object.entries(PRESENCE).map(([k,l])=>`<button class="${k} ${i.presence===k?'on':''}" data-p="${k}" aria-pressed="${i.presence===k}">${l}</button>`).join('')}</div>`:''}</td>
      <td class="ligne">${i.statut!=='annulee'?`<button class="btn p l" data-ann="${esc(i.id)}">Annuler</button>`:''}${i.statut==='attente'?`<button class="btn p" data-prom="${esc(i.id)}">Donner une place</button>`:''}<button class="btn p l" data-com="${esc(i.participantId)}">Commentaire</button></td></tr>`;
@@ -328,9 +330,9 @@ function fenetreCommentaire(participantId,sortieId,apres){
 /* ================= Participants ================= */
 VUES.participants=async m=>{
   if(!sortiesCache.length)await chargerSorties();
-  m.innerHTML=`<h1>Participants</h1><div class="carte"><label>Rechercher (nom, prénom, e-mail, téléphone)<input type="search" id="rech" placeholder="Tapez pour filtrer…"></label><div id="listeP" class="tab-scroll"></div></div>`;
+  m.innerHTML=`<h1>Participants</h1><div class="carte"><label>Rechercher (nom, prénom, e-mail)<input type="search" id="rech" placeholder="Tapez pour filtrer…"></label><div id="listeP" class="tab-scroll"></div></div>`;
   let minuteur;const charger=async()=>{const {participants}=await api('participants?q='+encodeURIComponent($('#rech').value));
-    $('#listeP').innerHTML=`<p class="muet">${participants.length} participant(s)</p><table><tr><th>Nom</th><th class="mob">Contact</th><th>Absences</th><th>Dernière activité</th></tr>${participants.slice(0,300).map(p=>`<tr><td><a href="#" data-part="${esc(p.id)}"><strong>${esc(p.prenom)} ${esc(p.nom)}</strong></a> ${p.listeRouge?'<span class="badge ko">Liste rouge</span>':''}</td><td class="mob">${esc(p.email)}<div class="muet">${esc(p.telephone)}</div></td><td>${p.absences}</td><td>${esc(dateC(p.derniereActivite))}</td></tr>`).join('')}</table>`;
+    $('#listeP').innerHTML=`<p class="muet">${participants.length} participant(s)</p><table><tr><th>Nom</th><th class="mob">Contact</th><th>Absences</th><th>Dernière activité</th></tr>${participants.slice(0,300).map(p=>`<tr><td><a href="#" data-part="${esc(p.id)}"><strong>${esc(p.prenom)} ${esc(p.nom)}</strong></a> ${p.listeRouge?'<span class="badge ko">Liste rouge</span>':''}</td><td class="mob">${esc(p.email)}${p.telephone?`<div class="muet">${esc(p.telephone)}</div>`:''}</td><td>${p.absences}</td><td>${esc(dateC(p.derniereActivite))}</td></tr>`).join('')}</table>`;
     $('#listeP').querySelectorAll('[data-part]').forEach(a=>a.onclick=e=>{e.preventDefault();ficheParticipant(a.dataset.part)})};
   $('#rech').oninput=()=>{clearTimeout(minuteur);minuteur=setTimeout(charger,300)};await charger();
 };
@@ -340,7 +342,7 @@ async function ficheParticipant(id){
   const {participant:p}=await api('participants/'+encodeURIComponent(id));
   m.innerHTML=`<p><button class="btn l p" id="ret">← Participants</button></p>
   <div class="carte"><div class="ligne esp"><h1>${esc(p.prenom)} ${esc(p.nom)}</h1><div class="ligne">${p.listeRouge?'<span class="badge ko">Liste rouge</span>':''}${p.suspenduJusquau&&new Date(p.suspenduJusquau)>new Date()?`<span class="badge ko">Suspendu jusqu'au ${esc(dateC(p.suspenduJusquau))}</span>`:''}</div></div>
-   <p>${esc(p.email)} · ${esc(p.telephone)}<br><span class="muet">Premier contact : ${esc(dateC(p.creeLe))} · dernière activité : ${esc(dateC(p.derniereActivite))}</span></p>
+   <p>${esc(p.email)}${p.telephone?' · '+esc(p.telephone):''}<br><span class="muet">Premier contact : ${esc(dateC(p.creeLe))} · dernière activité : ${esc(dateC(p.derniereActivite))}</span></p>
    <p><strong>${p.absences}</strong> absence(s) non signalée(s)${p.listeRougeDepuis?` · sur la liste rouge depuis le ${esc(dateC(p.listeRougeDepuis))}`:''}</p>
    <div class="ligne"><button class="btn p" id="bCom">+ Commentaire</button><button class="btn p" id="bDec">+ Décision</button><button class="btn p l" id="bRect">Rectifier les coordonnées</button><button class="btn p l" id="bExp">Exporter ses données (RGPD)</button>${moi.role==='admin'?'<button class="btn p r" id="bEff">Effacer ses données</button>':''}</div><div id="msgF"></div></div>
   <div class="carte tab-scroll"><h2>Historique des sorties</h2><table><tr><th>Sortie</th><th>Statut</th><th>Présence</th><th class="mob">Engagement accepté</th></tr>${p.historique.map(h=>`<tr><td><strong>${esc(h.sortie)}</strong><div class="muet">${esc(dateH(h.debut))}</div></td><td><span class="badge ${STATUT[h.statut][1]}">${STATUT[h.statut][0]}</span>${h.annuleeLe?`<div class="muet">annulée le ${esc(dateH(h.annuleeLe))}</div>`:''}</td><td>${h.presence?esc(PRESENCE[h.presence]):''}</td><td class="mob muet">${esc(dateH(h.engagementAccepteLe))} (${esc(h.versionModalites||'')})</td></tr>`).join('')||'<tr><td colspan="4" class="muet">Aucune inscription.</td></tr>'}</table></div>
@@ -359,9 +361,9 @@ async function ficheParticipant(id){
     f.onsubmit=async e=>{e.preventDefault();try{await api(`participants/${encodeURIComponent(id)}/decisions`,{method:'POST',body:{decision:f.decision.value,motif:f.motif.value,suspensionJusquau:f.decision.value==='suspension'?f.fin.value||null:null}});fermer();recharger()}catch(err){msg($('#md'),err.message)}};
   };
   $('#bRect').onclick=()=>{
-    fenetre(`<h2>Rectifier les coordonnées</h2><form id="fr"><label>Prénom<input type="text" name="prenom" value="${esc(p.prenom)}" required></label><label>Nom<input type="text" name="nom" value="${esc(p.nom)}" required></label><label>Téléphone<input type="text" name="telephone" value="${esc(p.telephone)}" required></label>
+    fenetre(`<h2>Rectifier les coordonnées</h2><form id="fr"><label>Prénom<input type="text" name="prenom" value="${esc(p.prenom)}" required></label><label>Nom<input type="text" name="nom" value="${esc(p.nom)}" required></label>${p.telephone?`<label>Téléphone<input type="text" name="telephone" value="${esc(p.telephone)}" required></label>`:''}
     <p class="muet">L'e-mail sert d'identifiant : pour le changer, la personne se réinscrit avec la nouvelle adresse.</p><div id="mr"></div><div class="ligne"><button class="btn">Enregistrer</button><button type="button" class="btn l" data-fermer>Fermer</button></div></form>`);
-    $('#fr').onsubmit=async e=>{e.preventDefault();const f=e.target;try{await api('participants/'+encodeURIComponent(id),{method:'PATCH',body:{prenom:f.prenom.value,nom:f.nom.value,telephone:f.telephone.value}});fermer();recharger()}catch(err){msg($('#mr'),err.message)}};
+    $('#fr').onsubmit=async e=>{e.preventDefault();const f=e.target;try{await api('participants/'+encodeURIComponent(id),{method:'PATCH',body:{prenom:f.prenom.value,nom:f.nom.value,...(f.telephone?{telephone:f.telephone.value}:{})}});fermer();recharger()}catch(err){msg($('#mr'),err.message)}};
   };
   $('#bExp').onclick=async()=>{try{const d=await api(`participants/${encodeURIComponent(id)}/export`);const u=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=`donnees-${p.prenom}-${p.nom}.json`;a.click();URL.revokeObjectURL(u)}catch(e){msg($('#msgF'),e.message)}};
   if($('#bEff'))$('#bEff').onclick=async()=>{
@@ -429,6 +431,30 @@ VUES.evaluations=async m=>{
   $('#choixE').onchange=e=>afficher(e.target.value);await afficher('');
 };
 
+/* ================= RGPD ================= */
+VUES.rgpd=async m=>{
+  let mois=36;try{mois=(await api('parametres')).parametres.conservationMois}catch(e){}
+  m.innerHTML=`<div class="ligne esp"><h1>RGPD et protection des données</h1><a class="btn l p" href="/confidentialite" target="_blank" rel="noopener">Ouvrir la page publique ↗</a></div>
+  <div class="carte"><h2>Aide-mémoire pour les organisateurs</h2>
+    <ul>
+      <li><strong>Demande d'accès</strong> (« quelles données avez-vous sur moi ? ») : ouvrez la fiche de la personne dans <em>Participants</em>, puis <em>Exporter ses données (RGPD)</em>, et envoyez-lui le fichier. Les commentaires internes font partie de ses données : restez toujours factuel.</li>
+      <li><strong>Demande de rectification</strong> : fiche du participant, puis <em>Rectifier les coordonnées</em>.</li>
+      <li><strong>Demande d'effacement</strong> : un administrateur ouvre la fiche, puis <em>Effacer ses données</em>. Les inscriptions passées restent seulement de façon anonyme, pour les statistiques.</li>
+      <li><strong>Délai de réponse</strong> : un mois au plus. En cas de doute sur l'identité de la personne, demandez-lui d'écrire depuis l'adresse e-mail utilisée pour ses inscriptions.</li>
+      <li><strong>Suppression automatique</strong> : les personnes sans activité depuis ${esc(String(mois))} mois sont effacées automatiquement chaque nuit.</li>
+      <li><strong>Incident</strong> (compte piraté, fichier envoyé par erreur…) : prévenez immédiatement un administrateur et révoquez l'accès concerné dans <em>Paramètres</em>. Une notification à la CNIL peut être nécessaire dans les 72 heures.</li>
+      <li><strong>Exports et sauvegardes</strong> : ils contiennent des données personnelles. Ne les transmettez jamais par messagerie ou réseau social, et supprimez-les après usage.</li>
+    </ul>
+  </div>
+  <div class="carte" id="politique"><p class="muet">Chargement de la politique de confidentialité…</p></div>`;
+  try{
+    const html=await (await fetch('/confidentialite',{credentials:'same-origin'})).text();
+    const contenu=new DOMParser().parseFromString(html,'text/html').querySelector('main');
+    contenu.querySelectorAll('script').forEach(s=>s.remove());
+    $('#politique').innerHTML=contenu.innerHTML;
+  }catch(e){$('#politique').innerHTML='<p>La page n\'a pas pu être chargée. <a href="/confidentialite" target="_blank" rel="noopener">Ouvrir la politique de confidentialité</a></p>'}
+};
+
 /* ================= Paramètres ================= */
 VUES.parametres=async m=>{
   const admin=moi.role==='admin';
@@ -446,6 +472,7 @@ VUES.parametres=async m=>{
     <label class="w">Texte de la case d'engagement (version actuelle : ${esc(p.versionModalites)} — toute modification crée une nouvelle version)<textarea name="texteModalites" ${dis}>${esc(p.texteModalites)}</textarea></label>
     <label class="chk w"><input type="checkbox" name="envoyerAutresSorties" ${p.envoyerAutresSorties?'checked':''} ${dis}> Proposer les autres sorties aux personnes restées en liste d'attente</label>
     <label class="chk w"><input type="checkbox" name="smsActifs" ${p.smsActifs?'checked':''} ${dis}> SMS activés (nécessite un prestataire SMS configuré ; les SMS sont payants)</label>
+    <label class="chk w"><input type="checkbox" name="afficherTelephones" ${p.afficherTelephones?'checked':''} ${dis}> Afficher les numéros de téléphone des participants aux organisateurs (désactivé : les numéros sont masqués partout dans l'espace organisateurs et dans les exports Excel)</label>
     <div class="w" id="mp"></div>${admin?'<div class="w"><button class="btn j">Enregistrer les règles</button></div>':''}</form></div>
   <div class="carte"><h2>Modèles de messages</h2><p class="muet">Variables possibles : {prenom} {titre} {date} {heure} {lieu} {consignes} {limite} {lien} {lienEvaluation} {autresSorties} {site}</p>
     ${modeles.map(md=>`<details style="margin:8px 0"><summary><strong>${esc(md.nom)}</strong> ${md.modifie?'<span class="badge">modifié</span>':''}</summary><form data-modele="${md.cle}" style="margin-top:8px">${md.canal==='email'?`<label>Objet<input type="text" name="sujet" value="${esc(md.sujet)}" ${dis}></label>`:''}<label>Texte<textarea name="corps" rows="8" ${dis}>${esc(md.corps)}</textarea></label>${admin?`<div class="ligne"><button class="btn p">Enregistrer</button><button type="button" class="btn p l" data-reinit="${md.cle}">Revenir au texte d'origine</button></div>`:''}<div class="m"></div></form></details>`).join('')}</div>
@@ -457,7 +484,7 @@ VUES.parametres=async m=>{
   ${admin?`<div class="carte"><h2>Sauvegarde et journal</h2><p>Téléchargez régulièrement une sauvegarde complète (format JSON) et conservez-la dans un endroit sûr réservé au bureau : elle contient des données personnelles.</p><div class="ligne"><button class="btn" id="bSauv">Télécharger une sauvegarde</button><button class="btn l" id="bJournal">Voir le journal des actions sensibles</button></div><div id="zoneJ"></div></div>`:''}`;
   if(!admin)return;
   $('#fp').onsubmit=async e=>{e.preventDefault();const f=e.target;const c={};for(const k of ['delaiAnnulationHeures','seuilAlerteAbsences','seuilListeRouge','placesParDefaut','attenteParDefaut','conservationMois'])c[k]=+f[k].value;
-    Object.assign(c,{modePromotionTardive:f.modePromotionTardive.value,texteModalites:f.texteModalites.value,envoyerAutresSorties:f.envoyerAutresSorties.checked,smsActifs:f.smsActifs.checked});
+    Object.assign(c,{modePromotionTardive:f.modePromotionTardive.value,texteModalites:f.texteModalites.value,envoyerAutresSorties:f.envoyerAutresSorties.checked,smsActifs:f.smsActifs.checked,afficherTelephones:f.afficherTelephones.checked});
     try{const r=await api('parametres',{method:'PUT',body:c});msg($('#mp'),`Règles enregistrées ✓ (version des modalités : ${r.versionModalites})`,'ok')}catch(err){msg($('#mp'),err.message)}};
   m.querySelectorAll('[data-modele]').forEach(f=>{f.onsubmit=async e=>{e.preventDefault();try{await api('modeles/'+f.dataset.modele,{method:'PUT',body:{sujet:f.sujet?f.sujet.value:null,corps:f.corps.value}});msg(f.querySelector('.m'),'Modèle enregistré ✓','ok')}catch(err){msg(f.querySelector('.m'),err.message)}};
     f.querySelector('[data-reinit]').onclick=async()=>{await api('modeles/'+f.dataset.modele,{method:'PUT',body:{sujet:null,corps:null}});aller('parametres')}});

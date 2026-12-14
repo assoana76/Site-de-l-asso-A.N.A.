@@ -221,6 +221,7 @@ export type Parametres = {
   conservationMois: number; // suppression des participants sans activité depuis ce délai
   envoyerAutresSorties: boolean; // proposer d'autres sorties aux personnes restées en attente
   smsActifs: boolean; // n'envoie des SMS que si un prestataire est configuré ET ce réglage activé
+  afficherTelephones: boolean; // false : les numéros ne sont jamais envoyés à l'espace organisateurs
 };
 
 export const PARAMETRES_DEFAUT: Parametres = {
@@ -236,4 +237,5 @@ export const PARAMETRES_DEFAUT: Parametres = {
   conservationMois: 36,
   envoyerAutresSorties: true,
   smsActifs: false,
+  afficherTelephones: false,
 };

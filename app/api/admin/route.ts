@@ -65,6 +65,18 @@ const json = (x: unknown, status = 200) => NextResponse.json(x, { status, header
 const col = (nom: keyof typeof COLLECTIONS) => db().collection(COLLECTIONS[nom]);
 const iso = (t: { toDate(): Date } | null | undefined) => t?.toDate().toISOString() ?? null;
 
+/**
+ * Numéros de téléphone : tant que le réglage « afficherTelephones » est désactivé,
+ * ils sont retirés de TOUTES les réponses envoyées à l'espace organisateurs
+ * (ils restent stockés pour les SMS éventuels et le droit d'accès des personnes).
+ */
+async function telephonesVisibles(): Promise<boolean> {
+  return (await lireParametres()).afficherTelephones === true;
+}
+function sansTelephone<T extends { telephone?: string }>(x: T, visible: boolean): T {
+  return visible ? x : { ...x, telephone: '' };
+}
+
 /* ---------- Schémas de validation ---------- */
 const texte = (max: number) => z.string().trim().max(max);
 const ID_QUESTIONS = ['qualitePrix', 'duree', 'difficulte', 'connu', 'similaire', 'souhaits', 'remarques'] as const;
@@ -105,6 +117,7 @@ const schemaParametres = z.object({
   conservationMois: z.coerce.number().int().min(6).max(120),
   envoyerAutresSorties: z.boolean(),
   smsActifs: z.boolean(),
+  afficherTelephones: z.boolean().default(false),
 });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -150,12 +163,19 @@ const routes: Route[] = [
       return json({ ok: true });
     },
   },
-  { methode: 'GET', motif: 'sorties/:id/inscrits', f: async ({ p }) => json({ inscrits: await inscritsDeSortie(p[0]) }) },
+  {
+    methode: 'GET',
+    motif: 'sorties/:id/inscrits',
+    f: async ({ p }) => {
+      const v = await telephonesVisibles();
+      return json({ inscrits: (await inscritsDeSortie(p[0])).map((i) => sansTelephone(i, v)) });
+    },
+  },
   {
     methode: 'GET',
     motif: 'sorties/:id/export',
     f: async ({ p, org }) => {
-      const { nom, contenu } = await exportCsv(p[0], org.uid);
+      const { nom, contenu } = await exportCsv(p[0], org.uid, await telephonesVisibles());
       return new Response(contenu, {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',
@@ -209,13 +229,23 @@ const routes: Route[] = [
   },
 
   // --- Participants, suivi, liste rouge ---
-  { methode: 'GET', motif: 'participants', f: async ({ url }) => json({ participants: await listerParticipants(url.searchParams.get('q') ?? '') }) },
+  {
+    methode: 'GET',
+    motif: 'participants',
+    f: async ({ url }) => {
+      const v = await telephonesVisibles();
+      // la recherche ne porte sur le téléphone que s'il est visible
+      const q = url.searchParams.get('q') ?? '';
+      const liste = await listerParticipants(v || /[a-zA-Z@]/.test(q) || !q.trim() ? q : '§aucun§');
+      return json({ participants: liste.map((x) => sansTelephone(x, v)) });
+    },
+  },
   {
     methode: 'GET',
     motif: 'participants/:id',
     f: async ({ p }) => {
       const f = await ficheParticipant(p[0]);
-      return f ? json({ participant: f }) : json({ erreur: 'Participant introuvable' }, 404);
+      return f ? json({ participant: sansTelephone(f, await telephonesVisibles()) }) : json({ erreur: 'Participant introuvable' }, 404);
     },
   },
   {
@@ -226,6 +256,7 @@ const routes: Route[] = [
         c,
         z.object({ prenom: texte(60).min(1), nom: texte(60).min(1), telephone: texte(25).min(6) }).partial(),
       );
+      if (d.telephone !== undefined && !(await telephonesVisibles())) delete d.telephone;
       await rectifier(c.p[0], d, c.org.uid);
       return json({ ok: true });
     },
@@ -474,10 +505,12 @@ const routes: Route[] = [
     motif: 'envois',
     f: async () => {
       const snap = await col('envois').orderBy('creeLe', 'desc').limit(200).get();
+      const v = await telephonesVisibles();
       return json({
         envois: snap.docs.map((d) => {
           const e = d.data();
-          return { cle: d.id, type: e.type, canal: e.canal, destinataire: e.destinataire, statut: e.statut, erreur: e.erreur, date: iso(e.creeLe) };
+          const destinataire = e.canal === 'sms' && !v ? '(numéro masqué)' : e.destinataire;
+          return { cle: d.id, type: e.type, canal: e.canal, destinataire, statut: e.statut, erreur: e.erreur, date: iso(e.creeLe) };
         }),
       });
     },

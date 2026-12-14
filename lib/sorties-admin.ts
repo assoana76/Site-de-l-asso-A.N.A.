@@ -173,7 +173,11 @@ export async function inscritsDeSortie(sortieId: string) {
 }
 
 /** Export CSV (ouvrable dans Excel) des inscrits d'une sortie. */
-export async function exportCsv(sortieId: string, uid: string): Promise<{ nom: string; contenu: string }> {
+export async function exportCsv(
+  sortieId: string,
+  uid: string,
+  avecTelephone = false,
+): Promise<{ nom: string; contenu: string }> {
   const s = await lireSortieAdmin(sortieId);
   if (!s) throw new ErreurSortie('Sortie introuvable.');
   const lignes = await inscritsDeSortie(sortieId);
@@ -187,7 +191,7 @@ export async function exportCsv(sortieId: string, uid: string): Promise<{ nom: s
     const sur = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
     return `"${sur.replace(/"/g, '""')}"`;
   };
-  const entete = ['Statut', 'Rang attente', 'Prénom', 'Nom', 'E-mail', 'Téléphone', 'Inscrit le', 'Engagement accepté le', 'Présence', 'Absences non prévenues (total)', 'Liste rouge'];
+  const entete = ['Statut', 'Rang attente', 'Prénom', 'Nom', 'E-mail', ...(avecTelephone ? ['Téléphone'] : []), 'Inscrit le', 'Engagement accepté le', 'Présence', 'Absences non prévenues (total)', 'Liste rouge'];
   const corps = lignes.map((l) =>
     [
       statut[l.statut],
@@ -195,7 +199,7 @@ export async function exportCsv(sortieId: string, uid: string): Promise<{ nom: s
       l.prenom,
       l.nom,
       l.email,
-      l.telephone,
+      ...(avecTelephone ? [l.telephone] : []),
       fr(l.inscritLe),
       fr(l.engagementAccepteLe),
       l.presence ? presence[l.presence] : '',
