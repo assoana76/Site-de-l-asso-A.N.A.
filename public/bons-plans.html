@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les bons plans – A.N.A. Accueil des Nouveaux Arrivants</title>
+<meta name="description" content="Les bons plans pour profiter de Rouen et de son agglomération : musées gratuits, balades, marchés, transports et grands rendez-vous.">
+<link rel="icon" href="/img/logo.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#9457E2">
+<style>
+:root{--violet:#4b136f;--violet2:#9457E2;--magenta:#CD4AC1;--jaune:#FFF34C;--lav:#f6f1fd;--ink:#2a1238;--muted:#66597a;--line:#e6dcf3}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.65 Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--lav)}
+header{background:#fff;box-shadow:0 2px 10px rgba(75,19,111,.08)}
+header .in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+header .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--violet);font-weight:900;font-style:italic;font-size:20px}
+header img{height:44px}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+a{color:var(--violet)}
+.retour{display:inline-block;font-weight:800;margin-bottom:14px}
+.fiche{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 28px rgba(75,19,111,.12)}
+.photo{width:100%;max-height:440px;object-fit:cover;display:block;background:var(--lav)}
+.corps{padding:22px clamp(16px,4vw,36px) 30px}
+.tag{display:inline-block;background:var(--lav);color:var(--violet);font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px}
+h1{font-style:italic;font-weight:900;color:var(--violet);font-size:clamp(26px,4vw,36px);line-height:1.15;margin:10px 0 14px}
+.infos{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));background:var(--lav);border-radius:14px;padding:14px 16px;margin-bottom:18px}
+.infos div{font-weight:700}
+.infos span{display:block;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.places{font-weight:800;color:var(--violet)}
+.places.full{color:#943C3A}
+.description{white-space:pre-line;font-size:17px;max-width:72ch}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:14px 26px;font:inherit;font-weight:900;text-decoration:none;cursor:pointer}
+.btn-y{background:var(--jaune);color:var(--violet)}
+.btn-v{background:var(--violet);color:#fff}
+.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.regle{font-size:14px;color:var(--muted);margin-top:16px}
+a:focus-visible,.btn:focus-visible{outline:3px solid var(--magenta);outline-offset:3px}
+footer{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 30px}
+.chapo{font-size:19px;color:var(--muted);max-width:70ch;margin:0 0 8px}
+h2{font-style:italic;font-weight:900;color:var(--violet);font-size:clamp(22px,3vw,28px);margin:38px 0 12px}
+.bloc{background:#fff;border-radius:18px;padding:20px clamp(16px,3vw,28px);box-shadow:0 4px 14px rgba(75,19,111,.08);margin:14px 0}
+.bloc p{margin:0 0 10px}.bloc p:last-child{margin-bottom:0}
+.grille{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));margin-top:14px}
+.carte{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 4px 14px rgba(75,19,111,.08)}
+.carte h3{margin:0 0 6px;color:var(--violet);font-style:italic;font-weight:900;font-size:18px}
+.carte p{margin:0;color:var(--ink)}
+.chiffres{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:18px 0}
+.chiffres div{background:#fff;border-radius:16px;padding:16px;text-align:center;box-shadow:0 4px 14px rgba(75,19,111,.08)}
+.chiffres b{display:block;font-size:30px;font-weight:900;color:var(--violet2)}
+.ana{background:linear-gradient(135deg,var(--violet),var(--violet2));color:#fff;border-radius:20px;padding:24px clamp(16px,3vw,32px);margin-top:34px}
+.ana h2{color:#fff;margin-top:0}.ana a.btn{margin-top:8px}
+.note-maj{font-size:13px;color:var(--muted);margin-top:30px}
+ul.puces{margin:8px 0 0;padding-left:20px}ul.puces li{margin:4px 0}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="logo" href="/"><img src="/img/logo.png" alt="">A.N.A.</a><a class="btn btn-y" href="/#inscription" style="padding:10px 18px">Toutes les sorties</a></div></header>
+<main>
+  <a class="retour" href="/">← Retour à l'accueil</a>
+  <h1>Les bons plans</h1>
+  <p class="chapo">Nos astuces pour profiter de Rouen et de son agglomération, souvent gratuitement, quand on vient d'arriver.</p>
+
+  <h2>Culture à petit prix</h2>
+  <div class="grille">
+    <div class="carte"><h3>🎨 Les musées gratuits</h3><p>Les collections permanentes des musées de la Réunion des Musées Métropolitains (musée des Beaux-Arts, Muséum d'histoire naturelle, musée de la Céramique, Corderie Vallois…) sont <strong>gratuites pour tous</strong>. Seules certaines expositions temporaires sont payantes.</p></div>
+    <div class="carte"><h3>⛪ Les monuments en accès libre</h3><p>La cathédrale Notre-Dame, l'église Saint-Maclou, l'aître Saint-Maclou ou l'église Jeanne-d'Arc se visitent librement en dehors des offices.</p></div>
+    <div class="carte"><h3>🗺️ L'Office de Tourisme</h3><p>Visites guidées, agenda des événements, idées de sorties et plans gratuits : <a href="https://www.visiterouen.com" rel="noopener" target="_blank">visiterouen.com</a>.</p></div>
+  </div>
+
+  <h2>Balades et nature</h2>
+  <div class="grille">
+    <div class="carte"><h3>🌄 La côte Sainte-Catherine</h3><p>Le plus beau panorama sur Rouen et la Seine, accessible à pied depuis l'est de la ville.</p></div>
+    <div class="carte"><h3>🌿 Le Jardin des Plantes</h3><p>Un grand parc arboré sur la rive gauche, avec ses serres et ses allées, idéal pour une promenade au calme.</p></div>
+    <div class="carte"><h3>🚶 Les quais de Seine</h3><p>Promenade, aires de jeux, terrasses et animations sur les deux rives.</p></div>
+    <div class="carte"><h3>🌳 Les forêts</h3><p>Roumare, Forêt Verte, La Londe-Rouvray : des sentiers balisés pour marcher, courir ou faire du vélo, à quelques minutes du centre.</p></div>
+  </div>
+
+  <h2>Marchés et vie de quartier</h2>
+  <div class="grille">
+    <div class="carte"><h3>🧺 Les marchés</h3><p>Le marché de la place Saint-Marc, avec sa brocante, et les halles de la place du Vieux-Marché sont des incontournables pour faire le plein de produits locaux.</p></div>
+    <div class="carte"><h3>🧀 Les produits normands</h3><p>Fromages, cidre, pommeau, sucre de pomme et mirlitons de Rouen : de quoi découvrir la gastronomie locale.</p></div>
+  </div>
+
+  <h2>Se déplacer</h2>
+  <div class="grille">
+    <div class="carte"><h3>🚋 Le Réseau Astuce</h3><p>Métro, TEOR, bus et navette fluviale : tout le réseau de transports en commun de la métropole. Horaires et tarifs : <a href="https://www.reseau-astuce.fr" rel="noopener" target="_blank">reseau-astuce.fr</a>.</p></div>
+    <div class="carte"><h3>🚲 Le vélo</h3><p>Des pistes cyclables, l'itinéraire La Seine à vélo et des offres de location de vélos proposées par la Métropole.</p></div>
+  </div>
+
+  <h2>À noter dans votre agenda</h2>
+  <div class="grille">
+    <div class="carte"><h3>⛵ L'Armada 2027</h3><p>Du <strong>17 au 27 juin 2027</strong>, une quarantaine de grands voiliers sur les quais de Seine. Visites des bateaux et concerts : une grande fête populaire et gratuite.</p></div>
+    <div class="carte"><h3>🎭 Les journées gratuites</h3><p>Journées européennes du patrimoine (septembre), Nuit des musées (mai) : de nombreux lieux habituellement fermés ouvrent leurs portes gratuitement.</p></div>
+  </div>
+
+  <div class="ana">
+    <h2>Le meilleur bon plan : sortir avec l'ANA</h2>
+    <p>Nos sorties sont pensées pour vous faire découvrir Rouen et sa région tout en rencontrant d'autres habitants. Beaucoup sont gratuites !</p>
+    <a class="btn btn-y" href="/#inscription">Voir nos prochaines sorties →</a>
+    <p style="margin-top:14px">Vous connaissez un bon plan ? Partagez-le avec nous : <a href="mailto:assoana76@gmail.com" style="color:#fff">assoana76@gmail.com</a></p>
+  </div>
+  <p class="note-maj">Informations données à titre indicatif : horaires, tarifs et conditions peuvent évoluer. Vérifiez sur les sites officiels avant de vous déplacer.</p>
+</main>
+<footer><a href="/">Accueil</a> · <a href="/agglomeration-rouen">L'agglomération de Rouen</a> · <a href="/bons-plans">Les bons plans</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a></footer>
+</body>
+</html>
