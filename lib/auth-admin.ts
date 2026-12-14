@@ -138,6 +138,33 @@ export async function envoyerLienMotDePasse(email: string): Promise<void> {
   await appelIdentity('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email });
 }
 
+/**
+ * Suppression définitive d'un compte organisateur.
+ * - Le compte de connexion Firebase est supprimé : la personne ne peut plus se connecter.
+ * - La fiche est conservée sous forme réduite (prénom seulement, e-mail effacé) pour que
+ *   l'historique reste lisible (« commentaire de Laura », journal des actions).
+ */
+export async function supprimerOrganisateur(par: OrganisateurConnecte, uid: string): Promise<void> {
+  if (uid === par.uid) throw new ErreurAcces(403, 'Vous ne pouvez pas supprimer votre propre compte.');
+  const ref = db().collection(COLLECTIONS.organisateurs).doc(uid);
+  const doc = await ref.get();
+  const o = doc.data() as Organisateur | undefined;
+  if (!o) throw new ErreurAcces(403, 'Compte introuvable.');
+  if (o.role === 'admin') {
+    const admins = await db().collection(COLLECTIONS.organisateurs).where('role', '==', 'admin').get();
+    const autres = admins.docs.filter((d) => d.id !== uid && (d.data() as Organisateur).actif);
+    if (!autres.length) throw new ErreurAcces(403, 'Impossible de supprimer le dernier administrateur actif.');
+  }
+  try {
+    await auth().deleteUser(uid);
+  } catch (e) {
+    // compte de connexion déjà absent : on continue
+    console.error('[suppression compte]', e);
+  }
+  await ref.set({ prenom: o.prenom, fonction: o.fonction, email: '', role: 'organisateur', actif: false, supprime: true, supprimeLe: Timestamp.now(), creeLe: o.creeLe });
+  await journaliser(par.uid, 'suppression_compte', `organisateurs/${uid}`, { prenom: o.prenom });
+}
+
 /** Création d'un compte organisateur par un administrateur. */
 export async function creerOrganisateur(
   par: OrganisateurConnecte,

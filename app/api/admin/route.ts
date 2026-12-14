@@ -10,6 +10,7 @@ import {
   ErreurAcces,
   exigerOrganisateur,
   modifierOrganisateur,
+  supprimerOrganisateur,
   verifierOrigine,
   type OrganisateurConnecte,
 } from '@/lib/auth-admin';
@@ -447,7 +448,7 @@ const routes: Route[] = [
     f: async () => {
       const snap = await col('organisateurs').get();
       return json({
-        organisateurs: snap.docs.map((d) => {
+        organisateurs: snap.docs.filter((d) => !d.data().supprime).map((d) => {
           const o = d.data() as Organisateur;
           return { uid: d.id, prenom: o.prenom, fonction: o.fonction, email: o.email, role: o.role, actif: o.actif, creeLe: iso(o.creeLe) };
         }),
@@ -483,6 +484,15 @@ const routes: Route[] = [
           .partial(),
       );
       await modifierOrganisateur(c.org, c.p[0], d);
+      return json({ ok: true });
+    },
+  },
+  {
+    methode: 'DELETE',
+    motif: 'organisateurs/:uid',
+    admin: true,
+    f: async ({ p, org }) => {
+      await supprimerOrganisateur(org, p[0]);
       return json({ ok: true });
     },
   },
