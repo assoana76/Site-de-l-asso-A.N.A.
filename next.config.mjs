@@ -30,13 +30,13 @@ const nextConfig = {
           },
         ],
       },
-      {
-        source: '/organisateurs:path*',
+      ...['/organisateurs', '/organisateurs.html'].map((source) => ({
+        source,
         headers: [
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
           { key: 'Cache-Control', value: 'no-store' },
         ],
-      },
+      })),
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
     ];
   },
