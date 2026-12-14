@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nos sorties passées – A.N.A. Accueil des Nouveaux Arrivants</title>
+<meta name="description" content="Les sorties déjà organisées par l'ANA dans l'agglomération de Rouen : visites, balades, moments conviviaux.">
+<link rel="icon" href="/img/logo.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#9457E2">
+<style>
+:root{--violet:#4b136f;--violet2:#9457E2;--magenta:#CD4AC1;--jaune:#FFF34C;--lav:#f6f1fd;--ink:#2a1238;--muted:#66597a;--line:#e6dcf3}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.65 Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--lav)}
+header{background:#fff;box-shadow:0 2px 10px rgba(75,19,111,.08)}
+header .in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+header .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--violet);font-weight:900;font-style:italic;font-size:20px}
+header img{height:44px}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+a{color:var(--violet)}
+.retour{display:inline-block;font-weight:800;margin-bottom:14px}
+.fiche{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 28px rgba(75,19,111,.12)}
+.photo{width:100%;max-height:440px;object-fit:cover;display:block;background:var(--lav)}
+.corps{padding:22px clamp(16px,4vw,36px) 30px}
+.tag{display:inline-block;background:var(--lav);color:var(--violet);font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px}
+h1{font-style:italic;font-weight:900;color:var(--violet);font-size:clamp(26px,4vw,36px);line-height:1.15;margin:10px 0 14px}
+.infos{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));background:var(--lav);border-radius:14px;padding:14px 16px;margin-bottom:18px}
+.infos div{font-weight:700}
+.infos span{display:block;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.places{font-weight:800;color:var(--violet)}
+.places.full{color:#943C3A}
+.description{white-space:pre-line;font-size:17px;max-width:72ch}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:14px 26px;font:inherit;font-weight:900;text-decoration:none;cursor:pointer}
+.btn-y{background:var(--jaune);color:var(--violet)}
+.btn-v{background:var(--violet);color:#fff}
+.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.regle{font-size:14px;color:var(--muted);margin-top:16px}
+a:focus-visible,.btn:focus-visible{outline:3px solid var(--magenta);outline-offset:3px}
+footer{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 30px}
+.grille{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.passee{display:block;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px rgba(75,19,111,.08);text-decoration:none;color:inherit;transition:transform .15s}
+.passee:hover{transform:translateY(-3px)}
+.passee img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:var(--lav)}
+.passee .txt{padding:12px 14px 14px}
+.passee h3{margin:0 0 4px;font-size:17px;line-height:1.2;color:var(--violet);font-weight:800}
+.passee small{display:block;color:var(--muted);font-weight:700}
+.passee .etoiles-p{display:block;color:#b07d00;font-weight:800;font-size:14px;margin-top:4px}
+h2.annee{font-style:italic;font-weight:900;color:var(--violet);font-size:24px;margin:30px 0 12px}
+.passee:focus-visible{outline:3px solid var(--magenta);outline-offset:3px}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="logo" href="/"><img src="/img/logo.png" alt="">A.N.A.</a><a class="btn btn-y" href="/#inscription" style="padding:10px 18px">Toutes les sorties</a></div></header>
+<main>
+  <a class="retour" href="/#inscription">← Retour aux prochaines sorties</a>
+  <h1>Nos sorties passées</h1>
+  <p style="max-width:70ch;color:var(--muted)">Visites, balades, découvertes et moments conviviaux : voici les sorties que nous avons déjà partagées. Cliquez sur une sortie pour en savoir plus.</p>
+  <div id="liste" aria-live="polite"><p>Chargement…</p></div>
+  <p style="margin-top:30px"><a class="btn btn-y" href="/#inscription">Voir les prochaines sorties →</a></p>
+</main>
+<footer><a href="/mentions-legales">Mentions légales</a> · <a href="/cgu">Conditions d'utilisation</a> · <a href="/confidentialite">Confidentialité</a></footer>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const z=document.getElementById('liste');
+(async()=>{
+  let ps=[];
+  try{ps=(await (await fetch('/api/sorties/passees')).json()).sorties||[]}catch(e){}
+  if(!ps.length){z.innerHTML='<p>Les premières sorties seront bientôt visibles ici.</p>';return}
+  const parAnnee={};
+  for(const s of ps){const a=new Date(s.debut).toLocaleDateString('fr-FR',{timeZone:'Europe/Paris',year:'numeric'});(parAnnee[a]=parAnnee[a]||[]).push(s)}
+  z.innerHTML=Object.entries(parAnnee).sort((a,b)=>b[0]-a[0]).map(([an,liste])=>`<h2 class="annee">${esc(an)}</h2><div class="grille">${liste.map(s=>`<a class="passee" href="/sortie?id=${encodeURIComponent(s.id)}">
+    <img src="${esc(s.photoUrl||'/img/hero.jpg')}" alt="" loading="lazy"><div class="txt"><h3>${esc(s.titre)}</h3><small>${esc(s.dateTexte)} · ${esc(s.lieu)}</small>
+    ${s.avis.nombre?`<span class="etoiles-p">★ ${String(s.avis.moyenne).replace('.',',')} / 5 <span style="color:var(--muted);font-weight:600">(${s.avis.nombre} avis)</span></span>`:''}</div></a>`).join('')}</div>`).join('');
+})();
+}
+</script>
+</body>
+</html>

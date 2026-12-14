@@ -139,3 +139,19 @@ export async function lireSortiePublique(id: string): Promise<SortiePublique | n
   if (!s || !s.publiee) return null;
   return versPublic(doc.id, s);
 }
+
+/** Sorties publiées déjà passées, de la plus récente à la plus ancienne. */
+export async function listerSortiesPassees(limite = 200): Promise<SortiePublique[]> {
+  const snap = await db()
+    .collection(COLLECTIONS.sorties)
+    .where('debut', '<', Timestamp.now())
+    .orderBy('debut', 'desc')
+    .limit(limite)
+    .get();
+  const resultat: SortiePublique[] = [];
+  for (const doc of snap.docs) {
+    const s = normaliserSortie(doc.data());
+    if (s && s.publiee) resultat.push(versPublic(doc.id, s));
+  }
+  return resultat;
+}

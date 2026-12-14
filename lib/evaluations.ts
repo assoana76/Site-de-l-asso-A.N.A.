@@ -217,3 +217,23 @@ export async function statistiques(sortieId: string | null) {
       .sort((a, b) => b.date.localeCompare(a.date)),
   };
 }
+
+/** Note moyenne (note globale) et nombre d'avis pour une liste de sorties. */
+export async function notesParSortie(ids: string[]): Promise<Record<string, { moyenne: number | null; nombre: number }>> {
+  const r: Record<string, { moyenne: number | null; nombre: number }> = {};
+  for (let i = 0; i < ids.length; i += 30) {
+    const lot = ids.slice(i, i + 30);
+    const snap = await col('evaluations').where('sortieId', 'in', lot).get();
+    const notes = new Map<string, number[]>();
+    for (const d of snap.docs) {
+      const e = d.data() as Evaluation;
+      if (!notes.has(e.sortieId)) notes.set(e.sortieId, []);
+      notes.get(e.sortieId)!.push(e.notes.globale);
+    }
+    for (const id of lot) {
+      const n = notes.get(id) ?? [];
+      r[id] = { moyenne: moyenne(n), nombre: n.length };
+    }
+  }
+  return r;
+}

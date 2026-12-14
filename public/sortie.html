@@ -56,28 +56,31 @@ const introuvable=()=>{fiche.innerHTML=`<div class="corps"><h1>Sortie introuvabl
 (async()=>{
   if(!/^[A-Za-z0-9_-]{1,100}$/.test(id))return introuvable();
   let s;
-  try{const r=await fetch('/api/sorties/'+encodeURIComponent(id));if(!r.ok)return introuvable();s=(await r.json()).sortie}catch(e){return introuvable()}
+  let passee=false,avis=null;
+  try{const r=await fetch('/api/sorties/'+encodeURIComponent(id));if(!r.ok)return introuvable();const j=await r.json();s=j.sortie;passee=Boolean(j.passee);avis=j.avis}catch(e){return introuvable()}
   document.title=`${s.titre} – A.N.A.`;
   let inscrit=false;try{inscrit=Boolean(JSON.parse(localStorage.getItem('ana-mes')||'{}')[s.id])}catch(e){}
   const places=s.placesRestantes>0?`${s.placesRestantes} place${s.placesRestantes>1?'s':''} restante${s.placesRestantes>1?'s':''} sur ${s.places}`
     :s.attenteRestante>0?`Complet · liste d'attente ouverte (${s.attenteRestante} place${s.attenteRestante>1?'s':''})`:"Complet, liste d'attente pleine";
-  const bouton=inscrit?`<a class="btn btn-v" href="/#inscrire-${encodeURIComponent(s.id)}">Voir mon inscription</a>`
+  const bouton=passee?`<a class="btn btn-y" href="/#inscription">Voir les prochaines sorties →</a>`
+    :inscrit?`<a class="btn btn-v" href="/#inscrire-${encodeURIComponent(s.id)}">Voir mon inscription</a>`
     :s.etat==='complete'?`<a class="btn btn-y" aria-disabled="true">Sortie complète</a>`
     :`<a class="btn btn-y" href="/#inscrire-${encodeURIComponent(s.id)}">${s.placesRestantes>0?"Je m'inscris":"M'inscrire en liste d'attente"} →</a>`;
   fiche.innerHTML=`
     ${s.photoUrl?`<img class="photo" src="${esc(s.photoUrl)}" alt="">`:''}
     <div class="corps">
-      ${s.categorie?`<span class="tag">${esc(s.categorie)}</span>`:''}
+      ${passee?'<span class="tag" style="background:#ece6f3">Sortie passée</span> ':''}${s.categorie?`<span class="tag">${esc(s.categorie)}</span>`:''}
       <h1>${esc(s.titre)}</h1>
       <div class="infos">
         <div><span>Date</span>${esc(s.dateTexte)} à ${esc(s.heureTexte)}</div>
         <div><span>Lieu</span>${esc(s.lieu)}</div>
         ${s.prix?`<div><span>Prix</span>${esc(s.prix)}</div>`:''}
-        <div><span>Places</span><span class="places ${s.placesRestantes>0?'':'full'}" style="font-size:16px;text-transform:none;letter-spacing:0">${esc(inscrit?'✓ Vous êtes inscrit(e) · '+places:places)}</span></div>
+        ${passee?(avis&&avis.nombre?`<div><span>Avis des participants</span><span style="font-size:16px;text-transform:none;letter-spacing:0;color:#b07d00;font-weight:900">★ ${String(avis.moyenne).replace('.',',')} / 5</span> (${avis.nombre} avis)</div>`:'')
+          :`<div><span>Places</span><span class="places ${s.placesRestantes>0?'':'full'}" style="font-size:16px;text-transform:none;letter-spacing:0">${esc(inscrit?'✓ Vous êtes inscrit(e) · '+places:places)}</span></div>`}
       </div>
       <div class="description">${esc(s.description)}</div>
-      <div class="actions">${bouton}<a href="/#inscription">Voir les autres sorties</a></div>
-      <p class="regle">En cas d'empêchement, vous pouvez annuler votre inscription jusqu'à 4 heures avant le début de la sortie grâce au lien personnel reçu par e-mail.</p>
+      <div class="actions">${bouton}<a href="${passee?'/sorties-passees':'/#inscription'}">${passee?'Toutes les sorties passées':'Voir les autres sorties'}</a></div>
+      <p class="regle" ${passee?'hidden':''}>En cas d'empêchement, vous pouvez annuler votre inscription jusqu'à 4 heures avant le début de la sortie grâce au lien personnel reçu par e-mail.</p>
     </div>`;
 })();
 }
