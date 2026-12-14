@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sortie – A.N.A. Accueil des Nouveaux Arrivants</title>
+<meta name="description" content="Détail d'une sortie proposée par l'ANA dans l'agglomération de Rouen.">
+<link rel="icon" href="/img/logo.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#9457E2">
+<style>
+:root{--violet:#4b136f;--violet2:#9457E2;--magenta:#CD4AC1;--jaune:#FFF34C;--lav:#f6f1fd;--ink:#2a1238;--muted:#66597a;--line:#e6dcf3}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.65 Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--lav)}
+header{background:#fff;box-shadow:0 2px 10px rgba(75,19,111,.08)}
+header .in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+header .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--violet);font-weight:900;font-style:italic;font-size:20px}
+header img{height:44px}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+a{color:var(--violet)}
+.retour{display:inline-block;font-weight:800;margin-bottom:14px}
+.fiche{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 28px rgba(75,19,111,.12)}
+.photo{width:100%;max-height:440px;object-fit:cover;display:block;background:var(--lav)}
+.corps{padding:22px clamp(16px,4vw,36px) 30px}
+.tag{display:inline-block;background:var(--lav);color:var(--violet);font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px}
+h1{font-style:italic;font-weight:900;color:var(--violet);font-size:clamp(26px,4vw,36px);line-height:1.15;margin:10px 0 14px}
+.infos{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));background:var(--lav);border-radius:14px;padding:14px 16px;margin-bottom:18px}
+.infos div{font-weight:700}
+.infos span{display:block;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.places{font-weight:800;color:var(--violet)}
+.places.full{color:#943C3A}
+.description{white-space:pre-line;font-size:17px;max-width:72ch}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:14px 26px;font:inherit;font-weight:900;text-decoration:none;cursor:pointer}
+.btn-y{background:var(--jaune);color:var(--violet)}
+.btn-v{background:var(--violet);color:#fff}
+.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.regle{font-size:14px;color:var(--muted);margin-top:16px}
+a:focus-visible,.btn:focus-visible{outline:3px solid var(--magenta);outline-offset:3px}
+footer{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 30px}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="logo" href="/"><img src="/img/logo.png" alt="">A.N.A.</a><a class="btn btn-y" href="/#inscription" style="padding:10px 18px">Toutes les sorties</a></div></header>
+<main>
+  <a class="retour" href="/#inscription">← Retour aux sorties</a>
+  <article class="fiche" id="fiche" aria-live="polite"><div class="corps"><p>Chargement de la sortie…</p></div></article>
+</main>
+<footer><a href="/mentions-legales">Mentions légales</a> · <a href="/cgu">Conditions d'utilisation</a> · <a href="/confidentialite">Confidentialité</a></footer>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fiche=document.getElementById('fiche');
+const id=new URLSearchParams(location.search).get('id')||'';
+const introuvable=()=>{fiche.innerHTML=`<div class="corps"><h1>Sortie introuvable</h1><p>Cette sortie n'existe pas ou n'est plus proposée.</p><p><a class="btn btn-y" href="/#inscription">Voir les prochaines sorties</a></p></div>`};
+(async()=>{
+  if(!/^[A-Za-z0-9_-]{1,100}$/.test(id))return introuvable();
+  let s;
+  try{const r=await fetch('/api/sorties/'+encodeURIComponent(id));if(!r.ok)return introuvable();s=(await r.json()).sortie}catch(e){return introuvable()}
+  document.title=`${s.titre} – A.N.A.`;
+  let inscrit=false;try{inscrit=Boolean(JSON.parse(localStorage.getItem('ana-mes')||'{}')[s.id])}catch(e){}
+  const places=s.placesRestantes>0?`${s.placesRestantes} place${s.placesRestantes>1?'s':''} restante${s.placesRestantes>1?'s':''} sur ${s.places}`
+    :s.attenteRestante>0?`Complet · liste d'attente ouverte (${s.attenteRestante} place${s.attenteRestante>1?'s':''})`:"Complet, liste d'attente pleine";
+  const bouton=inscrit?`<a class="btn btn-v" href="/#inscrire-${encodeURIComponent(s.id)}">Voir mon inscription</a>`
+    :s.etat==='complete'?`<a class="btn btn-y" aria-disabled="true">Sortie complète</a>`
+    :`<a class="btn btn-y" href="/#inscrire-${encodeURIComponent(s.id)}">${s.placesRestantes>0?"Je m'inscris":"M'inscrire en liste d'attente"} →</a>`;
+  fiche.innerHTML=`
+    ${s.photoUrl?`<img class="photo" src="${esc(s.photoUrl)}" alt="">`:''}
+    <div class="corps">
+      ${s.categorie?`<span class="tag">${esc(s.categorie)}</span>`:''}
+      <h1>${esc(s.titre)}</h1>
+      <div class="infos">
+        <div><span>Date</span>${esc(s.dateTexte)} à ${esc(s.heureTexte)}</div>
+        <div><span>Lieu</span>${esc(s.lieu)}</div>
+        ${s.prix?`<div><span>Prix</span>${esc(s.prix)}</div>`:''}
+        <div><span>Places</span><span class="places ${s.placesRestantes>0?'':'full'}" style="font-size:16px;text-transform:none;letter-spacing:0">${esc(inscrit?'✓ Vous êtes inscrit(e) · '+places:places)}</span></div>
+      </div>
+      <div class="description">${esc(s.description)}</div>
+      <div class="actions">${bouton}<a href="/#inscription">Voir les autres sorties</a></div>
+      <p class="regle">En cas d'empêchement, vous pouvez annuler votre inscription jusqu'à 4 heures avant le début de la sortie grâce au lien personnel reçu par e-mail.</p>
+    </div>`;
+})();
+}
+</script>
+</body>
+</html>

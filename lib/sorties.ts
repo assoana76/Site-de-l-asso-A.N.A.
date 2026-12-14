@@ -103,7 +103,8 @@ export function versPublic(id: string, s: Sortie): SortiePublique {
     dateTexte: jour,
     heureTexte: heure,
     photoUrl: s.photoUrl,
-    prix: s.prix,
+    // « 0 » ou « 0 € » s'affiche « Gratuit »
+    prix: s.prix && /^0+([.,]0+)?\s*(€|euros?)?$/i.test(s.prix) ? 'Gratuit' : s.prix,
     places: s.places,
     placesRestantes,
     attenteRestante,

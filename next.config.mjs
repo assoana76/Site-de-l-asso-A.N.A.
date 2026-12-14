@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 
 // Pages publiques servies depuis le dossier public/ avec une adresse simple
-const PAGES = ['organisateurs', 'evaluation', 'mentions-legales', 'cgu', 'confidentialite', 'installer'];
+const PAGES = ['organisateurs', 'evaluation', 'sortie', 'mentions-legales', 'cgu', 'confidentialite', 'installer'];
 
 const nextConfig = {
   async rewrites() {

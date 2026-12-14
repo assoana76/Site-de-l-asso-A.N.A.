@@ -92,6 +92,9 @@ nav.main>a:hover,.dd>button:hover{color:var(--magenta)}
 .places{font-size:13.5px;font-weight:800;color:var(--muted)}
 .places.full{color:var(--magenta)}
 .card .btn{margin-top:auto;align-self:flex-start}
+.card p.resume{display:-webkit-box;-webkit-line-clamp:4;line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.card .detail{font-weight:800;font-size:14px;color:var(--violet);text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
+.card .detail:hover{color:var(--magenta)}
 .dots{display:none;justify-content:center;gap:10px;margin-top:16px}
 .dots button{width:14px;height:14px;border-radius:50%;border:2px solid var(--violet2);background:#fff;padding:0}
 .dots button.on{background:var(--violet)}
@@ -462,7 +465,8 @@ function render(){
       <h3>${esc(s.titre)}</h3>
       <div class="meta"><svg><use href="#i-cal"/></svg>${esc(s.dateTexte)} · ${esc(s.heureTexte)}</div>
       <div class="meta"><svg><use href="#i-pin"/></svg>${esc(s.lieu)}</div>
-      <p>${esc(s.desc)}</p>
+      <p class="resume">${esc(s.desc)}</p>
+      <a class="detail" href="/sortie?id=${encodeURIComponent(s.id)}">Voir le détail de la sortie →</a>
       ${s.prix?`<div class="meta">${esc(s.prix)}</div>`:''}
       <div class="places ${e.c}">${esc(e.t)}</div>
       ${bouton(s)}
@@ -621,6 +625,9 @@ window.addEventListener('hashchange',lienDirect);
   try{await chargerSorties();$('#mode').textContent=''}
   catch(e){console.error(e);$('#mode').textContent="Les sorties n'ont pas pu être chargées. Rechargez la page dans un instant."}
   render();await chargerMes();await lienDirect();
+  const ouvrir_=location.hash.match(/^#inscrire-([A-Za-z0-9_-]{1,100})$/);
+  if(ouvrir_){const s=sorties.find(x=>x.id===ouvrir_[1]);history.replaceState(null,'',location.pathname+'#inscription');
+    if(s){document.getElementById('c-'+s.id)?.scrollIntoView({block:'center'});mes[s.id]?gerer(s):s.etat!=='complete'&&formulaire(s)}}
   chargerAvis();
 })();
 async function chargerAvis(){
