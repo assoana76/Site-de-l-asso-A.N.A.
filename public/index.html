@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A.N.A. – Accueil des Nouveaux Arrivants</title>
 <meta name="description" content="L'ANA organise des sorties conviviales, culturelles et de découverte pour les habitants de l'agglomération de Rouen. Inscription gratuite et sans compte.">
-<link rel="icon" href="img/logo.png">
+<link rel="icon" href="/img/icone-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#9457E2">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
@@ -207,7 +207,14 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
 .acces{display:inline-block;font-weight:800;color:var(--violet);margin-bottom:4px}
 .liens-ft{position:relative;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;padding-bottom:10px}
 .liens-ft a{color:#fff}
-.vide-rouen{font-size:14px;color:var(--muted)}
+.sous-titre{font-size:clamp(19px,2.2vw,23px);font-weight:800;font-style:italic;color:var(--magenta);margin:0 0 14px}
+.texte-rouen{max-width:75ch;font-size:17px;line-height:1.65}
+.texte-rouen p{margin:0 0 12px}
+.titre-rouen{font-size:24px;margin:30px 0 10px}
+.encadres-rouen{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:30px}
+.encadres-rouen .tuile p{margin:0 0 10px;color:var(--ink)}
+.encadres-rouen .ensemble{background:var(--lav)}
+.bienvenue{font-weight:900;font-style:italic;color:var(--violet)!important}
 .passees{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .passee{display:block;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px rgba(75,19,111,.08);text-decoration:none;color:inherit;transition:transform .15s}
 .passee:hover{transform:translateY(-3px)}
@@ -337,28 +344,53 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
       </div>
       <h3 class="it" id="partenaires" style="font-size:24px;margin:30px 0 14px">Nos partenaires et plateformes</h3>
       <div class="part">
-        <a>Leizup</a>
-        <a href="https://www.facebook.com/" rel="noopener" target="_blank">Facebook</a>
-        <a>Meet5</a>
-        <a href="https://rouen.fr" rel="noopener" target="_blank">Ville de Rouen</a>
+        <a href="https://www.facebook.com/groups/590465489338872" rel="noopener" target="_blank">Facebook</a>
+        <a href="https://www.meet5.com/explore/profile/5734246763223648" rel="noopener" target="_blank">Meet5</a>
+        <a href="https://leizup.fr/events/user/11199" rel="noopener" target="_blank">Leizup</a>
+        <a href="https://rouen.fr/fr/associations/accueil_des_nouveaux_arrivants_ana" rel="noopener" target="_blank">Ville de Rouen</a>
       </div>
-      <!-- [À COMPLÉTER] : vérifier les adresses exactes des pages Leizup, Facebook et Meet5 de l'ANA, et ajouter les logos des partenaires confirmés. -->
     </div>
   </section>
 
   <section class="sec" id="rouen" aria-labelledby="t-rouen">
     <div class="wrap">
-      <h2 class="t" id="t-rouen">Découvrir Rouen</h2>
-      <p class="intro">Quelques lieux et ressources pour bien démarrer dans l'agglomération rouennaise.</p>
+      <h2 class="t" id="t-rouen">Bienvenue à Rouen : découvrez votre nouvelle ville !</h2>
+      <p class="intro">Vous venez de vous installer à Rouen ou dans ses environs ? Vous avez choisi de vivre dans une ville au patrimoine exceptionnel, où histoire, culture, gastronomie et convivialité se rencontrent.</p>
+      <p class="intro">Surnommée la <strong>Ville aux cent clochers</strong>, Rouen possède un charme unique. Son centre historique, ses rues pavées, ses maisons à colombages et ses monuments emblématiques vous invitent à voyager à travers les siècles.</p>
+
+      <h3 class="it" style="font-size:24px;margin:28px 0 14px">Une ville riche en découvertes</h3>
+      <p class="intro" style="margin-bottom:16px">Prenez le temps de découvrir les incontournables de Rouen :</p>
       <div class="grille">
-        <div class="tuile"><h3>La cathédrale Notre-Dame</h3><p>Chef-d'œuvre gothique peint par Monet, au cœur de la ville historique.</p></div>
-        <div class="tuile"><h3>Le Gros-Horloge</h3><p>L'horloge astronomique emblématique de la rue du Gros-Horloge, avec vue sur les toits.</p></div>
-        <div class="tuile"><h3>Les quais de Seine</h3><p>Promenades, jardins et animations le long du fleuve, rive droite comme rive gauche.</p></div>
-        <div class="tuile"><h3>Le musée des Beaux-Arts</h3><p>L'une des plus riches collections de France, dont de nombreuses œuvres impressionnistes.</p></div>
-        <div class="tuile"><h3>Office de tourisme</h3><p>Visites guidées, agenda et bons plans : <a href="https://www.rouentourisme.com" rel="noopener" target="_blank">rouentourisme.com</a></p></div>
-        <div class="tuile"><h3>Mairie de Rouen</h3><p>Démarches, services et vie des quartiers : <a href="https://rouen.fr" rel="noopener" target="_blank">rouen.fr</a></p></div>
+        <div class="tuile"><h3>La cathédrale Notre-Dame</h3><p>Un chef-d'œuvre de l'architecture gothique, emblématique de la ville.</p></div>
+        <div class="tuile"><h3>Le Gros-Horloge</h3><p>L'un des monuments les plus célèbres de Rouen, au cœur du centre historique.</p></div>
+        <div class="tuile"><h3>La place du Vieux-Marché</h3><p>Un lieu chargé d'histoire, notamment lié à Jeanne d'Arc.</p></div>
+        <div class="tuile"><h3>Le quartier Saint-Maclou</h3><p>Appréciez ses ruelles pittoresques et son architecture médiévale.</p></div>
+        <div class="tuile"><h3>Les quais de Seine</h3><p>Profitez de promenades, d'espaces de détente et de nombreuses animations.</p></div>
+        <div class="tuile"><h3>Les musées rouennais</h3><p>Découvrez les collections artistiques, historiques et culturelles qui font la richesse du territoire.</p></div>
       </div>
-      <p class="vide-rouen"><!-- [À COMPLÉTER] : textes et sélection à valider par l'ANA (cahier des charges §2). --></p>
+
+      <div class="grille" style="margin-top:28px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+        <div class="tuile">
+          <h3>Une ville vivante à explorer toute l'année</h3>
+          <p>Rouen ne se résume pas à son patrimoine historique ! La ville et son agglomération proposent de nombreuses activités : expositions, festivals, marchés, spectacles, restaurants, espaces naturels, activités sportives et événements culturels.</p>
+          <p style="margin-top:10px">Que vous soyez amateur d'histoire, passionné de nature, curieux de gastronomie ou simplement à la recherche de nouvelles expériences, vous trouverez de nombreuses occasions de profiter de votre nouvelle région.</p>
+        </div>
+        <div class="tuile">
+          <h3>Préparez vos découvertes avec l'Office de Tourisme</h3>
+          <p>Pour organiser vos visites, connaître les événements à venir, découvrir les bonnes adresses et trouver des idées de sorties, nous vous invitons à consulter le site officiel de l'Office de Tourisme de Rouen :</p>
+          <p style="margin-top:10px"><a href="https://www.visiterouen.com" rel="noopener" target="_blank"><strong>www.visiterouen.com</strong></a></p>
+          <p style="margin-top:10px">Vous y trouverez de nombreuses informations pratiques pour explorer Rouen et ses alentours.</p>
+        </div>
+      </div>
+
+      <div class="tuile" style="margin-top:28px;background:linear-gradient(135deg,#fff,var(--lav))">
+        <h3 style="font-size:22px">Et si nous découvrions Rouen ensemble ?</h3>
+        <p>À l'ANA – Accueil des Nouveaux Arrivants, nous sommes convaincus que découvrir une ville, c'est aussi rencontrer ceux qui y vivent.</p>
+        <p style="margin-top:10px">C'est pourquoi nous organisons régulièrement des sorties conviviales, culturelles et de découverte afin de favoriser les rencontres, créer des liens et permettre à chacun de s'approprier progressivement son nouveau territoire.</p>
+        <p style="margin-top:10px">Rejoignez-nous pour découvrir Rouen autrement, faire de nouvelles connaissances et partager de bons moments !</p>
+        <p style="margin-top:14px;font-weight:900;font-style:italic;color:var(--violet);font-size:18px">Bienvenue chez vous, bienvenue à Rouen et bienvenue à l'ANA !</p>
+        <p style="margin-top:14px"><a class="btn btn-y" href="#inscription">Voir nos prochaines sorties</a></p>
+      </div>
     </div>
   </section>
 
@@ -367,10 +399,10 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
       <h2 class="t" id="t-contact">Contact</h2>
       <div class="grille">
         <div class="tuile"><h3>Par e-mail</h3><p><a href="mailto:assoana76@gmail.com">assoana76@gmail.com</a><br>Nous vous répondons dès que possible.</p></div>
-        <div class="tuile"><h3>Sur Facebook</h3><p>Suivez nos actualités et nos prochaines sorties : <a href="https://www.facebook.com/" rel="noopener" target="_blank">ANA Association</a></p></div>
+        <div class="tuile"><h3>Par courrier</h3><p>Association ANA<br>12 rue Parmentier<br>76100 Rouen</p></div>
+        <div class="tuile"><h3>Sur Facebook</h3><p>Suivez nos actualités et nos prochaines sorties : <a href="https://www.facebook.com/groups/590465489338872" rel="noopener" target="_blank">le groupe de l'ANA</a></p></div>
         <div class="tuile"><h3>Une inscription à annuler ?</h3><p>Utilisez le lien personnel reçu par e-mail, jusqu'à 4 heures avant la sortie. Au-delà, écrivez-nous.</p></div>
       </div>
-      <!-- [À COMPLÉTER] : adresse postale et téléphone éventuel, une fois confirmés par l'ANA. -->
     </div>
   </section>
 </main>
@@ -399,7 +431,7 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
       <span class="sep"></span>
       <a class="fi" href="mailto:assoana76@gmail.com"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>assoana76@gmail.com</a>
       <span class="sep"></span>
-      <a class="fi" href="https://www.facebook.com/" rel="noopener"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M13.2 21v-7h2.3l.4-2.8h-2.7V9.5c0-.8.3-1.4 1.4-1.4H16V5.6c-.3 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v2.1H8v2.8h2.4v7z" fill="#7b1fa2"/></svg><span>Suivez-nous sur Facebook<br>ANA Association</span></a>
+      <a class="fi" href="https://www.facebook.com/groups/590465489338872" rel="noopener" target="_blank"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M13.2 21v-7h2.3l.4-2.8h-2.7V9.5c0-.8.3-1.4 1.4-1.4H16V5.6c-.3 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v2.1H8v2.8h2.4v7z" fill="#7b1fa2"/></svg><span>Suivez-nous sur Facebook<br>ANA Association</span></a>
     </div>
     <nav class="liens-ft" aria-label="Liens utiles">
       <a href="/installer">📱 Installer le site sur mon téléphone</a>
