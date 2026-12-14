@@ -70,6 +70,7 @@ export function normaliserSortie(data: Record<string, unknown> | undefined): Sor
     lieu: texte(data.lieu),
     debut: data.debut,
     photoUrl: texte(data.photoUrl) || null,
+    consignes: texte(data.consignes),
     prix: texte(data.prix) || null,
     places,
     attenteMax: nombre(data.attenteMax, 0),

@@ -19,6 +19,13 @@ export function jetonPour(inscriptionId: string): string {
   return createHmac('sha256', secret).update(`inscription:${inscriptionId}`).digest('base64url').slice(0, 32);
 }
 
+/** Jeton du lien unique vers le questionnaire d'évaluation (différent du lien personnel). */
+export function jetonEvaluationPour(inscriptionId: string): string {
+  const secret = process.env.JETON_SECRET;
+  if (!secret || secret.length < 32) throw new Error('Variable JETON_SECRET manquante ou trop courte');
+  return createHmac('sha256', secret).update(`evaluation:${inscriptionId}`).digest('base64url').slice(0, 32);
+}
+
 /** Empreinte SHA-256 : on ne stocke jamais un jeton ou une adresse IP en clair. */
 export function empreinte(valeur: string): string {
   return createHash('sha256').update(valeur).digest('hex');

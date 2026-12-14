@@ -20,6 +20,7 @@ export const COLLECTIONS = {
   journalAudit: 'journalAudit',
   parametres: 'parametres',
   limites: 'limites', // compteurs anti-robots par adresse IP (anonymisée)
+  photos: 'photos', // photos des sorties (stockées dans Firestore, servies par /api/photos/<id>)
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -32,6 +33,7 @@ export type Sortie = {
   lieu: string;
   debut: Timestamp; // date et heure de début
   photoUrl: string | null;
+  consignes: string; // rappelées dans l'e-mail de la veille (point de rendez-vous, tenue…)
   prix: string | null; // texte affiché, ex. "Gratuit" ou "8 €" (pas de paiement en ligne)
   places: number; // nombre maximal de participants
   attenteMax: number; // capacité de la liste d'attente
@@ -167,7 +169,9 @@ export type CleModele =
   | 'rappel_h1'
   | 'sms_absent'
   | 'questionnaire'
-  | 'autres_sorties';
+  | 'autres_sorties'
+  | 'sms_rappel_veille'
+  | 'sms_rappel_h1';
 
 export type ModeleMessage = {
   canal: 'email' | 'sms';
@@ -214,6 +218,9 @@ export type Parametres = {
   attenteParDefaut: number;
   versionModalites: string; // version du texte de la case d'engagement
   texteModalites: string;
+  conservationMois: number; // suppression des participants sans activité depuis ce délai
+  envoyerAutresSorties: boolean; // proposer d'autres sorties aux personnes restées en attente
+  smsActifs: boolean; // n'envoie des SMS que si un prestataire est configuré ET ce réglage activé
 };
 
 export const PARAMETRES_DEFAUT: Parametres = {
@@ -226,4 +233,7 @@ export const PARAMETRES_DEFAUT: Parametres = {
   versionModalites: 'v1',
   texteModalites:
     "Je confirme avoir pris connaissance des modalités de participation et m'engage à honorer mon inscription ou à annuler dans les délais prévus.",
+  conservationMois: 36,
+  envoyerAutresSorties: true,
+  smsActifs: false,
 };
