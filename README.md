@@ -24,13 +24,19 @@ firebase.json   configuration Firebase (règles, émulateurs pour les tests loca
 Le dépôt est **public**. Aucune clé secrète ne doit y figurer : ni fichier `.json` de compte de service,
 ni fichier `.env`. Les secrets se saisissent uniquement dans **Vercel > Settings > Environment Variables**.
 
-## Avancement du back-end
+## Pages du site
 
-- [x] Étape 1 – Fondations (structure, connexion Firebase, modèle de données)
-- [x] Étape 2 – Sorties (/api/sorties)
-- [x] Étape 3 – Inscription (/api/inscriptions)
-- [x] Étape 4 – Annulation H-4 et liste d'attente (/api/inscriptions/<jeton>/annuler)
-- [ ] Étape 5 – Envois programmés
-- [ ] Étape 6 – Espace organisateurs
-- [ ] Étape 7 – Évaluations
-- [ ] Étape 8 – RGPD et sécurité
+- `/` : accueil, sorties et inscription, association, Découvrir Rouen, contact
+- `/organisateurs` : espace organisateurs (connexion obligatoire)
+- `/evaluation#<lien>` : questionnaire après une sortie
+- `/mentions-legales`, `/cgu`, `/confidentialite`, `/installer`
+
+## Avancement
+
+- [x] Fondations, sorties, inscription, annulation H-4 et liste d'attente
+- [x] Espace organisateurs (sorties, inscrits, pointage, participants, liste rouge, idées, évaluations, paramètres, comptes, journal, sauvegarde)
+- [x] Envois automatiques (`/api/taches`, toutes les 15 min) et évaluations
+- [x] RGPD : purge automatique, export, rectification et effacement
+- [x] Pages publiques, pages juridiques (à compléter) et installation sur smartphone
+
+Mise en service : voir **MISE-EN-ROUTE.md**.

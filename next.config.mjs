@@ -1,9 +1,16 @@
 /** @type {import('next').NextConfig} */
+
+// Pages publiques servies depuis le dossier public/ avec une adresse simple
+const PAGES = ['organisateurs', 'evaluation', 'mentions-legales', 'cgu', 'confidentialite', 'installer'];
+
 const nextConfig = {
-  // Transition : tant que les nouvelles pages ne sont pas écrites (étape 7),
-  // l'adresse "/" affiche l'ancienne page public/index.html.
   async rewrites() {
-    return { beforeFiles: [{ source: '/', destination: '/index.html' }] };
+    return {
+      beforeFiles: [
+        { source: '/', destination: '/index.html' },
+        ...PAGES.map((p) => ({ source: `/${p}`, destination: `/${p}.html` })),
+      ],
+    };
   },
   // En-têtes de sécurité appliqués à tout le site
   async headers() {
@@ -15,8 +22,22 @@ const nextConfig = {
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+          },
         ],
       },
+      {
+        source: '/organisateurs:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cache-Control', value: 'no-store' },
+        ],
+      },
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
     ];
   },
 };
