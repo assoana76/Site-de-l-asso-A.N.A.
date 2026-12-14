@@ -37,7 +37,9 @@ export function db(): Firestore {
   if (!_db) {
     _db = getFirestore(app());
     try {
-      _db.settings({ ignoreUndefinedProperties: true });
+      // preferRest : connexion HTTP légère au lieu de gRPC. Beaucoup plus rapide au
+      // « réveil » d'une fonction Vercel (démarrage à froid), ce qui évite des pages lentes.
+      _db.settings({ ignoreUndefinedProperties: true, preferRest: true });
     } catch {
       // déjà configurée (rechargement à chaud en développement)
     }

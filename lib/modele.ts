@@ -222,6 +222,7 @@ export type Parametres = {
   envoyerAutresSorties: boolean; // proposer d'autres sorties aux personnes restées en attente
   smsActifs: boolean; // n'envoie des SMS que si un prestataire est configuré ET ce réglage activé
   afficherTelephones: boolean; // false : les numéros ne sont jamais envoyés à l'espace organisateurs
+  delaiQuestionnaireHeures: number; // délai entre le début de la sortie et l'envoi du questionnaire
 };
 
 export const PARAMETRES_DEFAUT: Parametres = {
@@ -238,4 +239,5 @@ export const PARAMETRES_DEFAUT: Parametres = {
   envoyerAutresSorties: true,
   smsActifs: false,
   afficherTelephones: false,
+  delaiQuestionnaireHeures: 3,
 };

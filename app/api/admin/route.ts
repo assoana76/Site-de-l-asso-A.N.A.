@@ -17,6 +17,7 @@ import {
 import { depuisSaisieParis } from '@/lib/dates';
 import { oublierEnvoi } from '@/lib/envois';
 import { statistiques } from '@/lib/evaluations';
+import { envoyerQuestionnairesMaintenant } from '@/lib/taches';
 import { db } from '@/lib/firebase-admin';
 import { commenterIdee, creerIdee, listerIdees, modifierIdee, supprimerCommentaireIdee, supprimerIdee } from '@/lib/idees';
 import { journaliser } from '@/lib/journal';
@@ -119,6 +120,7 @@ const schemaParametres = z.object({
   envoyerAutresSorties: z.boolean(),
   smsActifs: z.boolean(),
   afficherTelephones: z.boolean().default(false),
+  delaiQuestionnaireHeures: z.coerce.number().int().min(0).max(72).default(3),
 });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -184,6 +186,15 @@ const routes: Route[] = [
           'Cache-Control': 'no-store',
         },
       });
+    },
+  },
+  {
+    methode: 'POST',
+    motif: 'sorties/:id/questionnaire',
+    f: async ({ p, org }) => {
+      const r = await envoyerQuestionnairesMaintenant(p[0]);
+      await journaliser(org.uid, 'envoi_questionnaire_manuel', `sorties/${p[0]}`, { envoyes: r.envoyes });
+      return json(r);
     },
   },
   {

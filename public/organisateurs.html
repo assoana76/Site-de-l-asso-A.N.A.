@@ -300,9 +300,14 @@ async function afficherInscrits(id){
      <td class="ligne">${i.statut!=='annulee'?`<button class="btn p l" data-ann="${esc(i.id)}">Annuler</button>`:''}${i.statut==='attente'?`<button class="btn p" data-prom="${esc(i.id)}">Donner une place</button>`:''}<button class="btn p l" data-com="${esc(i.participantId)}">Commentaire</button></td></tr>`;
   z.innerHTML=`<div class="ligne esp" style="margin:10px 0"><div><strong>${conf.length} / ${s?.places??'?'}</strong> confirmé(s) · <strong>${att.length}</strong> en attente · ${ann.length} annulation(s)
     ${passee?` · présents : <strong>${conf.filter(i=>i.presence==='present').length}</strong>`:''}</div>
-    <div class="ligne"><button class="btn p l" id="exp">Exporter (Excel)</button>${att.length&&s&&s.nbConfirmes<s.places&&!passee?'<button class="btn p" id="rempl">Remplir les places libres</button>':''}</div></div>
+    <div class="ligne"><button class="btn p l" id="exp">Exporter (Excel)</button>${passee?'<button class="btn p" id="questi">Envoyer le questionnaire maintenant</button>':''}${att.length&&s&&s.nbConfirmes<s.places&&!passee?'<button class="btn p" id="rempl">Remplir les places libres</button>':''}</div></div>
     <div id="msgI"></div>
     <div class="tab-scroll"><table class="empile"><tr><th>Participant</th><th>Statut</th><th>Présence</th><th></th></tr>${[...conf,...att,...ann].map(ligne).join('')||'<tr><td colspan="4" class="muet">Aucun inscrit.</td></tr>'}</table></div>`;
+  if($('#questi'))$('#questi').onclick=async()=>{
+    if(!await confirmer("Envoyer dès maintenant le questionnaire de satisfaction aux participants confirmés (sauf ceux pointés absents) qui ne l'ont pas encore reçu ?",'Envoyer',false))return;
+    try{const r=await api(`sorties/${encodeURIComponent(id)}/questionnaire`,{method:'POST'});msg($('#msgI'),r.message||`Questionnaire envoyé à ${r.envoyes} personne(s)${r.echecs?` · ${r.echecs} échec(s) : voir Paramètres > Derniers envois`:''}. Les personnes qui l'avaient déjà reçu ne le reçoivent pas une seconde fois.`,r.echecs||r.message?'info':'ok')}
+    catch(e){msg($('#msgI'),e.message)}
+  };
   $('#exp').onclick=()=>telecharger(urlApi(`sorties/${encodeURIComponent(id)}/export`));
   if($('#rempl'))$('#rempl').onclick=async()=>{try{const r=await api(`sorties/${encodeURIComponent(id)}/promouvoir`,{method:'POST'});await chargerSorties();await afficherInscrits(id);msg($('#msgI'),`${r.nombre} personne(s) inscrite(s) depuis la liste d'attente.`,'ok')}catch(e){msg($('#msgI'),e.message)}};
   z.querySelectorAll('.pointage').forEach(g=>g.addEventListener('click',async e=>{
@@ -468,6 +473,7 @@ VUES.parametres=async m=>{
     <label>Seuil de liste rouge<input type="number" name="seuilListeRouge" min="1" max="20" value="${p.seuilListeRouge}" ${dis}></label>
     <label>Places par défaut<input type="number" name="placesParDefaut" min="1" value="${p.placesParDefaut}" ${dis}></label>
     <label>Liste d'attente par défaut<input type="number" name="attenteParDefaut" min="0" value="${p.attenteParDefaut}" ${dis}></label>
+    <label>Envoi du questionnaire (heures après le début de la sortie)<input type="number" name="delaiQuestionnaireHeures" min="0" max="72" value="${p.delaiQuestionnaireHeures??3}" ${dis}></label>
     <label>Conservation des données (mois sans activité)<input type="number" name="conservationMois" min="6" max="120" value="${p.conservationMois}" ${dis}></label>
     <label class="w">Texte de la case d'engagement (version actuelle : ${esc(p.versionModalites)} — toute modification crée une nouvelle version)<textarea name="texteModalites" ${dis}>${esc(p.texteModalites)}</textarea></label>
     <label class="chk w"><input type="checkbox" name="envoyerAutresSorties" ${p.envoyerAutresSorties?'checked':''} ${dis}> Proposer les autres sorties aux personnes restées en liste d'attente</label>
@@ -484,7 +490,7 @@ VUES.parametres=async m=>{
   <div class="carte"><h2>Derniers envois automatiques</h2><div class="tab-scroll"><table><tr><th>Date</th><th>Type</th><th class="mob">Destinataire</th><th>Statut</th></tr>${envois.slice(0,60).map(e=>`<tr><td>${esc(dateH(e.date))}</td><td>${esc(e.type)} (${esc(e.canal)})</td><td class="mob">${esc(e.destinataire)}</td><td>${e.statut==='envoye'?'<span class="badge ok">Envoyé</span>':e.statut==='echec'?`<span class="badge ko" title="${esc(e.erreur)}">Échec</span> ${admin?`<button class="btn p l" data-relance="${esc(e.cle)}">Réessayer</button>`:''}<div class="muet">${esc(e.erreur)}</div>`:'<span class="badge">En cours</span>'}</td></tr>`).join('')||'<tr><td colspan="4" class="muet">Aucun envoi.</td></tr>'}</table></div><div id="me"></div></div>
   ${admin?`<div class="carte"><h2>Sauvegarde et journal</h2><p>Téléchargez régulièrement une sauvegarde complète (format JSON) et conservez-la dans un endroit sûr réservé au bureau : elle contient des données personnelles.</p><div class="ligne"><button class="btn" id="bSauv">Télécharger une sauvegarde</button><button class="btn l" id="bJournal">Voir le journal des actions sensibles</button></div><div id="zoneJ"></div></div>`:''}`;
   if(!admin)return;
-  $('#fp').onsubmit=async e=>{e.preventDefault();const f=e.target;const c={};for(const k of ['delaiAnnulationHeures','seuilAlerteAbsences','seuilListeRouge','placesParDefaut','attenteParDefaut','conservationMois'])c[k]=+f[k].value;
+  $('#fp').onsubmit=async e=>{e.preventDefault();const f=e.target;const c={};for(const k of ['delaiAnnulationHeures','seuilAlerteAbsences','seuilListeRouge','placesParDefaut','attenteParDefaut','conservationMois','delaiQuestionnaireHeures'])c[k]=+f[k].value;
     Object.assign(c,{modePromotionTardive:f.modePromotionTardive.value,texteModalites:f.texteModalites.value,envoyerAutresSorties:f.envoyerAutresSorties.checked,smsActifs:f.smsActifs.checked,afficherTelephones:f.afficherTelephones.checked});
     try{const r=await api('parametres',{method:'PUT',body:c});msg($('#mp'),`Règles enregistrées ✓ (version des modalités : ${r.versionModalites})`,'ok')}catch(err){msg($('#mp'),err.message)}};
   m.querySelectorAll('[data-modele]').forEach(f=>{f.onsubmit=async e=>{e.preventDefault();try{await api('modeles/'+f.dataset.modele,{method:'PUT',body:{sujet:f.sujet?f.sujet.value:null,corps:f.corps.value}});msg(f.querySelector('.m'),'Modèle enregistré ✓','ok')}catch(err){msg(f.querySelector('.m'),err.message)}};

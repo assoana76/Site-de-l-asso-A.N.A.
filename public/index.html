@@ -676,13 +676,14 @@ window.addEventListener('hashchange',lienDirect);
 
 /* ===== Démarrage ===== */
 (async()=>{
+  // Ces deux blocs ne dépendent de rien : ils se chargent en même temps que les sorties
+  chargerAvis();chargerPassees();
   try{await chargerSorties();$('#mode').textContent=''}
   catch(e){console.error(e);$('#mode').textContent="Les sorties n'ont pas pu être chargées. Rechargez la page dans un instant."}
   render();await chargerMes();await lienDirect();
   const ouvrir_=location.hash.match(/^#inscrire-([A-Za-z0-9_-]{1,100})$/);
   if(ouvrir_){const s=sorties.find(x=>x.id===ouvrir_[1]);history.replaceState(null,'',location.pathname+'#inscription');
     if(s){document.getElementById('c-'+s.id)?.scrollIntoView({block:'center'});mes[s.id]?gerer(s):s.etat!=='complete'&&formulaire(s)}}
-  chargerAvis();chargerPassees();
 })();
 async function chargerPassees(){
   try{
