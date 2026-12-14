@@ -53,6 +53,12 @@ h2{font-style:italic;font-weight:900;color:var(--violet);font-size:clamp(22px,3v
 .ana h2{color:#fff;margin-top:0}.ana a.btn{margin-top:8px}
 .note-maj{font-size:13px;color:var(--muted);margin-top:30px}
 ul.puces{margin:8px 0 0;padding-left:20px}ul.puces li{margin:4px 0}
+.carte.article{display:block;text-decoration:none;color:inherit;transition:transform .15s;overflow:hidden;padding:0}
+.carte.article:hover{transform:translateY(-3px)}.carte.article:focus-visible{outline:3px solid var(--magenta);outline-offset:3px}
+.carte.article img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.carte.article h3,.carte.article p,.carte.article .lire{padding:0 18px}.carte.article h3{padding-top:14px}
+.carte.article p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
+.carte.article .lire{display:block;font-weight:800;color:var(--violet2);padding-bottom:16px;padding-top:8px}
 </style>
 </head>
 <body>
@@ -61,6 +67,22 @@ ul.puces{margin:8px 0 0;padding-left:20px}ul.puces li{margin:4px 0}
   <a class="retour" href="/">← Retour à l'accueil</a>
   <h1>L'agglomération de Rouen</h1>
   <p class="chapo">Entre Paris et la mer, Rouen et son agglomération s'étendent dans les grandes boucles de la Seine. Une ville d'histoire, de culture et de nature, où il fait bon s'installer.</p>
+  <section id="articles" hidden aria-labelledby="t-articles">
+    <h2 id="t-articles">À la une</h2>
+    <div class="grille" id="listeArticles"></div>
+  </section>
+<script>
+(async()=>{
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  try{
+    const {articles}=await (await fetch('/api/articles?rubrique=agglomeration')).json();
+    if(!articles||!articles.length)return;
+    document.getElementById('listeArticles').innerHTML=articles.map(a=>`<a class="carte article" href="/article?id=${encodeURIComponent(a.id)}">
+      ${a.photoUrl?`<img src="${esc(a.photoUrl)}" alt="" loading="lazy">`:''}<h3>${esc(a.titre)}</h3><p>${esc(a.resume||a.contenu.slice(0,160)+'…')}</p><span class="lire">Lire l'article →</span></a>`).join('');
+    document.getElementById('articles').hidden=false;
+  }catch(e){}
+})();
+</script>
 
   <div class="chiffres">
     <div><b>71</b>communes dans la Métropole</div>

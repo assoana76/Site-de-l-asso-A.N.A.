@@ -103,6 +103,7 @@ dialog::backdrop{background:rgba(42,18,56,.45)}
     <button data-vue="participants">Participants</button>
     <button data-vue="listeRouge">Liste rouge</button>
     <button data-vue="idees">Boîte à idées</button>
+    <button data-vue="articles">Articles</button>
     <button data-vue="evaluations">Évaluations</button>
     <button data-vue="rgpd">RGPD</button>
     <button data-vue="parametres">Paramètres</button>
@@ -413,6 +414,53 @@ VUES.idees=async m=>{
     $('#fi').onsubmit=async e=>{e.preventDefault();const f=e.target;try{await api('idees',{method:'POST',body:{titre:f.titre.value,categorie:f.categorie.value,description:f.description.value,sortieId:f.sortieId.value||null}});fermer();aller('idees')}catch(err){msg($('#mi'),err.message)}};
   };
 };
+
+/* ================= Articles (menu « Découvrir ») ================= */
+const RUBRIQUES={agglomeration:"L'agglomération de Rouen",bons_plans:'Les bons plans'};
+const PAGE_RUBRIQUE={agglomeration:'/agglomeration-rouen',bons_plans:'/bons-plans'};
+VUES.articles=async(m,filtre)=>{
+  const {articles}=await api('articles');
+  filtre=filtre||'tous';
+  m.innerHTML=`<div class="ligne esp"><h1>Articles</h1><button class="btn j" id="nouvA">+ Nouvel article</button></div>
+  <p class="muet">Les articles publiés apparaissent sur les pages du menu « Découvrir » du site, du plus récent au plus ancien.</p>
+  <div class="ligne" style="margin-bottom:12px">${['tous',...Object.keys(RUBRIQUES)].map(k=>`<button class="btn p ${filtre===k?'':'l'}" data-fa="${k}">${k==='tous'?'Tous':RUBRIQUES[k]} (${k==='tous'?articles.length:articles.filter(a=>a.rubrique===k).length})</button>`).join('')}</div>
+  <div class="carte tab-scroll"><table><tr><th>Article</th><th>Rubrique</th><th>État</th><th class="mob">Modifié le</th><th></th></tr>
+  ${articles.filter(a=>filtre==='tous'||a.rubrique===filtre).map(a=>`<tr><td>${a.photoUrl?`<img src="${esc(a.photoUrl)}" alt="" style="width:56px;height:40px;object-fit:cover;border-radius:6px;float:left;margin-right:10px">`:''}<strong>${esc(a.titre)}</strong><div class="muet">${esc(a.resume).slice(0,90)}</div></td><td>${esc(a.rubriqueNom)}</td>
+  <td>${a.publie?'<span class="badge ok">Publié</span>':'<span class="badge gris">Brouillon</span>'}</td><td class="mob">${esc(dateC(a.modifieLe))}</td>
+  <td class="ligne"><button class="btn p" data-ea="${esc(a.id)}">Modifier</button>${a.publie?`<a class="btn p l" href="/article?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Voir ↗</a>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="muet">Aucun article pour le moment.</td></tr>'}</table></div>`;
+  m.querySelectorAll('[data-fa]').forEach(b=>b.onclick=()=>VUES.articles(m,b.dataset.fa));
+  $('#nouvA').onclick=()=>formArticle(null,filtre!=='tous'?filtre:'bons_plans');
+  m.querySelectorAll('[data-ea]').forEach(b=>b.onclick=()=>formArticle(articles.find(a=>a.id===b.dataset.ea)));
+};
+function formArticle(a,rubriqueDefaut){
+  const m=$('#vue');const v=a||{rubrique:rubriqueDefaut,titre:'',resume:'',contenu:'',photoUrl:'',lien:'',publie:false};
+  m.innerHTML=`<p><button class="btn l p" id="retourA">← Retour aux articles</button></p>
+  <div class="carte"><h1>${a?"Modifier l'article":'Nouvel article'}</h1>
+  <form id="fa" class="form2">
+    <label>Rubrique *<select name="rubrique">${Object.entries(RUBRIQUES).map(([k,l])=>`<option value="${k}" ${v.rubrique===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+    <label class="w">Titre *<input type="text" name="titre" maxlength="150" required value="${esc(v.titre)}"></label>
+    <label class="w">Résumé (2 à 3 lignes, affiché sur la carte)<textarea name="resume" maxlength="400" style="min-height:70px">${esc(v.resume)}</textarea></label>
+    <label class="w">Texte de l'article *<textarea name="contenu" maxlength="15000" required style="min-height:260px" placeholder="Sautez une ligne entre les paragraphes. Les adresses web (https://…) deviennent des liens cliquables.">${esc(v.contenu)}</textarea></label>
+    <div class="w"><strong>Photo</strong>
+      ${v.photoUrl?`<img class="photo-apercu" id="apercuA" src="${esc(v.photoUrl)}" alt="">`:'<img class="photo-apercu cache" id="apercuA" alt="">'}
+      <div class="ligne"><input type="file" id="fichierA" accept="image/jpeg,image/png,image/webp"><span class="muet">ou adresse :</span></div>
+      <input type="text" name="photoUrl" maxlength="500" value="${esc(v.photoUrl||'')}" placeholder="/img/hero.jpg"><div id="msgPA" class="muet"></div>
+    </div>
+    <label class="w">Lien « En savoir plus » (facultatif)<input type="text" name="lien" maxlength="500" value="${esc(v.lien||'')}" placeholder="https://www.visiterouen.com/…"></label>
+    <label class="chk w"><input type="checkbox" name="publie" ${v.publie?'checked':''}> <span><strong>Publié</strong> : visible sur le site</span></label>
+    <div class="w" id="msgA"></div>
+    <div class="w ligne"><button class="btn j" type="submit">Enregistrer</button>${a?'<button class="btn r" type="button" id="supprA">Supprimer l\'article</button>':''}</div>
+  </form></div>`;
+  $('#retourA').onclick=()=>aller('articles');
+  $('#fichierA').onchange=async e=>{const f=e.target.files[0];if(!f)return;const mp=$('#msgPA');mp.textContent='Réduction et envoi de la photo…';
+    try{const r=await api('photos',{method:'POST',body:{dataUrl:await reduirePhoto(f)}});$('#fa').photoUrl.value=r.url;const ap=$('#apercuA');ap.src=r.url;ap.classList.remove('cache');mp.textContent='Photo enregistrée ✓'}catch(err){mp.textContent=err.message}};
+  $('#fa').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');b.disabled=true;
+    const corps={rubrique:f.rubrique.value,titre:f.titre.value,resume:f.resume.value,contenu:f.contenu.value,photoUrl:f.photoUrl.value,lien:f.lien.value,publie:f.publie.checked};
+    try{if(a){await api('articles/'+a.id,{method:'PATCH',body:corps});msg($('#msgA'),corps.publie?`Article enregistré ✓ — visible sur la page « ${RUBRIQUES[corps.rubrique]} » (sous une minute).`:'Article enregistré en brouillon ✓','ok')}
+      else{await api('articles',{method:'POST',body:corps});aller('articles')}}
+    catch(err){msg($('#msgA'),err.message)}finally{b.disabled=false}};
+  if(a)$('#supprA').onclick=async()=>{if(!await confirmer(`Supprimer définitivement l'article « ${esc(a.titre)} » ?`,'Supprimer'))return;try{await api('articles/'+a.id,{method:'DELETE'});aller('articles')}catch(err){msg($('#msgA'),err.message)}};
+}
 
 /* ================= Évaluations ================= */
 VUES.evaluations=async m=>{

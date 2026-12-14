@@ -16,6 +16,7 @@ import {
 } from '@/lib/auth-admin';
 import { depuisSaisieParis } from '@/lib/dates';
 import { oublierEnvoi } from '@/lib/envois';
+import { creerArticle, modifierArticle, supprimerArticle, tousLesArticles } from '@/lib/articles';
 import { statistiques } from '@/lib/evaluations';
 import { envoyerQuestionnairesMaintenant } from '@/lib/taches';
 import { db } from '@/lib/firebase-admin';
@@ -106,6 +107,25 @@ const schemaSortie = z.object({
   attenteMax: z.coerce.number().int().min(0).max(1000),
   publiee: z.boolean().default(false),
   questionsFacultatives: z.array(z.enum(ID_QUESTIONS)).default([]),
+});
+
+const urlFacultative = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine((u) => u === '' || u.startsWith('/') || u.startsWith('https://') || u.startsWith('http://'), 'Adresse invalide')
+    .transform((u) => u || null)
+    .default('');
+
+const schemaArticle = z.object({
+  rubrique: z.enum(['agglomeration', 'bons_plans']),
+  titre: texte(150).min(1),
+  resume: texte(400).default(''),
+  contenu: texte(15000).min(1),
+  photoUrl: urlFacultative(500),
+  lien: urlFacultative(500),
+  publie: z.boolean().default(false),
 });
 
 const schemaParametres = z.object({
@@ -403,6 +423,30 @@ const routes: Route[] = [
     motif: 'idees/:id/commentaires/:cid',
     f: async ({ p, org }) => {
       await supprimerCommentaireIdee(p[0], p[1], org.uid);
+      return json({ ok: true });
+    },
+  },
+
+  // --- Articles (menu « Découvrir ») ---
+  { methode: 'GET', motif: 'articles', f: async () => json({ articles: await tousLesArticles() }) },
+  {
+    methode: 'POST',
+    motif: 'articles',
+    f: async (c) => json({ id: await creerArticle(await lireCorps(c, schemaArticle), c.org.uid) }, 201),
+  },
+  {
+    methode: 'PATCH',
+    motif: 'articles/:id',
+    f: async (c) => {
+      await modifierArticle(c.p[0], await lireCorps(c, schemaArticle.partial()), c.org.uid);
+      return json({ ok: true });
+    },
+  },
+  {
+    methode: 'DELETE',
+    motif: 'articles/:id',
+    f: async ({ p, org }) => {
+      await supprimerArticle(p[0], org.uid);
       return json({ ok: true });
     },
   },
