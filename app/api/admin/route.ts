@@ -26,7 +26,7 @@ import { enregistrerModele, listerModeles, MODELES_DEFAUT } from '@/lib/messages
 import { COLLECTIONS, PARAMETRES_DEFAUT, type CleModele, type Organisateur, type Participant } from '@/lib/modele';
 import { lireParametres } from '@/lib/parametres';
 import { enregistrerPhoto, ErreurPhoto } from '@/lib/photos';
-import { lireReglagesSite, modifierReglagesSite } from '@/lib/site';
+import { lireReglagesSite, modifierReglagesSite, MAX_PHOTOS_ACCUEIL } from '@/lib/site';
 import { ipClient, verifierLimite } from '@/lib/securite';
 import {
   creerSortie,
@@ -485,16 +485,16 @@ const routes: Route[] = [
     methode: 'PUT',
     motif: 'site',
     f: async (c) => {
+      const adresse = z
+        .string()
+        .trim()
+        .max(500)
+        .refine((u) => u.startsWith('/') || u.startsWith('https://'), 'Adresse de photo invalide');
       const d = await lireCorps(
         c,
         z.object({
-          photoAccueil: z
-            .string()
-            .trim()
-            .max(500)
-            .refine((u) => u === '' || u.startsWith('/') || u.startsWith('https://'), 'Adresse de photo invalide')
-            .transform((u) => u || null)
-            .optional(),
+          photosAccueil: z.array(adresse).max(MAX_PHOTOS_ACCUEIL, `${MAX_PHOTOS_ACCUEIL} photos au maximum`).optional(),
+          dureeDiaporama: z.number().int().min(2).max(20).optional(),
           photoAccueilTexte: texte(200).optional(),
         }),
       );

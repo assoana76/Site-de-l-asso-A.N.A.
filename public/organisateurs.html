@@ -520,14 +520,19 @@ VUES.photos=async m=>{
     ${s.photoUrl?`<button class="btn p l" data-rs="${esc(s.id)}">Retirer</button>`:''}</div><div class="muet" id="mps-${esc(s.id)}"></div></figure>`;
   m.innerHTML=`<h1>Photos du site</h1>
   <p class="muet">Choisissez une photo depuis votre ordinateur ou votre téléphone : elle est réduite automatiquement, puis enregistrée. Le changement apparaît sur le site en une minute environ. Utilisez uniquement des photos dont l'association a les droits, et l'accord des personnes reconnaissables.</p>
-  <div class="carte"><h2>Grande photo de la page d'accueil</h2>
-    <img class="photo-accueil" id="imgAccueil" src="${esc(site.photoAccueil||'/img/hero.jpg')}" alt="">
-    <div class="muet">${site.photoAccueil?'Photo personnalisée.':'Photo d\'origine du site.'} Conseil : une photo en largeur (format paysage), les visages plutôt au centre.</div>
-    <label style="display:block;margin-top:10px">Description de la photo (lue par les logiciels pour personnes malvoyantes)
+  <div class="carte"><h2>Diaporama de la page d'accueil</h2>
+    <p class="muet">Les photos défilent en boucle en haut de la page d'accueil, avec un fondu. Avec une seule photo, elle reste fixe. Les photos en hauteur s'affichent entières sur un fond flou.</p>
+    ${site.photosAccueil.length?`<div class="grille-photos" style="margin-top:10px">${site.photosAccueil.map((u,k,t)=>`<figure><img src="${esc(u)}" alt="" loading="lazy"><figcaption>Photo ${k+1}</figcaption>
+      <div class="ligne"><button class="btn p l" data-mv="${k}" data-sens="-1" ${k===0?'disabled':''} title="Avancer dans l'ordre">◀</button><button class="btn p l" data-mv="${k}" data-sens="1" ${k===t.length-1?'disabled':''} title="Reculer dans l'ordre">▶</button><button class="btn p r" data-rd="${k}">Retirer</button></div></figure>`).join('')}</div>`
+      :'<p><img class="photo-accueil" src="/img/hero.jpg" alt=""><span class="muet">Photo d\'origine du site (aucune photo ajoutée).</span></p>'}
+    <div class="ligne" style="margin-top:12px">
+      ${site.photosAccueil.length<12?`<label class="btn j btn-fichier">📷 Ajouter des photos<input type="file" id="fichAccueil" accept="image/jpeg,image/png,image/webp" multiple></label>`:'<span class="muet">12 photos au maximum.</span>'}
+      <label class="ligne" style="gap:6px">Chaque photo reste <select id="dureeD">${[3,4,5,6,8,10].map(n=>`<option value="${n}" ${n===site.dureeDiaporama?'selected':''}>${n} secondes</option>`).join('')}</select></label>
+      ${site.photosAccueil.length?'<button class="btn p l" id="origAccueil">Revenir à la photo d\'origine</button>':''}</div>
+    <p class="muet" style="margin-top:6px">Vous pouvez sélectionner plusieurs photos d'un coup (touche Ctrl ou Maj enfoncée). Les GIF animés ne sont pas acceptés : ajoutez plutôt les photos une par une, le site les fait défiler lui-même. Conseil : 4 à 8 photos, plutôt en largeur.</p>
+    <label style="display:block;margin-top:10px">Description du diaporama (lue par les logiciels pour personnes malvoyantes)
       <input type="text" id="txtAccueil" maxlength="200" value="${esc(site.photoAccueilTexte)}"></label>
-    <div class="ligne" style="margin-top:10px"><label class="btn j btn-fichier">📷 Changer la photo d'accueil<input type="file" id="fichAccueil" accept="image/jpeg,image/png,image/webp"></label>
-      <button class="btn p" id="enrTxt">Enregistrer la description</button>
-      ${site.photoAccueil?'<button class="btn p l" id="origAccueil">Revenir à la photo d\'origine</button>':''}</div>
+    <div class="ligne" style="margin-top:8px"><button class="btn p" id="enrTxt">Enregistrer la description</button></div>
     <div id="msgAccueil"></div>
   </div>
   <div class="carte"><h2>Photos des prochaines sorties</h2>
@@ -540,9 +545,24 @@ VUES.photos=async m=>{
     try{await api('site',{method:'PUT',body:corps});msg(ma,texteOk,'ok');setTimeout(()=>VUES.photos(m),900)}
     catch(err){msg(ma,err.message,'err')}
   };
-  $('#fichAccueil').onchange=async e=>{const url=await envoyerPhoto(e.target,ma);if(url)majSite({photoAccueil:url},"Photo d'accueil enregistrée ✓")};
+  const liste=[...site.photosAccueil];
+  const fa=$('#fichAccueil');
+  if(fa)fa.onchange=async e=>{
+    const fichiers=[...e.target.files].slice(0,12-liste.length);e.target.value='';
+    if(!fichiers.length)return;
+    let ajoutees=0;
+    for(const [k,f] of fichiers.entries()){
+      ma.className='msg info';ma.textContent=`Envoi de la photo ${k+1} sur ${fichiers.length}…`;
+      try{const r=await api('photos',{method:'POST',body:{dataUrl:await reduirePhoto(f)}});liste.push(r.url);ajoutees++}
+      catch(err){msg(ma,`${f.name} : ${err.message}`,'err');await new Promise(r=>setTimeout(r,1500))}
+    }
+    if(ajoutees)majSite({photosAccueil:liste},`${ajoutees} photo(s) ajoutée(s) au diaporama ✓`);
+  };
+  m.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.mv,n=k+ +b.dataset.sens;[liste[k],liste[n]]=[liste[n],liste[k]];majSite({photosAccueil:liste},'Ordre enregistré ✓')});
+  m.querySelectorAll('[data-rd]').forEach(b=>b.onclick=async()=>{if(!await confirmer('Retirer cette photo du diaporama ?','Retirer'))return;liste.splice(+b.dataset.rd,1);majSite({photosAccueil:liste},'Photo retirée ✓')});
+  $('#dureeD').onchange=e=>majSite({dureeDiaporama:+e.target.value},'Durée enregistrée ✓');
   $('#enrTxt').onclick=()=>majSite({photoAccueilTexte:$('#txtAccueil').value},'Description enregistrée ✓');
-  const o=$('#origAccueil');if(o)o.onclick=()=>{if(confirm("Remettre la photo d'origine sur la page d'accueil ?"))majSite({photoAccueil:''},"Photo d'origine rétablie ✓")};
+  const o=$('#origAccueil');if(o)o.onclick=async()=>{if(!await confirmer("Retirer toutes les photos du diaporama et remettre la photo d'origine ?",'Confirmer'))return;majSite({photosAccueil:[]},"Photo d'origine rétablie ✓")};
 
   const majSortie=async(id,photoUrl,el)=>{
     try{await api('sorties/'+encodeURIComponent(id),{method:'PATCH',body:{photoUrl}});el.className='muet';el.textContent='Enregistré ✓';setTimeout(()=>VUES.photos(m),700)}
