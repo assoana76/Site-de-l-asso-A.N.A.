@@ -27,6 +27,7 @@ import { COLLECTIONS, PARAMETRES_DEFAUT, type CleModele, type Organisateur, type
 import { lireParametres } from '@/lib/parametres';
 import { enregistrerPhoto, ErreurPhoto } from '@/lib/photos';
 import { MAX_ALBUM } from '@/lib/sorties';
+import { ErreurSauvegarde, exporterDonnees, exporterPhotos, restaurerLot } from '@/lib/sauvegarde';
 import { ErreurDiscussion, LONGUEUR_MAX, lireDiscussionAdmin, modererMessage, publierOrganisateur } from '@/lib/discussions';
 import { lireReglagesSite, modifierReglagesSite, MAX_PHOTOS_ACCUEIL } from '@/lib/site';
 import { ipClient, verifierLimite } from '@/lib/securite';
@@ -682,46 +683,50 @@ const routes: Route[] = [
     },
   },
   {
-    // Sauvegarde complète (hors photos) au format JSON, à conserver en lieu sûr
+    // Sauvegarde complète des données (hors photos), à conserver en lieu sûr
     methode: 'GET',
     motif: 'sauvegarde',
     admin: true,
     f: async ({ org }) => {
-      const noms = Object.values(COLLECTIONS).filter((c) => c !== 'photos' && c !== 'limites');
-      const donnees: Record<string, unknown> = {};
-      for (const nom of noms) {
-        const snap = await db().collection(nom).get();
-        donnees[nom] = snap.docs.map((d) => ({ _id: d.id, ...convertir(d.data()) }));
-      }
-      const idees = await col('idees').get();
-      donnees['idees_commentaires'] = (
-        await Promise.all(idees.docs.map(async (i) => (await i.ref.collection('commentaires').get()).docs.map((c) => ({ _idee: i.id, _id: c.id, ...convertir(c.data()) }))))
-      ).flat();
-      await journaliser(org.uid, 'sauvegarde', 'tout');
+      const contenu = await exporterDonnees();
+      await journaliser(org.uid, 'sauvegarde', 'donnees');
       const date = new Date().toISOString().slice(0, 10);
-      return new Response(JSON.stringify({ sauvegardeLe: new Date().toISOString(), donnees }, null, 1), {
+      return new Response(JSON.stringify(contenu), {
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
-          'Content-Disposition': `attachment; filename="sauvegarde-ana-${date}.json"`,
+          'Content-Disposition': `attachment; filename="sauvegarde-ana-donnees-${date}.json"`,
           'Cache-Control': 'no-store',
         },
       });
     },
   },
+  {
+    // Photos, par petits paquets : la page les assemble en un seul fichier
+    methode: 'GET',
+    motif: 'sauvegarde/photos',
+    admin: true,
+    f: async ({ url, org }) => {
+      const apres = url.searchParams.get('apres');
+      const r = await exporterPhotos(apres && /^[A-Za-z0-9_-]{1,100}$/.test(apres) ? apres : null);
+      if (!apres) await journaliser(org.uid, 'sauvegarde', 'photos', { total: r.total });
+      return json(r);
+    },
+  },
+  {
+    // Restauration d'un paquet de documents (la page découpe la sauvegarde en paquets)
+    methode: 'POST',
+    motif: 'restauration',
+    admin: true,
+    f: async (c) => {
+      const d = await lireCorps(
+        c,
+        z.object({ collection: z.string().max(60), version: z.number().int().min(1).max(2), documents: z.array(z.unknown()).max(500), debut: z.boolean().default(false) }),
+      );
+      if (d.debut) await journaliser(c.org.uid, 'restauration', 'debut');
+      return json({ ok: true, ecrits: await restaurerLot(d.collection, d.documents, d.version) });
+    },
+  },
 ];
-
-/** Dates Firestore → texte, pour la sauvegarde JSON */
-function convertir(o: Record<string, unknown>): Record<string, unknown> {
-  const r: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(o)) {
-    if (v && typeof v === 'object' && 'toDate' in v && typeof (v as { toDate: unknown }).toDate === 'function') {
-      r[k] = (v as { toDate(): Date }).toDate().toISOString();
-    } else if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Uint8Array)) {
-      r[k] = convertir(v as Record<string, unknown>);
-    } else r[k] = v;
-  }
-  return r;
-}
 
 function trouver(methode: string, segments: string[]): { route: Route; p: string[] } | null {
   for (const route of routes) {
@@ -805,6 +810,7 @@ async function traiter(req: Request) {
   } catch (e) {
     if (e instanceof ErreurAcces) return json({ erreur: e.message }, e.status);
     if (e instanceof ErreurDiscussion) return json({ erreur: e.message }, e.status);
+    if (e instanceof ErreurSauvegarde) return json({ erreur: e.message }, 400);
     if (e instanceof ErreurSortie || e instanceof ErreurSuivi || e instanceof ErreurAnnulation || e instanceof ErreurPhoto) {
       return json({ erreur: e.message }, 400);
     }

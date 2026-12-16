@@ -40,5 +40,3 @@ ni fichier `.env`. Les secrets se saisissent uniquement dans **Vercel > Settings
 - [x] Pages publiques, pages juridiques (à compléter) et installation sur smartphone
 
 Mise en service : voir **MISE-EN-ROUTE.md**.
-
-Domaine : www.asso-ana.fr

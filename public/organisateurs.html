@@ -656,6 +656,61 @@ async function gererDiscussion(s,apres){
   };
   await charger();
 }
+/* ===== Sauvegarde des photos et restauration ===== */
+function brancherSauvegarde(){
+  const zs=$('#zoneSauv'),zr=$('#zoneRest');
+  const barre=(z,txt,k,n)=>{z.innerHTML=`<p class="muet" style="margin:8px 0 4px">${esc(txt)}</p><div style="background:var(--lav);border-radius:99px;height:10px;overflow:hidden"><div style="height:100%;width:${n?Math.round(k/n*100):0}%;background:var(--violet2,#9457E2)"></div></div>`};
+  const enregistrer=(parts,nom)=>{const u=URL.createObjectURL(new Blob(parts,{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+  $('#bSauvP').onclick=async e=>{
+    const b=e.target;b.disabled=true;
+    try{
+      const parts=[];let apres=null,total=null,k=0;
+      do{
+        const r=await api('sauvegarde/photos'+(apres?'?apres='+encodeURIComponent(apres):''));
+        if(total===null)total=r.total;
+        for(const ph of r.photos)parts.push(JSON.stringify(ph));
+        k+=r.photos.length;apres=r.suivant;barre(zs,`Sauvegarde des photos : ${k} / ${total}`,k,total);
+      }while(apres);
+      const date=new Date().toISOString().slice(0,10);
+      enregistrer([`{"format":"ana-photos","version":2,"sauvegardeLe":"${new Date().toISOString()}","photos":[`,parts.join(','),']}'],`sauvegarde-ana-photos-${date}.json`);
+      msg(zs,`Sauvegarde des photos terminée ✓ (${k} photo${k>1?'s':''}). Le fichier est dans vos téléchargements.`,'ok');
+    }catch(err){msg(zs,'Sauvegarde interrompue : '+err.message)}
+    finally{b.disabled=false}
+  };
+  $('#fRest').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    let j;try{j=JSON.parse(await f.text())}catch(err){return msg(zr,"Ce fichier n'est pas une sauvegarde lisible.")}
+    let paquets=[],resume='',version=+(j.version||1);
+    if(j.format==='ana-photos'&&Array.isArray(j.photos)){
+      for(let i=0;i<j.photos.length;i+=2)paquets.push({collection:'photos',documents:j.photos.slice(i,i+2)});
+      resume=`<li>${j.photos.length} photo(s)</li>`;
+    }else if(j.donnees&&typeof j.donnees==='object'){
+      for(const [col,docs] of Object.entries(j.donnees)){
+        if(!Array.isArray(docs)||!docs.length)continue;
+        resume+=`<li>${esc(col)} : ${docs.length}</li>`;
+        // Paquets de 200 documents au plus et d'environ 2 Mo au plus
+        let cur=[],taille=0;
+        for(const d of docs){const t=JSON.stringify(d).length;if(cur.length&&(cur.length>=200||taille+t>2e6)){paquets.push({collection:col,documents:cur});cur=[];taille=0}cur.push(d);taille+=t}
+        if(cur.length)paquets.push({collection:col,documents:cur});
+      }
+    }else return msg(zr,"Ce fichier n'est pas une sauvegarde de l'ANA.");
+    if(!paquets.length)return msg(zr,'Cette sauvegarde est vide.','info');
+    zr.innerHTML=`<div class="msg info" style="margin-top:10px">Sauvegarde du <strong>${esc(j.sauvegardeLe?dateH(j.sauvegardeLe):'?')}</strong> :<ul style="margin:6px 0 0">${resume}</ul></div>
+      <label style="margin-top:10px">Pour confirmer, tapez <strong>RESTAURER</strong><input type="text" id="motRest" autocomplete="off"></label>
+      <div class="ligne"><button class="btn r" id="okRest" disabled>Restaurer</button></div><div id="progRest"></div>`;
+    $('#motRest').oninput=ev=>{$('#okRest').disabled=ev.target.value.trim().toUpperCase()!=='RESTAURER'};
+    $('#okRest').onclick=async()=>{
+      $('#okRest').disabled=true;$('#motRest').disabled=true;let ecrits=0;
+      try{
+        for(const [k,pq] of paquets.entries()){
+          barre($('#progRest'),`Restauration en cours (${pq.collection})… Ne fermez pas cette page.`,k,paquets.length);
+          const r=await api('restauration',{method:'POST',body:{...pq,version,debut:k===0}});ecrits+=r.ecrits;
+        }
+        msg($('#progRest'),`Restauration terminée ✓ : ${ecrits} élément(s) remis en place. Rechargez la page pour voir le résultat.`,'ok');
+      }catch(err){msg($('#progRest'),`Restauration interrompue après ${ecrits} élément(s) : ${err.message}. Vous pouvez relancer : ce qui est déjà restauré sera simplement réécrit.`)}
+    };
+  };
+}
 VUES.evaluations=async m=>{
   if(!sortiesCache.length)await chargerSorties();
   m.innerHTML=`<h1>Évaluations et statistiques</h1><div class="carte"><label>Sortie<select id="choixE">${optionsSorties(null,'Toutes les sorties')}</select></label></div><div id="zoneE"></div>`;
@@ -730,7 +785,15 @@ VUES.parametres=async m=>{
     ${admin?'<p class="muet">« Révoquer » bloque temporairement l\'accès (réversible). « Supprimer » efface définitivement le compte de connexion ; seul le prénom est conservé pour que l\'historique reste lisible.</p>':''}<div id="mo"></div></div>
   <div class="carte"><h2 id="envois">Derniers envois automatiques</h2><div class="tab-scroll"><table><tr><th>Date</th><th>Type</th><th class="mob">Destinataire</th><th>Statut</th></tr>${envois.slice(0,60).map(e=>`<tr><td>${esc(dateH(e.date))}</td><td>${esc(e.type)} (${esc(e.canal)})</td><td class="mob">${esc(e.destinataire)}</td><td>${e.statut==='envoye'?'<span class="badge ok">Envoyé</span>':e.statut==='echec'?`<span class="badge ko" title="${esc(e.erreur)}">Échec</span> ${admin?`<button class="btn p l" data-relance="${esc(e.cle)}">Réessayer</button>`:''}<div class="muet">${esc(e.erreur)}</div>`:(e.statut==='ignore'?'<span class="badge gris">Échec effacé</span>':'<span class="badge">En cours</span>')}</td></tr>`).join('')||'<tr><td colspan="4" class="muet">Aucun envoi.</td></tr>'}</table></div>
     ${admin&&envois.some(e=>e.statut==='echec')?`<div class="ligne" style="margin-top:10px"><button class="btn p l" id="bIgnorer">Effacer les anciens échecs (${envois.filter(e=>e.statut==='echec').length})</button><span class="muet">Remet le compteur à zéro. Les messages ne sont pas renvoyés.</span></div>`:''}<div id="me"></div></div>
-  ${admin?`<div class="carte"><h2>Sauvegarde et journal</h2><p>Téléchargez régulièrement une sauvegarde complète (format JSON) et conservez-la dans un endroit sûr réservé au bureau : elle contient des données personnelles.</p><div class="ligne"><button class="btn" id="bSauv">Télécharger une sauvegarde</button><button class="btn l" id="bJournal">Voir le journal des actions sensibles</button></div><div id="zoneJ"></div></div>`:''}`;
+  ${admin?`<div class="carte" id="sauvegarde"><h2>Sauvegarde et restauration</h2>
+    <p>Téléchargez une sauvegarde <strong>au moins une fois par mois</strong> (et avant toute grosse modification), puis rangez-la dans un endroit sûr réservé au bureau (clé USB, disque externe, dossier protégé) : elle contient des données personnelles. Gardez plusieurs sauvegardes de dates différentes.</p>
+    <div class="ligne"><button class="btn" id="bSauv">1. Sauvegarder les données</button><button class="btn" id="bSauvP">2. Sauvegarder les photos</button></div>
+    <div id="zoneSauv"></div>
+    <details style="margin-top:14px"><summary><strong>Restaurer une sauvegarde</strong> (en cas de piratage ou de perte de données)</summary>
+      <p class="muet" style="margin-top:8px">Choisissez un fichier de sauvegarde (données ou photos). Les éléments de la sauvegarde sont remis en place ; ceux qui existent déjà avec le même identifiant sont remplacés ; rien d'autre n'est supprimé. Restaurez d'abord les données, puis les photos.</p>
+      <label class="btn l btn-fichier">📂 Choisir un fichier de sauvegarde<input type="file" id="fRest" accept=".json,application/json"></label>
+      <div id="zoneRest"></div></details>
+    <div class="ligne" style="margin-top:14px"><button class="btn l" id="bJournal">Voir le journal des actions sensibles</button></div><div id="zoneJ"></div></div>`:''}`;
   m.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{
     const o=organisateurs.find(x=>x.uid===b.dataset.modo);
     fenetre(`<h2>Modifier le compte</h2><p class="muet">${esc(o.email)}</p><form id="fmo"><label>Prénom (affiché dans l'espace organisateurs)<input type="text" name="prenom" maxlength="60" required value="${esc(o.prenom)}"></label><label>Fonction<input type="text" name="fonction" maxlength="80" value="${esc(o.fonction||'')}" placeholder="Co-président, webmaster…"></label><div id="mfmo"></div><div class="ligne"><button class="btn">Enregistrer</button><button type="button" class="btn l" data-fermer>Fermer</button></div></form>`);
@@ -760,6 +823,7 @@ VUES.parametres=async m=>{
     $('#fo').onsubmit=async e=>{e.preventDefault();const f=e.target;try{await api('organisateurs',{method:'POST',body:{prenom:f.prenom.value,fonction:f.fonction.value,email:f.email.value,role:f.role.value}});fermer();aller('parametres')}catch(err){msg($('#mfo'),err.message)}};
   };
   $('#bSauv').onclick=()=>telecharger(urlApi('sauvegarde'));
+  brancherSauvegarde();
   $('#bJournal').onclick=async()=>{const {entrees}=await api('journal');$('#zoneJ').innerHTML=`<div class="tab-scroll" style="margin-top:12px"><table><tr><th>Date</th><th>Qui</th><th>Action</th><th class="mob">Cible</th></tr>${entrees.map(e=>`<tr><td>${esc(dateH(e.date))}</td><td>${esc(e.auteur)}</td><td>${esc(e.action)}</td><td class="mob muet">${esc(e.cible)}</td></tr>`).join('')}</table></div>`};
 };
 
