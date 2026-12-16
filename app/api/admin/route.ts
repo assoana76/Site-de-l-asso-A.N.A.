@@ -27,6 +27,7 @@ import { COLLECTIONS, PARAMETRES_DEFAUT, type CleModele, type Organisateur, type
 import { lireParametres } from '@/lib/parametres';
 import { enregistrerPhoto, ErreurPhoto } from '@/lib/photos';
 import { MAX_ALBUM } from '@/lib/sorties';
+import { ErreurDiscussion, LONGUEUR_MAX, lireDiscussionAdmin, modererMessage, publierOrganisateur } from '@/lib/discussions';
 import { lireReglagesSite, modifierReglagesSite, MAX_PHOTOS_ACCUEIL } from '@/lib/site';
 import { ipClient, verifierLimite } from '@/lib/securite';
 import {
@@ -216,6 +217,24 @@ const routes: Route[] = [
         }),
       );
       return json({ ok: true, album: await modifierAlbum(c.p[0], d.album, c.org.uid) });
+    },
+  },
+  // --- Discussion de la sortie ---
+  { methode: 'GET', motif: 'sorties/:id/discussion', f: async ({ p }) => json({ messages: await lireDiscussionAdmin(p[0]) }) },
+  {
+    methode: 'POST',
+    motif: 'sorties/:id/discussion',
+    f: async (c) => {
+      const d = await lireCorps(c, z.object({ texte: z.string().max(LONGUEUR_MAX), prevenir: z.boolean().default(false) }));
+      return json({ ok: true, ...(await publierOrganisateur(c.p[0], c.org, d.texte, d.prevenir)) }, 201);
+    },
+  },
+  {
+    methode: 'DELETE',
+    motif: 'discussions/:id',
+    f: async ({ p, org }) => {
+      await modererMessage(p[0], org.uid);
+      return json({ ok: true });
     },
   },
   {
@@ -785,6 +804,7 @@ async function traiter(req: Request) {
     return await t.route.f({ req, url: new URL(req.url), p: t.p, org, corps });
   } catch (e) {
     if (e instanceof ErreurAcces) return json({ erreur: e.message }, e.status);
+    if (e instanceof ErreurDiscussion) return json({ erreur: e.message }, e.status);
     if (e instanceof ErreurSortie || e instanceof ErreurSuivi || e instanceof ErreurAnnulation || e instanceof ErreurPhoto) {
       return json({ erreur: e.message }, 400);
     }

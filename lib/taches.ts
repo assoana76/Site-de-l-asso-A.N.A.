@@ -1,4 +1,5 @@
 import 'server-only';
+import { purgerDiscussions } from './discussions';
 import { Timestamp } from 'firebase-admin/firestore';
 import { texteParis } from './dates';
 import { envoyerEmailUneFois, envoyerSmsUneFois, type ResultatEnvoi } from './envois';
@@ -225,6 +226,7 @@ async function purgeQuotidienne(conservationMois: number): Promise<number> {
     col('envois').where('creeLe', '<', unAn).limit(400).get(),
     col('journalAudit').where('creeLe', '<', unAn).limit(400).get(),
   ]);
+  n += await purgerDiscussions().catch(() => 0);
   for (const snap of lots) {
     if (snap.empty) continue;
     const lot = db().batch();

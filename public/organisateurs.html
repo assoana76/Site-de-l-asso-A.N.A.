@@ -68,6 +68,15 @@ th{color:var(--muted);font-weight:700;font-size:12.5px;text-transform:uppercase}
 .grille-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;background:#fff}
 .grille-photos figcaption{font-size:13px;margin:8px 0 6px;font-weight:700;color:var(--violet-f)}
 .album-grille{max-height:55vh;overflow:auto;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-top:10px}
+.fil{display:flex;flex-direction:column;gap:8px;max-height:48vh;overflow-y:auto;padding:4px 2px 8px;margin:10px 0;background:var(--lav);border-radius:12px;padding:10px}
+.bulle{max-width:88%;align-self:flex-start;background:#fff;border-radius:12px 12px 12px 4px;padding:8px 12px;box-shadow:0 1px 3px rgba(75,19,111,.08)}
+.bulle.orga{align-self:flex-end;background:var(--violet);color:#fff;border-radius:12px 12px 4px 12px}
+.bulle.nouveau{outline:2px solid var(--magenta)}
+.bulle .qui{font-size:12.5px;font-weight:800;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.bulle.orga .qui{color:#FFF34C}
+.bulle .txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.bulle.suppr .txt{font-style:italic;opacity:.6}
+.bulle .moder{margin-left:auto;border:0;background:none;color:inherit;opacity:.7;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
 .btn-fichier{position:relative;overflow:hidden}.btn-fichier input{position:absolute;inset:0;opacity:0;cursor:pointer}
 dialog{border:0;border-radius:16px;padding:20px;max-width:640px;width:calc(100% - 24px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(42,18,56,.45)}
@@ -209,10 +218,12 @@ VUES.accueil=async m=>{
   </div>
   <div class="carte"><h2>Prochaines sorties</h2>${t.prochaines.length?`<div class="tab-scroll"><table><tr><th>Date</th><th>Sortie</th><th>Inscrits</th><th>Attente</th><th>État</th><th></th></tr>
   ${t.prochaines.map(s=>`<tr><td>${esc(dateH(s.debut))}</td><td><strong>${esc(s.titre)}</strong></td><td>${s.nbConfirmes} / ${s.places}</td><td>${s.nbAttente} / ${s.attenteMax}</td><td>${s.publiee?'<span class="badge ok">Publiée</span>':'<span class="badge gris">Brouillon</span>'}</td><td><button class="btn p" data-ins="${esc(s.id)}">Inscrits</button></td></tr>`).join('')}</table></div>`:'<p class="muet">Aucune sortie à venir.</p>'}</div>
+  ${(t.messagesNonLus||[]).length?`<div class="carte"><h2>💬 Nouveaux messages des participants</h2>${t.messagesNonLus.map(x=>`<div class="ligne" style="margin:6px 0"><span class="badge att">${x.nombre} nouveau${x.nombre>1?'x':''}</span> <strong>${esc(x.titre)}</strong> <button class="btn p" data-disc="${esc(x.sortieId)}" data-titre="${esc(x.titre)}">Lire et répondre</button></div>`).join('')}</div>`:''}
   <div class="carte"><h2>Alertes</h2>${t.alertes.length?t.alertes.map(a=>`<div class="ligne" style="margin:6px 0"><span class="badge ${a.listeRouge?'ko':'att'}">${a.listeRouge?'Liste rouge':'Seuil approchant'}</span> <a href="#" data-part="${esc(a.id)}">${esc(a.prenom)} ${esc(a.nom)}</a> <span class="muet">${a.absences} absence(s) non signalée(s)</span></div>`).join(''):'<p class="muet">Aucune alerte.</p>'}</div>`;
   const ve=$('#voirEchecs');if(ve)ve.onclick=async e=>{e.preventDefault();aller('parametres');for(let i=0;i<30&&!$('#envois');i++)await new Promise(r=>setTimeout(r,100));const h=$('#envois');if(h)h.scrollIntoView({behavior:'smooth'})};
   m.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>aller('inscrits',b.dataset.ins));
   m.querySelectorAll('[data-part]').forEach(a=>a.onclick=e=>{e.preventDefault();ficheParticipant(a.dataset.part)});
+  m.querySelectorAll('[data-disc]').forEach(b=>b.onclick=()=>gererDiscussion({id:b.dataset.disc,titre:b.dataset.titre},()=>VUES.accueil(m)));
 };
 
 /* ================= Sorties ================= */
@@ -340,9 +351,10 @@ async function afficherInscrits(id){
      <td class="ligne">${i.statut!=='annulee'?`<button class="btn p l" data-ann="${esc(i.id)}">Annuler</button>`:''}${i.statut==='attente'?`<button class="btn p" data-prom="${esc(i.id)}">Donner une place</button>`:''}<button class="btn p l" data-com="${esc(i.participantId)}">Commentaire</button></td></tr>`;
   z.innerHTML=`<div class="ligne esp" style="margin:10px 0"><div><strong>${conf.length} / ${s?.places??'?'}</strong> confirmé(s) · <strong>${att.length}</strong> en attente · ${ann.length} annulation(s)
     ${passee?` · présents : <strong>${conf.filter(i=>i.presence==='present').length}</strong>`:''}</div>
-    <div class="ligne"><button class="btn p l" id="exp">Exporter (Excel)</button>${passee?'<button class="btn p" id="questi">Envoyer le questionnaire maintenant</button>':''}${att.length&&s&&s.nbConfirmes<s.places&&!passee?'<button class="btn p" id="rempl">Remplir les places libres</button>':''}</div></div>
+    <div class="ligne"><button class="btn p j" id="disc">💬 Discussion</button><button class="btn p l" id="exp">Exporter (Excel)</button>${passee?'<button class="btn p" id="questi">Envoyer le questionnaire maintenant</button>':''}${att.length&&s&&s.nbConfirmes<s.places&&!passee?'<button class="btn p" id="rempl">Remplir les places libres</button>':''}</div></div>
     <div id="msgI"></div>
     <div class="tab-scroll"><table class="empile"><tr><th>Participant</th><th>Statut</th><th>Présence</th><th></th></tr>${[...conf,...att,...ann].map(ligne).join('')||'<tr><td colspan="4" class="muet">Aucun inscrit.</td></tr>'}</table></div>`;
+  $('#disc').onclick=()=>gererDiscussion(s||{id,titre:''});
   if($('#questi'))$('#questi').onclick=async()=>{
     if(!await confirmer("Envoyer dès maintenant le questionnaire de satisfaction aux participants confirmés (sauf ceux pointés absents) qui ne l'ont pas encore reçu ?",'Envoyer',false))return;
     try{const r=await api(`sorties/${encodeURIComponent(id)}/questionnaire`,{method:'POST'});msg($('#msgI'),r.message||`Questionnaire envoyé à ${r.envoyes} personne(s)${r.echecs?` · ${r.echecs} échec(s) : voir Paramètres > Derniers envois`:''}. Les personnes qui l'avaient déjà reçu ne le reçoivent pas une seconde fois.`,r.echecs||r.message?'info':'ok')}
@@ -607,6 +619,42 @@ function gererAlbum(s,apres){
     $('#fermAlb').onclick=()=>{fermer();if(modifie&&apres)apres()};
   };
   dessiner();
+}
+/** Discussion d'une sortie, côté organisateurs : lecture, réponse, modération */
+async function gererDiscussion(s,apres){
+  let messages=[],brouillon='',prev=false;
+  const quand=d=>new Date(d).toLocaleString('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const dessiner=(texte,type)=>{
+    const ta=$('#txtDiscO');if(ta){brouillon=ta.value;prev=$('#prevDisc').checked}
+    fenetre(`<h2>💬 Discussion</h2><p class="muet"><strong>${esc(s.titre||'')}</strong><br>Visible par les personnes inscrites (confirmées et en liste d'attente) et par les organisateurs. Les participants n'y voient que le prénom et l'initiale du nom.</p>
+    <div class="fil" id="filO">${messages.length?messages.map(x=>`<div class="bulle ${x.organisateur?'orga':''} ${x.supprime?'suppr':''} ${x.nouveau?'nouveau':''}">
+      <div class="qui">${x.participantId&&!x.organisateur?`<a href="#" data-fp="${esc(x.participantId)}" style="color:inherit">${esc(x.auteur)}</a>`:esc(x.auteur)} <span class="muet" style="color:inherit;opacity:.75;font-weight:600">${esc(quand(x.date))}</span>${x.nouveau?' <span class="badge att">nouveau</span>':''}${x.supprime?'':`<button class="moder" data-mod="${esc(x.id)}">Supprimer</button>`}</div>
+      <div class="txt">${x.supprime?'Message supprimé':esc(x.texte)}</div></div>`).join(''):'<p class="muet" style="margin:0">Aucun message pour le moment.</p>'}</div>
+    <form id="fDiscO"><label>Votre message<textarea id="txtDiscO" maxlength="1000" rows="3" required placeholder="Ex. : Rendez-vous devant l'entrée principale à 14 h 45."></textarea></label>
+      <label class="chk"><input type="checkbox" id="prevDisc"> <span>Prévenir aussi les inscrits par e-mail (conseillé pour une information importante)</span></label>
+      <div id="mDiscO"></div>
+      <div class="ligne"><button class="btn">Envoyer</button><button type="button" class="btn l" id="fermDisc">Fermer</button></div></form>`,true);
+    $('#txtDiscO').value=brouillon;$('#prevDisc').checked=prev;
+    const f=$('#filO');f.scrollTop=f.scrollHeight;
+    if(texte)msg($('#mDiscO'),texte,type||'ok');
+    $('#fDiscO').onsubmit=async e=>{
+      e.preventDefault();const b=e.target.querySelector('button.btn:not(.l)');b.disabled=true;
+      try{const r=await api('sorties/'+encodeURIComponent(s.id)+'/discussion',{method:'POST',body:{texte:$('#txtDiscO').value,prevenir:$('#prevDisc').checked}});
+        brouillon='';$('#txtDiscO').value='';$('#prevDisc').checked=false;await charger(r.prevenus||r.echecs?`Message publié ✓ · e-mail envoyé à ${r.prevenus} personne(s)${r.echecs?` · ${r.echecs} échec(s)`:''}`:'Message publié ✓')}
+      catch(err){msg($('#mDiscO'),err.message);b.disabled=false}
+    };
+    document.querySelectorAll('[data-mod]').forEach(b=>b.onclick=async()=>{
+      if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmer la suppression ?';setTimeout(()=>{b.dataset.ok='';b.textContent='Supprimer'},3000);return}
+      try{await api('discussions/'+encodeURIComponent(b.dataset.mod),{method:'DELETE'});await charger('Message supprimé ✓')}catch(err){msg($('#mDiscO'),err.message)}
+    });
+    document.querySelectorAll('[data-fp]').forEach(a=>a.onclick=e=>{e.preventDefault();ficheParticipant(a.dataset.fp)});
+    $('#fermDisc').onclick=()=>{fermer();if(apres)apres()};
+  };
+  const charger=async(texte)=>{
+    try{messages=(await api('sorties/'+encodeURIComponent(s.id)+'/discussion')).messages;dessiner(texte)}
+    catch(err){fenetre(`<h2>Discussion</h2><p class="msg err">${esc(err.message)}</p><div class="ligne"><button class="btn l" data-fermer>Fermer</button></div>`)}
+  };
+  await charger();
 }
 VUES.evaluations=async m=>{
   if(!sortiesCache.length)await chargerSorties();

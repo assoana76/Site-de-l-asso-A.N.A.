@@ -21,6 +21,7 @@ export const COLLECTIONS = {
   parametres: 'parametres',
   limites: 'limites', // compteurs anti-robots par adresse IP (anonymisée)
   photos: 'photos', // photos des sorties (stockées dans Firestore, servies par /api/photos/<id>)
+  discussions: 'discussions', // messages échangés dans la discussion de chaque sortie
   articles: 'articles', // articles des rubriques « L'agglomération de Rouen » et « Les bons plans »
 } as const;
 

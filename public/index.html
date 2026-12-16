@@ -647,6 +647,7 @@ function gerer(s){
   ouvrir(`<h2 id="dt">Mon inscription</h2>
   <p class="sub">${esc(s.titre)}<br>${esc(s.dateTexte)} · ${esc(s.heureTexte)} · ${esc(s.lieu)}</p>
   <p>${att?`Vous êtes n° ${m.position||'?'} sur la liste d'attente.`:'Vous êtes inscrit(e) à cette sortie.'}</p>
+  <p><a class="btn btn-y" href="/sortie?id=${encodeURIComponent(s.id)}#discussion" style="padding:10px 18px">💬 Discussion du groupe</a></p>
   ${ok?`<div class="note">${att?"Vous pouvez quitter la liste d'attente à tout moment avant le début de la sortie.":`Vous pouvez annuler jusqu'au <strong>${esc(fmtD(limite(s)))} à ${esc(fmtH(limite(s)))}</strong>. Votre place sera automatiquement proposée à la première personne de la liste d'attente.`}</div>
   <p class="err" id="err" role="alert"></p>
   <div class="acts" id="zoneAnnul"><button class="btn btn-v" type="button" id="annuler">${att?"Quitter la liste d'attente":'Annuler mon inscription'}</button><button class="link" type="button" data-close>Fermer</button></div>`

@@ -9,6 +9,7 @@ import { COLLECTIONS, type Inscription, type Participant, type Sortie } from './
 import { lireParametres } from './parametres';
 import { normaliserSortie, MAX_ALBUM } from './sorties';
 import { supprimerPhotos } from './photos';
+import { effacerDiscussionSortie, messagesNonLus } from './discussions';
 import { envoyerEmail, h, mise_en_page } from './email';
 import { MODELES_DEFAUT } from './messages';
 import { recalculerAbsences } from './suivi';
@@ -220,6 +221,7 @@ export async function supprimerSortie(
     await lot.commit();
   }
   await ref.delete();
+  await effacerDiscussionSortie(id).catch((e) => console.error('[suppression sortie, discussion]', e));
   await supprimerPhotos([...sortie.album, ...(sortie.photoUrl ? [sortie.photoUrl] : [])]).catch((e) =>
     console.error('[suppression sortie, photos]', e),
   );
@@ -358,6 +360,7 @@ export async function vueEnsemble() {
     }),
     envoisEnEchec: echecs.docs.filter((d) => (d.data().creeLe as Timestamp)?.toMillis() > depuis7j).length,
     ideesNouvelles: idees.size,
+    messagesNonLus: await messagesNonLus(),
     seuils: { alerte: p.seuilAlerteAbsences, listeRouge: p.seuilListeRouge },
   };
 }

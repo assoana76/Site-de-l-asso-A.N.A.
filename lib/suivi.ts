@@ -1,4 +1,5 @@
 import 'server-only';
+import { effacerMessagesParticipant, messagesDuParticipant } from './discussions';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { db } from './firebase-admin';
 import { journaliser } from './journal';
@@ -232,7 +233,12 @@ export async function exporterParticipant(participantId: string, uid: string) {
   const fiche = await ficheParticipant(participantId);
   if (!fiche) throw new ErreurSuivi('Participant introuvable.');
   await journaliser(uid, 'export_participant', `participants/${participantId}`);
-  return { exporteLe: new Date().toISOString(), association: 'A.N.A. – Accueil des Nouveaux Arrivants', ...fiche };
+  return {
+    exporteLe: new Date().toISOString(),
+    association: 'A.N.A. – Accueil des Nouveaux Arrivants',
+    ...fiche,
+    messagesDiscussions: await messagesDuParticipant(participantId),
+  };
 }
 
 /**
@@ -241,6 +247,7 @@ export async function exporterParticipant(participantId: string, uid: string) {
  */
 export async function effacerParticipant(participantId: string, uid: string | 'purge_automatique') {
   const base = db();
+  await effacerMessagesParticipant(participantId);
   const doc = await col('participants').doc(participantId).get();
   const p = doc.data() as Participant | undefined;
   const [ins, coms, decs] = await Promise.all([
