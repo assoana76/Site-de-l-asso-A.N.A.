@@ -188,7 +188,7 @@ export type Envoi = {
   canal: 'email' | 'sms';
   inscriptionId: string;
   destinataire: string;
-  statut: 'en_cours' | 'envoye' | 'echec';
+  statut: 'en_cours' | 'envoye' | 'echec' | 'ignore'; // ignore = échec ancien, effacé du compteur
   erreur: string | null;
   creeLe: Timestamp;
 };

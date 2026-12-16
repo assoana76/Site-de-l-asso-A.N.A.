@@ -157,6 +157,16 @@ async function lireCorps<T>(c: Ctx, schema: z.ZodType<T, z.ZodTypeDef, any>): Pr
 /* ---------- Routes ---------- */
 const routes: Route[] = [
   { methode: 'GET', motif: 'moi', f: async ({ org }) => json({ prenom: org.prenom, role: org.role, email: org.email, uid: org.uid }) },
+  {
+    // Chacun peut corriger son propre prénom et sa fonction
+    methode: 'PATCH',
+    motif: 'moi',
+    f: async (c) => {
+      const d = await lireCorps(c, z.object({ prenom: texte(60).min(1), fonction: texte(80) }).partial());
+      await modifierOrganisateur(c.org, c.org.uid, d);
+      return json({ ok: true });
+    },
+  },
   { methode: 'GET', motif: 'tableau', f: async () => json(await vueEnsemble()) },
 
   // --- Sorties ---
@@ -607,6 +617,22 @@ const routes: Route[] = [
           return { cle: d.id, type: e.type, canal: e.canal, destinataire, statut: e.statut, erreur: e.erreur, date: iso(e.creeLe) };
         }),
       });
+    },
+  },
+  {
+    // Efface du compteur les échecs déjà constatés (ils ne sont PAS renvoyés)
+    methode: 'POST',
+    motif: 'envois/ignorer-echecs',
+    admin: true,
+    f: async ({ org }) => {
+      const snap = await col('envois').where('statut', '==', 'echec').get();
+      for (let i = 0; i < snap.docs.length; i += 400) {
+        const lot = db().batch();
+        snap.docs.slice(i, i + 400).forEach((d) => lot.update(d.ref, { statut: 'ignore' }));
+        await lot.commit();
+      }
+      await journaliser(org.uid, 'effacement_echecs_envois', 'envois', { nombre: snap.size });
+      return json({ ok: true, nombre: snap.size });
     },
   },
   {
