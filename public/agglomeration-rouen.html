@@ -38,7 +38,13 @@ h1{font-style:italic;font-weight:900;color:var(--violet);font-size:clamp(26px,4v
 .regle{font-size:14px;color:var(--muted);margin-top:16px}
 a:focus-visible,.btn:focus-visible{outline:3px solid var(--magenta);outline-offset:3px}
 footer{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 30px}
-.chapo{font-size:19px;color:var(--muted);max-width:70ch;margin:0 0 8px}
+.chapo{font-size:19px;color:var(--muted);margin:0 0 8px}
+/* Textes justifiés (les titres restent alignés à gauche) ; la césure évite les grands blancs */
+main p,main li{text-align:justify;-webkit-hyphens:auto;hyphens:auto}
+/* Sur petit écran, la justification crée de grands blancs entre les mots : alignement à gauche */
+@media (max-width:600px){main p,main li{text-align:left}}
+.chiffres b{white-space:nowrap}
+@media (max-width:600px){.chiffres b{font-size:24px}}
 h2{font-style:italic;font-weight:900;color:var(--violet);font-size:clamp(22px,3vw,28px);margin:38px 0 12px}
 .bloc{background:#fff;border-radius:18px;padding:20px clamp(16px,3vw,28px);box-shadow:0 4px 14px rgba(75,19,111,.08);margin:14px 0}
 .bloc p{margin:0 0 10px}.bloc p:last-child{margin-bottom:0}
