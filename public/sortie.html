@@ -58,7 +58,19 @@ a:focus-visible,.btn:focus-visible{outline:3px solid var(--magenta);outline-offs
 #grand .vue{aspect-ratio:auto;max-height:none;height:100%;border-radius:0;background:#000}
 #grand .fermer{position:absolute;top:12px;right:12px;z-index:3;border:0;background:rgba(255,255,255,.9);color:var(--violet);font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;cursor:pointer}
 .nav:focus-visible,.agrandir:focus-visible,.vignettes button:focus-visible,#grand .fermer:focus-visible,.vue:focus-visible{outline:3px solid var(--magenta);outline-offset:2px}
+@media (max-width:600px){.carte-zone{aspect-ratio:auto;height:260px}}
 @media (max-width:600px){.nav{width:38px;height:38px;font-size:20px}.vignettes img{width:68px;height:50px}}
+/* Plan d'accès */
+.acces{margin-top:26px}
+.acces h2{font-style:italic;font-weight:900;color:var(--violet);font-size:24px;margin:0 0 10px}
+.acces .adresse{font-weight:800;margin:0 0 10px}
+.carte-zone{position:relative;border-radius:14px;overflow:hidden;background:var(--lav);aspect-ratio:16/9;max-height:380px;width:100%;border:1px solid var(--line)}
+.carte-zone iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.carte-attente{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;background:repeating-linear-gradient(45deg,#f6f1fd,#f6f1fd 14px,#efe6fb 14px,#efe6fb 28px)}
+.carte-attente .pin{font-size:40px;line-height:1}
+.carte-attente p{margin:0;font-size:14px;color:var(--muted);max-width:46ch}
+.itin{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn-l{background:#fff;color:var(--violet);border:2px solid var(--violet2);padding:11px 20px}
 footer{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 30px}
 </style>
 </head>
@@ -103,11 +115,27 @@ const introuvable=()=>{fiche.innerHTML=`<div class="corps"><h1>Sortie introuvabl
       </div>
       <div class="description">${esc(s.description)}</div>
       <div class="actions">${bouton}<a href="${passee?'/sorties-passees':'/#inscription'}">${passee?'Toutes les sorties passées':'Voir les autres sorties'}</a></div>
+      ${s.lieu?`<section class="acces" aria-label="Plan d'accès"><h2>Comment s'y rendre</h2><p class="adresse">📍 ${esc(s.lieu)}</p>
+        <div class="carte-zone" id="carteZone"><div class="carte-attente"><span class="pin" aria-hidden="true">🗺️</span>
+          <button class="btn btn-v" id="voirCarte" style="padding:11px 22px">Afficher le plan</button>
+          <p>Le plan est fourni par Google Maps. En l'affichant, vous acceptez que Google dépose des cookies sur votre appareil.</p></div></div>
+        <div class="itin"><a class="btn btn-y" style="padding:11px 20px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s.lieu)}">🧭 Itinéraire</a>
+          <a class="btn btn-l" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=${encodeURIComponent(s.lieu)}">🚋 En transports en commun</a></div></section>`:''}
       ${(s.album||[]).length?`<section class="album" aria-label="Album photos"><h2>Album photos <small>(${s.album.length} photo${s.album.length>1?'s':''})</small></h2><div id="galerie"></div></section>`:''}
       <p class="regle" ${passee?'hidden':''}>En cas d'empêchement, vous pouvez annuler votre inscription jusqu'à 4 heures avant le début de la sortie grâce au lien personnel reçu par e-mail.</p>
     </div>`;
+  if(s.lieu)planAcces(s.lieu);
   if((s.album||[]).length)galerie(document.getElementById('galerie'),s.album,s.titre);
 })();
+
+/* Plan Google Maps : chargé seulement après accord du visiteur (cookies de Google), choix mémorisé */
+function planAcces(lieu){
+  const zone=document.getElementById('carteZone');if(!zone)return;
+  const charger=()=>{zone.innerHTML=`<iframe title="Plan d'accès : ${esc(lieu)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(lieu)}&z=15&output=embed&hl=fr"></iframe>`};
+  let accord=false;try{accord=localStorage.getItem('ana-carte')==='oui'}catch(e){}
+  if(accord)return charger();
+  document.getElementById('voirCarte').onclick=()=>{try{localStorage.setItem('ana-carte','oui')}catch(e){}charger()};
+}
 
 /* Galerie : flèches, glissement du doigt, touches ← →, vignettes et affichage en grand */
 function galerie(zone,photos,titre){
