@@ -183,8 +183,12 @@ const routes: Route[] = [
     methode: 'DELETE',
     motif: 'sorties/:id',
     f: async (c) => {
-      await supprimerSortie(c.p[0], c.org.uid);
-      return json({ ok: true });
+      const r = await supprimerSortie(c.p[0], c.org.uid, {
+        force: c.url.searchParams.get('force') === '1',
+        prevenir: c.url.searchParams.get('prevenir') === '1',
+        estAdmin: c.org.role === 'admin',
+      });
+      return json({ ok: true, ...r });
     },
   },
   {

@@ -220,10 +220,11 @@ VUES.sorties=async m=>{
   <div class="carte tab-scroll"><table><tr><th>Date</th><th>Titre</th><th class="mob">Lieu</th><th>Inscrits</th><th>État</th><th></th></tr>
   ${j.sorties.map(s=>`<tr><td>${esc(dateH(s.debut))}</td><td><strong>${esc(s.titre)}</strong><div class="muet">${esc(s.categorie)}</div></td><td class="mob">${esc(s.lieu)}</td><td>${s.nbConfirmes}/${s.places}<div class="muet">attente ${s.nbAttente}/${s.attenteMax}</div></td>
   <td>${s.publiee?'<span class="badge ok">Publiée</span>':'<span class="badge gris">Brouillon</span>'}${new Date(s.debut)<new Date()?' <span class="badge">Passée</span>':''}</td>
-  <td class="ligne"><button class="btn p" data-edit="${esc(s.id)}">Modifier</button><button class="btn p l" data-ins="${esc(s.id)}">Inscrits</button></td></tr>`).join('')||'<tr><td colspan="6" class="muet">Aucune sortie pour le moment.</td></tr>'}</table></div>`;
+  <td class="ligne"><button class="btn p" data-edit="${esc(s.id)}">Modifier</button><button class="btn p l" data-ins="${esc(s.id)}">Inscrits</button><button class="btn p r" data-sup="${esc(s.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6" class="muet">Aucune sortie pour le moment.</td></tr>'}</table></div><div id="msgListe"></div>`;
   $('#nouv').onclick=()=>formSortie(null,j.parametres);
   m.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>formSortie(j.sorties.find(s=>s.id===b.dataset.edit),j.parametres));
   m.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>aller('inscrits',b.dataset.ins));
+  m.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>supprimerSortieUI(j.sorties.find(s=>s.id===b.dataset.sup),$('#msgListe')));
 };
 function formSortie(s,p){
   const m=$('#vue');const v=s||{titre:'',categorie:'',description:'',lieu:'',debutSaisie:'',photoUrl:'',consignes:'',prix:'',places:p.placesParDefaut,attenteMax:p.attenteParDefaut,publiee:false,questionsFacultatives:[]};
@@ -269,9 +270,37 @@ function formSortie(s,p){
       else{await api('sorties',{method:'POST',body:corps});aller('sorties')}
     }catch(err){msg($('#msgS'),err.message)}finally{b.disabled=false}
   };
-  if(s)$('#suppr').onclick=async()=>{
-    if(!await confirmer(`Supprimer définitivement « ${esc(s.titre)} » ?`,'Supprimer'))return;
-    try{await api('sorties/'+encodeURIComponent(s.id),{method:'DELETE'});aller('sorties')}catch(err){msg($('#msgS'),err.message)}
+  if(s)$('#suppr').onclick=()=>supprimerSortieUI(s,$('#msgS'));
+}
+/** Suppression d'une sortie, avec une confirmation renforcée si des personnes sont inscrites */
+async function supprimerSortieUI(s,zoneMsg){
+  const nb=(s.nbConfirmes||0)+(s.nbAttente||0);
+  const url=extra=>'sorties/'+encodeURIComponent(s.id)+extra;
+  if(!nb){
+    if(!await confirmer(`Supprimer définitivement la sortie « ${esc(s.titre)} » ? Elle disparaîtra du site.`,'Supprimer'))return;
+    try{await api(url(''),{method:'DELETE'});aller('sorties')}catch(err){msg(zoneMsg,err.message)}
+    return;
+  }
+  if(moi.role!=='admin'){
+    fenetre(`<h2>Suppression impossible</h2><p>${nb} personne(s) sont inscrites à « ${esc(s.titre)} ». Seul un administrateur peut supprimer une sortie qui a des inscrits.</p><p class="muet">En attendant, vous pouvez la dépublier (Modifier → décocher « Publiée ») : elle disparaît alors du site.</p><div class="ligne"><button class="btn l" data-fermer>Fermer</button></div>`);
+    return;
+  }
+  const aVenir=new Date(s.debut)>new Date();
+  fenetre(`<h2>Supprimer « ${esc(s.titre)} »</h2>
+  <div class="msg info">${s.nbConfirmes} inscrit(s) et ${s.nbAttente} personne(s) en liste d'attente.</div>
+  <p>La sortie disparaîtra du site, avec toutes ses inscriptions, ses présences, ses évaluations et ses commentaires internes. <strong>Cette action est irréversible.</strong></p>
+  ${aVenir?`<label class="chk"><input type="checkbox" id="prevenirSup" checked> <span>Prévenir les inscrits par e-mail que la sortie est annulée<br><span class="muet">Décochez pour une sortie de test.</span></span></label>`:'<p class="muet">La sortie est passée : aucun e-mail ne sera envoyé.</p>'}
+  <label>Pour confirmer, tapez <strong>SUPPRIMER</strong><input type="text" id="motSup" autocomplete="off"></label>
+  <div id="msgSup"></div>
+  <div class="ligne"><button class="btn r" id="okSup" disabled>Supprimer définitivement</button><button class="btn l" data-fermer>Annuler</button></div>`);
+  const ok=$('#okSup');
+  $('#motSup').oninput=e=>{ok.disabled=e.target.value.trim().toUpperCase()!=='SUPPRIMER'};
+  ok.onclick=async()=>{
+    ok.disabled=true;const prevenir=aVenir&&$('#prevenirSup').checked;
+    try{
+      await api(url('?force=1'+(prevenir?'&prevenir=1':'')),{method:'DELETE'});
+      fermer();aller('sorties');
+    }catch(err){msg($('#msgSup'),err.message);ok.disabled=false}
   };
 }
 /** Réduit la photo dans le navigateur (1600 px max, JPEG) avant l'envoi */

@@ -8,6 +8,9 @@ import { journaliser } from './journal';
 import { COLLECTIONS, type Inscription, type Participant, type Sortie } from './modele';
 import { lireParametres } from './parametres';
 import { normaliserSortie } from './sorties';
+import { envoyerEmail, h, mise_en_page } from './email';
+import { MODELES_DEFAUT } from './messages';
+import { recalculerAbsences } from './suivi';
 
 /** Gestion des sorties par les organisateurs. */
 
@@ -115,15 +118,106 @@ export async function modifierSortie(id: string, d: Partial<SaisieSortie>, uid: 
   return { sortie: apres, avertissement };
 }
 
-export async function supprimerSortie(id: string, uid: string) {
-  const toutes = await col('inscriptions').where('sortieId', '==', id).get();
-  if (toutes.docs.some((d) => (d.data() as Inscription).statut !== 'annulee')) {
+/**
+ * Suppression d'une sortie.
+ * - Sans inscrit actif : suppression simple.
+ * - Avec des inscrits : réservée aux administrateurs, avec « force ». Les inscrits peuvent
+ *   être prévenus par e-mail (sortie à venir uniquement). Tout ce qui dépend de la sortie est
+ *   effacé (inscriptions, évaluations, commentaires internes, traces d'envoi) et les compteurs
+ *   d'absences des participants concernés sont recalculés.
+ */
+export async function supprimerSortie(
+  id: string,
+  uid: string,
+  opts: { force?: boolean; prevenir?: boolean; estAdmin?: boolean } = {},
+): Promise<{ inscriptionsSupprimees: number; prevenus: number; echecs: number }> {
+  const ref = col('sorties').doc(id);
+  const sortie = normaliserSortie((await ref.get()).data());
+  if (!sortie) throw new ErreurSortie('Sortie introuvable.');
+
+  const insSnap = await col('inscriptions').where('sortieId', '==', id).get();
+  const actives = insSnap.docs.filter((d) => (d.data() as Inscription).statut !== 'annulee');
+  if (actives.length && !opts.force) {
     throw new ErreurSortie(
-      'Des personnes sont inscrites à cette sortie. Dépubliez-la, ou annulez d\'abord les inscriptions (les participants seront prévenus par e-mail).',
+      `${actives.length} personne(s) sont inscrites à cette sortie. Confirmez la suppression définitive pour continuer.`,
     );
   }
-  await col('sorties').doc(id).delete();
-  await journaliser(uid, 'suppression_sortie', `sorties/${id}`);
+  if (actives.length && !opts.estAdmin) {
+    throw new ErreurSortie(
+      "Cette sortie a des inscrits : seul un administrateur peut la supprimer. Vous pouvez la dépublier en attendant.",
+    );
+  }
+
+  // 1. Prévenir les inscrits (seulement si la sortie n'a pas encore eu lieu)
+  let prevenus = 0;
+  let echecs = 0;
+  const aVenir = sortie.debut.toDate().getTime() > Date.now();
+  if (opts.prevenir && aVenir && actives.length) {
+    const quand = sortie.debut.toDate().toLocaleString('fr-FR', {
+      timeZone: 'Europe/Paris',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    for (const d of actives) {
+      const ins = d.data() as Inscription;
+      const part = (await col('participants').doc(ins.participantId).get()).data() as Participant | undefined;
+      if (!part?.email) continue;
+      const corps = `<p>Bonjour ${h(part.prenom || '')},</p>
+<p>Nous sommes désolés : la sortie <strong>« ${h(sortie.titre)} »</strong> prévue le ${h(quand)} est <strong>annulée</strong>. Votre inscription est donc annulée elle aussi, vous n'avez rien à faire.</p>
+<p>Si vous aviez réglé une participation, nous reviendrons vers vous pour le remboursement.</p>
+<p>Retrouvez nos prochaines sorties sur <a href="${h(process.env.SITE_URL || 'https://www.asso-ana.fr')}">notre site</a>.</p>
+<p>À très bientôt,<br>L'équipe de l'ANA</p>`;
+      try {
+        await envoyerEmail({
+          a: part.email,
+          nom: `${part.prenom || ''} ${part.nom || ''}`.trim(),
+          sujet: `Sortie annulée : ${sortie.titre}`,
+          html: mise_en_page('Sortie annulée', corps),
+          texte: `Bonjour ${part.prenom || ''},\n\nLa sortie « ${sortie.titre} » prévue le ${quand} est annulée. Votre inscription est donc annulée elle aussi.\n\nL'équipe de l'ANA`,
+        });
+        prevenus++;
+      } catch (e) {
+        echecs++;
+        console.error('[suppression sortie, e-mail]', e instanceof Error ? e.message : e);
+      }
+    }
+  }
+
+  // 2. Effacer tout ce qui dépend de la sortie
+  const [evalSnap, comSnap, ideeSnap] = await Promise.all([
+    col('evaluations').where('sortieId', '==', id).get(),
+    col('commentairesInternes').where('sortieId', '==', id).get(),
+    col('idees').where('sortieId', '==', id).get(),
+  ]);
+  const aEffacer = [...insSnap.docs.map((d) => d.ref), ...evalSnap.docs.map((d) => d.ref), ...comSnap.docs.map((d) => d.ref)];
+  for (const d of insSnap.docs) for (const m of MODELES_DEFAUT) aEffacer.push(col('envois').doc(`${m.cle}:${d.id}`));
+  for (let i = 0; i < aEffacer.length; i += 400) {
+    const lot = db().batch();
+    aEffacer.slice(i, i + 400).forEach((r) => lot.delete(r));
+    await lot.commit();
+  }
+  if (ideeSnap.size) {
+    const lot = db().batch();
+    ideeSnap.docs.forEach((d) => lot.update(d.ref, { sortieId: null }));
+    await lot.commit();
+  }
+  await ref.delete();
+
+  // 3. Recalculer les absences (une absence pointée sur cette sortie ne compte plus)
+  const concernes = new Set<string>(
+    insSnap.docs.filter((d) => (d.data() as Inscription).presence === 'absent_non_prevenu').map((d) => (d.data() as Inscription).participantId),
+  );
+  for (const p of concernes) await recalculerAbsences(p).catch((e) => console.error('[recalcul absences]', e));
+
+  await journaliser(uid, 'suppression_sortie', `sorties/${id}`, {
+    titre: sortie.titre,
+    inscriptionsSupprimees: insSnap.size,
+    prevenus,
+  });
+  return { inscriptionsSupprimees: insSnap.size, prevenus, echecs };
 }
 
 /** Inscrits d'une sortie : confirmés, puis liste d'attente, puis annulations. */
