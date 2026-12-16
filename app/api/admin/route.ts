@@ -26,6 +26,7 @@ import { enregistrerModele, listerModeles, MODELES_DEFAUT } from '@/lib/messages
 import { COLLECTIONS, PARAMETRES_DEFAUT, type CleModele, type Organisateur, type Participant } from '@/lib/modele';
 import { lireParametres } from '@/lib/parametres';
 import { enregistrerPhoto, ErreurPhoto } from '@/lib/photos';
+import { lireReglagesSite, modifierReglagesSite } from '@/lib/site';
 import { ipClient, verifierLimite } from '@/lib/securite';
 import {
   creerSortie,
@@ -461,6 +462,30 @@ const routes: Route[] = [
     f: async (c) => {
       const d = await lireCorps(c, z.object({ dataUrl: z.string().max(1_400_000) }));
       return json({ url: await enregistrerPhoto(d.dataUrl) }, 201);
+    },
+  },
+
+  // --- Photos du site (page d'accueil) ---
+  { methode: 'GET', motif: 'site', f: async () => json({ site: await lireReglagesSite() }) },
+  {
+    methode: 'PUT',
+    motif: 'site',
+    f: async (c) => {
+      const d = await lireCorps(
+        c,
+        z.object({
+          photoAccueil: z
+            .string()
+            .trim()
+            .max(500)
+            .refine((u) => u === '' || u.startsWith('/') || u.startsWith('https://'), 'Adresse de photo invalide')
+            .transform((u) => u || null)
+            .optional(),
+          photoAccueilTexte: texte(200).optional(),
+        }),
+      );
+      await modifierReglagesSite(d, c.org.uid);
+      return json({ ok: true, site: await lireReglagesSite() });
     },
   },
 

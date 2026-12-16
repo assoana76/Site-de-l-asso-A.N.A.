@@ -62,6 +62,12 @@ th{color:var(--muted);font-weight:700;font-size:12.5px;text-transform:uppercase}
 .barre b{width:48px;text-align:right}
 .kpi{font-size:28px;font-weight:800;color:var(--violet-f)}
 .photo-apercu{max-width:220px;max-height:140px;border-radius:10px;display:block;margin:6px 0}
+.photo-accueil{width:100%;max-width:560px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block;margin:8px 0;background:var(--lav)}
+.grille-photos{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.grille-photos figure{margin:0;background:var(--lav);border-radius:12px;padding:10px}
+.grille-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;background:#fff}
+.grille-photos figcaption{font-size:13px;margin:8px 0 6px;font-weight:700;color:var(--violet-f)}
+.btn-fichier{position:relative;overflow:hidden}.btn-fichier input{position:absolute;inset:0;opacity:0;cursor:pointer}
 dialog{border:0;border-radius:16px;padding:20px;max-width:640px;width:calc(100% - 24px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(42,18,56,.45)}
 .connexion{max-width:380px;margin:60px auto}
@@ -104,6 +110,7 @@ dialog::backdrop{background:rgba(42,18,56,.45)}
     <button data-vue="listeRouge">Liste rouge</button>
     <button data-vue="idees">Boîte à idées</button>
     <button data-vue="articles">Articles</button>
+    <button data-vue="photos">Photos</button>
     <button data-vue="evaluations">Évaluations</button>
     <button data-vue="rgpd">RGPD</button>
     <button data-vue="parametres">Paramètres</button>
@@ -235,8 +242,8 @@ function formSortie(s,p){
     <label>Places en liste d'attente *<input type="number" name="attenteMax" min="0" max="1000" required value="${v.attenteMax}"></label>
     <div class="w"><strong>Photo</strong>
       ${v.photoUrl?`<img class="photo-apercu" id="apercu" src="${esc(v.photoUrl)}" alt="">`:'<img class="photo-apercu cache" id="apercu" alt="">'}
-      <div class="ligne"><input type="file" id="fichierPhoto" accept="image/jpeg,image/png,image/webp"><span class="muet">ou adresse :</span></div>
-      <input type="text" name="photoUrl" maxlength="500" value="${esc(v.photoUrl||'')}" placeholder="/img/noel.jpg">
+      <div class="ligne"><label class="btn p btn-fichier">📷 ${v.photoUrl?'Changer la photo':'Choisir une photo'}<input type="file" id="fichierPhoto" accept="image/jpeg,image/png,image/webp"></label><span class="muet">depuis votre ordinateur ou votre téléphone</span></div>
+      <details class="muet" style="margin-top:6px"><summary>Utiliser une adresse d'image à la place</summary><input type="text" name="photoUrl" maxlength="500" value="${esc(v.photoUrl||'')}" placeholder="/img/noel.jpg"></details>
       <div id="msgPhoto" class="muet"></div>
     </div>
     <fieldset class="w" style="border:2px solid var(--line);border-radius:10px;margin:10px 0"><legend><strong>Questions facultatives du questionnaire</strong> (les questions 1 à 8 sont toujours posées)</legend>
@@ -463,6 +470,57 @@ function formArticle(a,rubriqueDefaut){
 }
 
 /* ================= Évaluations ================= */
+/* ================= Photos du site ================= */
+async function envoyerPhoto(input,msgEl){
+  const f=input.files[0];if(!f)return null;
+  msgEl.className='muet';msgEl.textContent='Réduction et envoi de la photo…';
+  try{const r=await api('photos',{method:'POST',body:{dataUrl:await reduirePhoto(f)}});return r.url}
+  catch(err){msgEl.className='msg err';msgEl.textContent=err.message;return null}
+  finally{input.value=''}
+}
+VUES.photos=async m=>{
+  const [{site},{sorties}]=await Promise.all([api('site'),api('sorties')]);
+  sortiesCache=sorties;
+  const maintenant=Date.now();
+  const aVenir=sorties.filter(s=>new Date(s.debut).getTime()>=maintenant-6*3600e3).reverse();
+  const passees=sorties.filter(s=>new Date(s.debut).getTime()<maintenant-6*3600e3);
+  const vignette=s=>`<figure><img src="${esc(s.photoUrl||'/img/hero.jpg')}" alt="" loading="lazy">
+    <figcaption>${esc(s.titre)}<div class="muet" style="font-weight:400">${esc(dateC(s.debut))}${s.photoUrl?'':' · photo par défaut'}</div></figcaption>
+    <div class="ligne"><label class="btn p btn-fichier">📷 Changer<input type="file" accept="image/jpeg,image/png,image/webp" data-ps="${esc(s.id)}"></label>
+    ${s.photoUrl?`<button class="btn p l" data-rs="${esc(s.id)}">Retirer</button>`:''}</div><div class="muet" id="mps-${esc(s.id)}"></div></figure>`;
+  m.innerHTML=`<h1>Photos du site</h1>
+  <p class="muet">Choisissez une photo depuis votre ordinateur ou votre téléphone : elle est réduite automatiquement, puis enregistrée. Le changement apparaît sur le site en une minute environ. Utilisez uniquement des photos dont l'association a les droits, et l'accord des personnes reconnaissables.</p>
+  <div class="carte"><h2>Grande photo de la page d'accueil</h2>
+    <img class="photo-accueil" id="imgAccueil" src="${esc(site.photoAccueil||'/img/hero.jpg')}" alt="">
+    <div class="muet">${site.photoAccueil?'Photo personnalisée.':'Photo d\'origine du site.'} Conseil : une photo en largeur (format paysage), les visages plutôt au centre.</div>
+    <label style="display:block;margin-top:10px">Description de la photo (lue par les logiciels pour personnes malvoyantes)
+      <input type="text" id="txtAccueil" maxlength="200" value="${esc(site.photoAccueilTexte)}"></label>
+    <div class="ligne" style="margin-top:10px"><label class="btn j btn-fichier">📷 Changer la photo d'accueil<input type="file" id="fichAccueil" accept="image/jpeg,image/png,image/webp"></label>
+      <button class="btn p" id="enrTxt">Enregistrer la description</button>
+      ${site.photoAccueil?'<button class="btn p l" id="origAccueil">Revenir à la photo d\'origine</button>':''}</div>
+    <div id="msgAccueil"></div>
+  </div>
+  <div class="carte"><h2>Photos des prochaines sorties</h2>
+    ${aVenir.length?`<div class="grille-photos">${aVenir.map(vignette).join('')}</div>`:'<p class="muet">Aucune sortie à venir.</p>'}</div>
+  <div class="carte"><h2>Photos des sorties passées</h2><p class="muet">Elles s'affichent dans la rubrique « Nos sorties passées ».</p>
+    ${passees.length?`<div class="grille-photos">${passees.map(vignette).join('')}</div>`:'<p class="muet">Aucune sortie passée.</p>'}</div>`;
+
+  const ma=$('#msgAccueil');
+  const majSite=async(corps,texteOk)=>{
+    try{await api('site',{method:'PUT',body:corps});msg(ma,texteOk,'ok');setTimeout(()=>VUES.photos(m),900)}
+    catch(err){msg(ma,err.message,'err')}
+  };
+  $('#fichAccueil').onchange=async e=>{const url=await envoyerPhoto(e.target,ma);if(url)majSite({photoAccueil:url},"Photo d'accueil enregistrée ✓")};
+  $('#enrTxt').onclick=()=>majSite({photoAccueilTexte:$('#txtAccueil').value},'Description enregistrée ✓');
+  const o=$('#origAccueil');if(o)o.onclick=()=>{if(confirm("Remettre la photo d'origine sur la page d'accueil ?"))majSite({photoAccueil:''},"Photo d'origine rétablie ✓")};
+
+  const majSortie=async(id,photoUrl,el)=>{
+    try{await api('sorties/'+encodeURIComponent(id),{method:'PATCH',body:{photoUrl}});el.className='muet';el.textContent='Enregistré ✓';setTimeout(()=>VUES.photos(m),700)}
+    catch(err){el.className='msg err';el.textContent=err.message}
+  };
+  m.querySelectorAll('[data-ps]').forEach(i=>i.onchange=async()=>{const el=$('#mps-'+CSS.escape(i.dataset.ps));const url=await envoyerPhoto(i,el);if(url)majSortie(i.dataset.ps,url,el)});
+  m.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{if(confirm('Retirer la photo de cette sortie ? La photo par défaut sera affichée.'))majSortie(b.dataset.rs,'',$('#mps-'+CSS.escape(b.dataset.rs)))});
+};
 VUES.evaluations=async m=>{
   if(!sortiesCache.length)await chargerSorties();
   m.innerHTML=`<h1>Évaluations et statistiques</h1><div class="carte"><label>Sortie<select id="choixE">${optionsSorties(null,'Toutes les sorties')}</select></label></div><div id="zoneE"></div>`;
