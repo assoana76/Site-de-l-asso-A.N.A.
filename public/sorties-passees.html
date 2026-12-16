@@ -45,6 +45,7 @@ footer{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 30px}
 .passee .txt{padding:12px 14px 14px}
 .passee h3{margin:0 0 4px;font-size:17px;line-height:1.2;color:var(--violet);font-weight:800}
 .passee small{display:block;color:var(--muted);font-weight:700}
+.nb-photos{display:inline-block;margin-top:6px;background:var(--lav);color:var(--violet);font-weight:800;font-size:13px;border-radius:999px;padding:2px 10px}
 .passee .etoiles-p{display:block;color:#b07d00;font-weight:800;font-size:14px;margin-top:4px}
 h2.annee{font-style:italic;font-weight:900;color:var(--violet);font-size:24px;margin:30px 0 12px}
 .passee:focus-visible{outline:3px solid var(--magenta);outline-offset:3px}
@@ -72,7 +73,7 @@ const z=document.getElementById('liste');
   for(const s of ps){const a=new Date(s.debut).toLocaleDateString('fr-FR',{timeZone:'Europe/Paris',year:'numeric'});(parAnnee[a]=parAnnee[a]||[]).push(s)}
   z.innerHTML=Object.entries(parAnnee).sort((a,b)=>b[0]-a[0]).map(([an,liste])=>`<h2 class="annee">${esc(an)}</h2><div class="grille">${liste.map(s=>`<a class="passee" href="/sortie?id=${encodeURIComponent(s.id)}">
     <img src="${esc(s.photoUrl||'/img/hero.jpg')}" alt="" loading="lazy"><div class="txt"><h3>${esc(s.titre)}</h3><small>${esc(s.dateTexte)} · ${esc(s.lieu)}</small>
-    ${s.avis.nombre?`<span class="etoiles-p">★ ${String(s.avis.moyenne).replace('.',',')} / 5 <span style="color:var(--muted);font-weight:600">(${s.avis.nombre} avis)</span></span>`:''}</div></a>`).join('')}</div>`).join('');
+    ${s.avis.nombre?`<span class="etoiles-p">★ ${String(s.avis.moyenne).replace('.',',')} / 5 <span style="color:var(--muted);font-weight:600">(${s.avis.nombre} avis)</span></span>`:''}${(s.album||[]).length?`<span class="nb-photos">📷 ${s.album.length} photo${s.album.length>1?'s':''}</span>`:''}</div></a>`).join('')}</div>`).join('');
 })();
 }
 </script>

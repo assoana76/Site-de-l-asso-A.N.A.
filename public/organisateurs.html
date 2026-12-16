@@ -67,6 +67,7 @@ th{color:var(--muted);font-weight:700;font-size:12.5px;text-transform:uppercase}
 .grille-photos figure{margin:0;background:var(--lav);border-radius:12px;padding:10px}
 .grille-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;background:#fff}
 .grille-photos figcaption{font-size:13px;margin:8px 0 6px;font-weight:700;color:var(--violet-f)}
+.album-grille{max-height:55vh;overflow:auto;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-top:10px}
 .btn-fichier{position:relative;overflow:hidden}.btn-fichier input{position:absolute;inset:0;opacity:0;cursor:pointer}
 dialog{border:0;border-radius:16px;padding:20px;max-width:640px;width:calc(100% - 24px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(42,18,56,.45)}
@@ -145,7 +146,7 @@ async function api(chemin,opts={}){
   return j;
 }
 const msg=(el,texte,type='err')=>{el.innerHTML=texte?`<div class="msg ${type}" role="${type==='err'?'alert':'status'}">${esc(texte)}</div>`:''};
-function fenetre(html){$('#fenetreCorps').innerHTML=html;const d=$('#fenetre');if(!d.open)d.showModal();return d}
+function fenetre(html,large){$('#fenetreCorps').innerHTML=html;const d=$('#fenetre');d.style.maxWidth=large?'920px':'';if(!d.open)d.showModal();return d}
 function fermer(){const d=$('#fenetre');if(d.open)d.close()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-fermer]'))fermer()});
 /** Confirmation dans une fenêtre du site (pas de boîte de dialogue du navigateur) */
@@ -221,10 +222,11 @@ VUES.sorties=async m=>{
   <div class="carte tab-scroll"><table><tr><th>Date</th><th>Titre</th><th class="mob">Lieu</th><th>Inscrits</th><th>État</th><th></th></tr>
   ${j.sorties.map(s=>`<tr><td>${esc(dateH(s.debut))}</td><td><strong>${esc(s.titre)}</strong><div class="muet">${esc(s.categorie)}</div></td><td class="mob">${esc(s.lieu)}</td><td>${s.nbConfirmes}/${s.places}<div class="muet">attente ${s.nbAttente}/${s.attenteMax}</div></td>
   <td>${s.publiee?'<span class="badge ok">Publiée</span>':'<span class="badge gris">Brouillon</span>'}${new Date(s.debut)<new Date()?' <span class="badge">Passée</span>':''}</td>
-  <td class="ligne"><button class="btn p" data-edit="${esc(s.id)}">Modifier</button><button class="btn p l" data-ins="${esc(s.id)}">Inscrits</button><button class="btn p r" data-sup="${esc(s.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6" class="muet">Aucune sortie pour le moment.</td></tr>'}</table></div><div id="msgListe"></div>`;
+  <td class="ligne"><button class="btn p" data-edit="${esc(s.id)}">Modifier</button><button class="btn p l" data-ins="${esc(s.id)}">Inscrits</button><button class="btn p l" data-alb="${esc(s.id)}" title="Album photos">🖼️ ${(s.album||[]).length}</button><button class="btn p r" data-sup="${esc(s.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6" class="muet">Aucune sortie pour le moment.</td></tr>'}</table></div><div id="msgListe"></div>`;
   $('#nouv').onclick=()=>formSortie(null,j.parametres);
   m.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>formSortie(j.sorties.find(s=>s.id===b.dataset.edit),j.parametres));
   m.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>aller('inscrits',b.dataset.ins));
+  m.querySelectorAll('[data-alb]').forEach(b=>b.onclick=()=>gererAlbum(j.sorties.find(s=>s.id===b.dataset.alb),()=>aller('sorties')));
   m.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>supprimerSortieUI(j.sorties.find(s=>s.id===b.dataset.sup),$('#msgListe')));
 };
 function formSortie(s,p){
@@ -517,7 +519,8 @@ VUES.photos=async m=>{
   const vignette=s=>`<figure><img src="${esc(s.photoUrl||'/img/hero.jpg')}" alt="" loading="lazy">
     <figcaption>${esc(s.titre)}<div class="muet" style="font-weight:400">${esc(dateC(s.debut))}${s.photoUrl?'':' · photo par défaut'}</div></figcaption>
     <div class="ligne"><label class="btn p btn-fichier">📷 Changer<input type="file" accept="image/jpeg,image/png,image/webp" data-ps="${esc(s.id)}"></label>
-    ${s.photoUrl?`<button class="btn p l" data-rs="${esc(s.id)}">Retirer</button>`:''}</div><div class="muet" id="mps-${esc(s.id)}"></div></figure>`;
+    ${s.photoUrl?`<button class="btn p l" data-rs="${esc(s.id)}">Retirer</button>`:''}</div>
+    <button class="btn p j" style="margin-top:8px;width:100%" data-album="${esc(s.id)}">🖼️ Album photos (${(s.album||[]).length})</button><div class="muet" id="mps-${esc(s.id)}"></div></figure>`;
   m.innerHTML=`<h1>Photos du site</h1>
   <p class="muet">Choisissez une photo depuis votre ordinateur ou votre téléphone : elle est réduite automatiquement, puis enregistrée. Le changement apparaît sur le site en une minute environ. Utilisez uniquement des photos dont l'association a les droits, et l'accord des personnes reconnaissables.</p>
   <div class="carte"><h2>Diaporama de la page d'accueil</h2>
@@ -537,7 +540,7 @@ VUES.photos=async m=>{
   </div>
   <div class="carte"><h2>Photos des prochaines sorties</h2>
     ${aVenir.length?`<div class="grille-photos">${aVenir.map(vignette).join('')}</div>`:'<p class="muet">Aucune sortie à venir.</p>'}</div>
-  <div class="carte"><h2>Photos des sorties passées</h2><p class="muet">Elles s'affichent dans la rubrique « Nos sorties passées ».</p>
+  <div class="carte"><h2>Photos des sorties passées</h2><p class="muet">La photo principale s'affiche dans la rubrique « Nos sorties passées ». Le bouton « Album photos » permet d'ajouter les photos prises pendant la sortie : les visiteurs les font défiler sur la page de la sortie.</p>
     ${passees.length?`<div class="grille-photos">${passees.map(vignette).join('')}</div>`:'<p class="muet">Aucune sortie passée.</p>'}</div>`;
 
   const ma=$('#msgAccueil');
@@ -569,8 +572,42 @@ VUES.photos=async m=>{
     catch(err){el.className='msg err';el.textContent=err.message}
   };
   m.querySelectorAll('[data-ps]').forEach(i=>i.onchange=async()=>{const el=$('#mps-'+CSS.escape(i.dataset.ps));const url=await envoyerPhoto(i,el);if(url)majSortie(i.dataset.ps,url,el)});
+  m.querySelectorAll('[data-album]').forEach(b=>b.onclick=()=>gererAlbum(sorties.find(x=>x.id===b.dataset.album),()=>VUES.photos(m)));
   m.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{if(confirm('Retirer la photo de cette sortie ? La photo par défaut sera affichée.'))majSortie(b.dataset.rs,'',$('#mps-'+CSS.escape(b.dataset.rs)))});
 };
+/** Album photo d'une sortie : ajout (plusieurs à la fois), ordre, retrait */
+function gererAlbum(s,apres){
+  const MAX=60;let album=[...(s.album||[])];let modifie=false;
+  const dessiner=(texte,type)=>{
+    fenetre(`<h2>Album photos</h2><p class="muet"><strong>${esc(s.titre)}</strong> · ${esc(dateC(s.debut))}<br>Ces photos s'affichent sur la page de la sortie : les visiteurs peuvent les faire défiler. ${album.length}/${MAX} photos.</p>
+    <div class="grille-photos album-grille">${album.map((u,k)=>`<figure><img src="${esc(u)}" alt="" loading="lazy"><figcaption>Photo ${k+1}</figcaption>
+      <div class="ligne"><button class="btn p l" data-amv="${k}" data-sens="-1" ${k===0?'disabled':''} title="Avancer">◀</button><button class="btn p l" data-amv="${k}" data-sens="1" ${k===album.length-1?'disabled':''} title="Reculer">▶</button><button class="btn p r" data-ard="${k}">Retirer</button></div></figure>`).join('')||'<p class="muet">Aucune photo pour le moment.</p>'}</div>
+    <div id="mAlb"></div>
+    <div class="ligne" style="margin-top:12px">${album.length<MAX?`<label class="btn j btn-fichier">📷 Ajouter des photos<input type="file" id="fAlb" accept="image/jpeg,image/png,image/webp" multiple></label>`:''}<button class="btn l" id="fermAlb">Fermer</button></div>
+    <p class="muet" style="margin-top:8px">Sélectionnez plusieurs photos d'un coup (touche Ctrl ou Maj enfoncée). Elles sont réduites automatiquement. Publiez uniquement des photos où les personnes reconnaissables ont donné leur accord (et celui des parents pour un enfant).</p>`,true);
+    if(texte)msg($('#mAlb'),texte,type||'ok');
+    const enregistrer=async(texteOk)=>{
+      try{const r=await api('sorties/'+encodeURIComponent(s.id)+'/album',{method:'PUT',body:{album}});album=r.album;s.album=album;modifie=true;dessiner(texteOk,'ok')}
+      catch(err){msg($('#mAlb'),err.message)}
+    };
+    const f=$('#fAlb');if(f)f.onchange=async e=>{
+      const fichiers=[...e.target.files].slice(0,MAX-album.length);e.target.value='';let ok=0,ko=[];
+      for(const [k,fi] of fichiers.entries()){
+        msg($('#mAlb'),`Envoi de la photo ${k+1} sur ${fichiers.length}… Ne fermez pas cette fenêtre.`,'info');
+        try{const r=await api('photos',{method:'POST',body:{dataUrl:await reduirePhoto(fi)}});album.push(r.url);ok++}catch(err){ko.push(fi.name)}
+      }
+      if(ok)await enregistrer(`${ok} photo(s) ajoutée(s) ✓`+(ko.length?` · non ajoutée(s) : ${ko.join(', ')}`:''));
+      else if(ko.length)msg($('#mAlb'),'Aucune photo ajoutée : '+ko.join(', '));
+    };
+    document.querySelectorAll('[data-amv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.amv,n=k+ +b.dataset.sens;[album[k],album[n]]=[album[n],album[k]];enregistrer('Ordre enregistré ✓')});
+    document.querySelectorAll('[data-ard]').forEach(b=>b.onclick=()=>{
+      if(b.dataset.conf!=='1'){b.dataset.conf='1';b.textContent='Confirmer ?';setTimeout(()=>{b.dataset.conf='';b.textContent='Retirer'},3000);return}
+      album.splice(+b.dataset.ard,1);enregistrer('Photo retirée ✓');
+    });
+    $('#fermAlb').onclick=()=>{fermer();if(modifie&&apres)apres()};
+  };
+  dessiner();
+}
 VUES.evaluations=async m=>{
   if(!sortiesCache.length)await chargerSorties();
   m.innerHTML=`<h1>Évaluations et statistiques</h1><div class="carte"><label>Sortie<select id="choixE">${optionsSorties(null,'Toutes les sorties')}</select></label></div><div id="zoneE"></div>`;

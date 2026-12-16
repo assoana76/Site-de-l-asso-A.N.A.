@@ -37,6 +37,28 @@ h1{font-style:italic;font-weight:900;color:var(--violet);font-size:clamp(26px,4v
 .btn[aria-disabled=true]{opacity:.5;pointer-events:none}
 .regle{font-size:14px;color:var(--muted);margin-top:16px}
 a:focus-visible,.btn:focus-visible{outline:3px solid var(--magenta);outline-offset:3px}
+/* Album photos */
+.album{margin-top:30px;border-top:1px solid var(--line);padding-top:22px}
+.album h2{font-style:italic;font-weight:900;color:var(--violet);font-size:24px;margin:0 0 12px}
+.album h2 small{font-size:15px;color:var(--muted);font-style:normal;font-weight:700}
+.vue{position:relative;background:#1d0f26;border-radius:14px;overflow:hidden;aspect-ratio:3/2;max-height:70vh;width:100%;touch-action:pan-y;user-select:none}
+.vue img{-webkit-user-drag:none}
+.vue img.principale{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .25s}
+.vue img.flou{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(24px) brightness(.55)}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:var(--violet);font-size:24px;font-weight:900;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.25);z-index:2}
+.nav:hover{background:#fff}.nav.g{left:12px}.nav.d{right:12px}
+.compteur{position:absolute;left:12px;bottom:10px;z-index:2;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:3px 10px}
+.agrandir{position:absolute;right:12px;bottom:10px;z-index:2;border:0;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px;cursor:pointer}
+.vignettes{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;scroll-snap-type:x proximity}
+.vignettes button{flex:0 0 auto;border:3px solid transparent;border-radius:10px;padding:0;background:none;cursor:pointer;scroll-snap-align:center;opacity:.7}
+.vignettes button[aria-current=true]{border-color:var(--magenta);opacity:1}
+.vignettes img{display:block;width:84px;height:60px;object-fit:cover;border-radius:7px}
+#grand{border:0;padding:0;background:#000;max-width:none;max-height:none;width:100vw;height:100vh}
+#grand::backdrop{background:#000}
+#grand .vue{aspect-ratio:auto;max-height:none;height:100%;border-radius:0;background:#000}
+#grand .fermer{position:absolute;top:12px;right:12px;z-index:3;border:0;background:rgba(255,255,255,.9);color:var(--violet);font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;cursor:pointer}
+.nav:focus-visible,.agrandir:focus-visible,.vignettes button:focus-visible,#grand .fermer:focus-visible,.vue:focus-visible{outline:3px solid var(--magenta);outline-offset:2px}
+@media (max-width:600px){.nav{width:38px;height:38px;font-size:20px}.vignettes img{width:68px;height:50px}}
 footer{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 30px}
 </style>
 </head>
@@ -46,6 +68,7 @@ footer{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 30px}
   <a class="retour" href="/#inscription">← Retour aux sorties</a>
   <article class="fiche" id="fiche" aria-live="polite"><div class="corps"><p>Chargement de la sortie…</p></div></article>
 </main>
+<dialog id="grand" aria-label="Photos en grand"></dialog>
 <footer><a href="/mentions-legales">Mentions légales</a> · <a href="/cgu">Conditions d'utilisation</a> · <a href="/confidentialite">Confidentialité</a></footer>
 <script>
 {
@@ -80,9 +103,50 @@ const introuvable=()=>{fiche.innerHTML=`<div class="corps"><h1>Sortie introuvabl
       </div>
       <div class="description">${esc(s.description)}</div>
       <div class="actions">${bouton}<a href="${passee?'/sorties-passees':'/#inscription'}">${passee?'Toutes les sorties passées':'Voir les autres sorties'}</a></div>
+      ${(s.album||[]).length?`<section class="album" aria-label="Album photos"><h2>Album photos <small>(${s.album.length} photo${s.album.length>1?'s':''})</small></h2><div id="galerie"></div></section>`:''}
       <p class="regle" ${passee?'hidden':''}>En cas d'empêchement, vous pouvez annuler votre inscription jusqu'à 4 heures avant le début de la sortie grâce au lien personnel reçu par e-mail.</p>
     </div>`;
+  if((s.album||[]).length)galerie(document.getElementById('galerie'),s.album,s.titre);
 })();
+
+/* Galerie : flèches, glissement du doigt, touches ← →, vignettes et affichage en grand */
+function galerie(zone,photos,titre){
+  let i=0;
+  const n=photos.length;
+  const vueHtml=grand=>`<div class="vue" tabindex="0" aria-roledescription="carrousel" aria-label="Photos de la sortie ${esc(titre)}">
+      <img class="flou" alt="" draggable="false"><img class="principale" alt="" draggable="false">
+      ${n>1?'<button class="nav g" aria-label="Photo précédente">‹</button><button class="nav d" aria-label="Photo suivante">›</button>':''}
+      <span class="compteur" aria-live="polite"></span>
+      ${grand?'<button class="fermer">✕ Fermer</button>':'<button class="agrandir" aria-label="Voir en grand">⤢ Agrandir</button>'}</div>`;
+  zone.innerHTML=vueHtml(false)+(n>1?`<div class="vignettes">${photos.map((u,k)=>`<button aria-label="Photo ${k+1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>`:'');
+  const dlg=document.getElementById('grand');
+  const vues=[zone.querySelector('.vue')];
+  const precharger=k=>{const im=new Image();im.src=photos[(k+n)%n]};
+  const afficher=k=>{
+    i=(k+n)%n;
+    vues.forEach(v=>{const p=v.querySelector('.principale');p.src=photos[i];p.alt=`Photo ${i+1} sur ${n} – ${titre}`;v.querySelector('.flou').src=photos[i];v.querySelector('.compteur').textContent=`${i+1} / ${n}`});
+    zone.querySelectorAll('.vignettes button').forEach((b,k2)=>{b.setAttribute('aria-current',k2===i);if(k2===i)b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})});
+    if(n>1){precharger(i+1);precharger(i-1)}
+  };
+  const brancher=v=>{
+    const g=v.querySelector('.nav.g'),d=v.querySelector('.nav.d');
+    if(g)g.onclick=e=>{e.stopPropagation();afficher(i-1)};
+    if(d)d.onclick=e=>{e.stopPropagation();afficher(i+1)};
+    v.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')afficher(i-1);else if(e.key==='ArrowRight')afficher(i+1)});
+    let x0=null;
+    v.addEventListener('pointerdown',e=>{x0=e.clientX});
+    v.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40&&n>1)afficher(dx<0?i+1:i-1)});
+  };
+  brancher(vues[0]);
+  zone.querySelector('.agrandir').onclick=()=>{
+    dlg.innerHTML=vueHtml(true);const v=dlg.querySelector('.vue');vues[1]=v;brancher(v);
+    dlg.querySelector('.fermer').onclick=()=>dlg.close();
+    dlg.showModal();afficher(i);v.focus();
+  };
+  dlg.addEventListener('close',()=>{vues.length=1;dlg.innerHTML=''});
+  zone.querySelectorAll('.vignettes button').forEach((b,k)=>b.onclick=()=>afficher(k));
+  afficher(0);
+}
 }
 </script>
 </body>

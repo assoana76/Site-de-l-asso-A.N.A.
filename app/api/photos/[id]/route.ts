@@ -9,7 +9,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return new Response(new Uint8Array(photo.donnees), {
       headers: {
         'Content-Type': photo.type,
-        'Cache-Control': 'public, max-age=31536000, immutable',
+        // s-maxage : Vercel garde la photo en cache, ce qui évite de relire Firestore à chaque visite
+        'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
         'X-Content-Type-Options': 'nosniff',
       },
     });

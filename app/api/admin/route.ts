@@ -26,6 +26,7 @@ import { enregistrerModele, listerModeles, MODELES_DEFAUT } from '@/lib/messages
 import { COLLECTIONS, PARAMETRES_DEFAUT, type CleModele, type Organisateur, type Participant } from '@/lib/modele';
 import { lireParametres } from '@/lib/parametres';
 import { enregistrerPhoto, ErreurPhoto } from '@/lib/photos';
+import { MAX_ALBUM } from '@/lib/sorties';
 import { lireReglagesSite, modifierReglagesSite, MAX_PHOTOS_ACCUEIL } from '@/lib/site';
 import { ipClient, verifierLimite } from '@/lib/securite';
 import {
@@ -38,6 +39,7 @@ import {
   modifierSortie,
   supprimerSortie,
   vueEnsemble,
+  modifierAlbum,
 } from '@/lib/sorties-admin';
 import {
   ajouterCommentaire,
@@ -199,6 +201,21 @@ const routes: Route[] = [
         estAdmin: c.org.role === 'admin',
       });
       return json({ ok: true, ...r });
+    },
+  },
+  {
+    methode: 'PUT',
+    motif: 'sorties/:id/album',
+    f: async (c) => {
+      const d = await lireCorps(
+        c,
+        z.object({
+          album: z
+            .array(z.string().trim().max(500).refine((u) => u.startsWith('/') || u.startsWith('https://'), 'Adresse de photo invalide'))
+            .max(MAX_ALBUM, `${MAX_ALBUM} photos au maximum par sortie`),
+        }),
+      );
+      return json({ ok: true, album: await modifierAlbum(c.p[0], d.album, c.org.uid) });
     },
   },
   {

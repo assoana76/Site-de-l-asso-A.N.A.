@@ -34,6 +34,7 @@ export type Sortie = {
   lieu: string;
   debut: Timestamp; // date et heure de début
   photoUrl: string | null;
+  album: string[]; // photos prises pendant la sortie, affichées sur sa page (dans l'ordre)
   consignes: string; // rappelées dans l'e-mail de la veille (point de rendez-vous, tenue…)
   prix: string | null; // texte affiché, ex. "Gratuit" ou "8 €" (pas de paiement en ligne)
   places: number; // nombre maximal de participants

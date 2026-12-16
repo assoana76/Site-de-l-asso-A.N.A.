@@ -30,6 +30,16 @@ export async function enregistrerPhoto(dataUrl: string): Promise<string> {
   return `/api/photos/${id}`;
 }
 
+/** Efface les photos stockées dans Firestore (adresses /api/photos/<id>) ; les autres adresses sont ignorées. */
+export async function supprimerPhotos(urls: string[]): Promise<void> {
+  const ids = urls.map((u) => /^\/api\/photos\/([a-f0-9]{24})$/.exec(u)?.[1]).filter((x): x is string => !!x);
+  for (let i = 0; i < ids.length; i += 400) {
+    const lot = db().batch();
+    ids.slice(i, i + 400).forEach((id) => lot.delete(db().collection(COLLECTIONS.photos).doc(id)));
+    await lot.commit();
+  }
+}
+
 export async function lirePhoto(id: string): Promise<{ type: string; donnees: Buffer } | null> {
   if (!/^[a-f0-9]{24}$/.test(id)) return null;
   const doc = await db().collection(COLLECTIONS.photos).doc(id).get();

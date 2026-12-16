@@ -7,7 +7,8 @@ import { db } from './firebase-admin';
 import { journaliser } from './journal';
 import { COLLECTIONS, type Inscription, type Participant, type Sortie } from './modele';
 import { lireParametres } from './parametres';
-import { normaliserSortie } from './sorties';
+import { normaliserSortie, MAX_ALBUM } from './sorties';
+import { supprimerPhotos } from './photos';
 import { envoyerEmail, h, mise_en_page } from './email';
 import { MODELES_DEFAUT } from './messages';
 import { recalculerAbsences } from './suivi';
@@ -53,6 +54,7 @@ function versAdmin(id: string, s: Sortie) {
     debut: s.debut.toDate().toISOString(),
     debutSaisie: versSaisieParis(s.debut.toDate()),
     photoUrl: s.photoUrl,
+    album: s.album,
     consignes: s.consignes,
     prix: s.prix,
     places: s.places,
@@ -94,6 +96,19 @@ export async function creerSortie(d: SaisieSortie, uid: string): Promise<string>
   });
   await journaliser(uid, 'creation_sortie', `sorties/${id}`, { titre: d.titre });
   return id;
+}
+
+/** Album photo d'une sortie : remplace la liste (ordre compris). Les photos retirées sont effacées. */
+export async function modifierAlbum(id: string, album: string[], uid: string): Promise<string[]> {
+  const ref = col('sorties').doc(id);
+  const avant = normaliserSortie((await ref.get()).data());
+  if (!avant) throw new ErreurSortie('Sortie introuvable.');
+  const nouveau = [...new Set(album)].slice(0, MAX_ALBUM);
+  await ref.update({ album: nouveau, modifieLe: Timestamp.now() });
+  const retirees = avant.album.filter((u) => !nouveau.includes(u) && u !== avant.photoUrl);
+  if (retirees.length) await supprimerPhotos(retirees).catch((e) => console.error('[album, nettoyage]', e));
+  await journaliser(uid, 'modification_album', `sorties/${id}`, { photos: nouveau.length });
+  return nouveau;
 }
 
 export async function modifierSortie(id: string, d: Partial<SaisieSortie>, uid: string) {
@@ -205,6 +220,9 @@ export async function supprimerSortie(
     await lot.commit();
   }
   await ref.delete();
+  await supprimerPhotos([...sortie.album, ...(sortie.photoUrl ? [sortie.photoUrl] : [])]).catch((e) =>
+    console.error('[suppression sortie, photos]', e),
+  );
 
   // 3. Recalculer les absences (une absence pointée sur cette sortie ne compte plus)
   const concernes = new Set<string>(

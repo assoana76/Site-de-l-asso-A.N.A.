@@ -4,6 +4,7 @@ import { db } from './firebase-admin';
 import { COLLECTIONS, type Sortie } from './modele';
 
 export const FUSEAU = 'Europe/Paris';
+export const MAX_ALBUM = 60; // photos au maximum dans l'album d'une sortie
 
 /** Ce que le public a le droit de voir d'une sortie (aucune donnée personnelle). */
 export type SortiePublique = {
@@ -16,6 +17,7 @@ export type SortiePublique = {
   dateTexte: string; // ex. "samedi 19 décembre 2026"
   heureTexte: string; // ex. "17h00"
   photoUrl: string | null;
+  album: string[];
   prix: string | null;
   places: number;
   placesRestantes: number;
@@ -70,6 +72,7 @@ export function normaliserSortie(data: Record<string, unknown> | undefined): Sor
     lieu: texte(data.lieu),
     debut: data.debut,
     photoUrl: texte(data.photoUrl) || null,
+    album: Array.isArray(data.album) ? data.album.filter((u): u is string => typeof u === 'string' && !!u).slice(0, MAX_ALBUM) : [],
     consignes: texte(data.consignes),
     prix: texte(data.prix) || null,
     places,
@@ -103,6 +106,7 @@ export function versPublic(id: string, s: Sortie): SortiePublique {
     dateTexte: jour,
     heureTexte: heure,
     photoUrl: s.photoUrl,
+    album: s.album,
     // « 0 » ou « 0 € » s'affiche « Gratuit »
     prix: s.prix && /^0+([.,]0+)?\s*(€|euros?)?$/i.test(s.prix) ? 'Gratuit' : s.prix,
     places: s.places,
