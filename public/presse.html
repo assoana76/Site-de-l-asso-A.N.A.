@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'ANA dans la presse – A.N.A. Accueil des Nouveaux Arrivants</title>
+<meta name="description" content="Les articles de presse qui parlent de l'ANA, l'association d'accueil des nouveaux arrivants de Rouen et de son agglomération.">
+<link rel="icon" href="/img/logo.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#9457E2">
+<style>
+
+:root{--violet:#4b136f;--violet2:#9457E2;--magenta:#CD4AC1;--jaune:#FFF34C;--lav:#f6f1fd;--ink:#2a1238;--muted:#66597a;--line:#e6dcf3}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.65 Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--lav)}
+header{background:#fff;box-shadow:0 2px 10px rgba(75,19,111,.08)}
+header .in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+header .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--violet);font-weight:900;font-style:italic;font-size:20px}
+header img{height:44px}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+a{color:var(--violet)}
+.retour{display:inline-block;font-weight:800;margin-bottom:14px}
+.fiche{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 28px rgba(75,19,111,.12)}
+.photo{width:100%;max-height:440px;object-fit:cover;display:block;background:var(--lav)}
+.corps{padding:22px clamp(16px,4vw,36px) 30px}
+.tag{display:inline-block;background:var(--lav);color:var(--violet);font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px}
+h1{font-style:italic;font-weight:900;color:var(--violet);font-size:clamp(26px,4vw,36px);line-height:1.15;margin:10px 0 14px}
+.infos{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));background:var(--lav);border-radius:14px;padding:14px 16px;margin-bottom:18px}
+.infos div{font-weight:700}
+.infos span{display:block;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.places{font-weight:800;color:var(--violet)}
+.places.full{color:#943C3A}
+.description{white-space:pre-line;font-size:17px;max-width:72ch}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:14px 26px;font:inherit;font-weight:900;text-decoration:none;cursor:pointer}
+.btn-y{background:var(--jaune);color:var(--violet)}
+.btn-v{background:var(--violet);color:#fff}
+.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.regle{font-size:14px;color:var(--muted);margin-top:16px}
+a:focus-visible,.btn:focus-visible{outline:3px solid var(--magenta);outline-offset:3px}
+footer{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 30px}
+.chapo{font-size:19px;color:var(--muted);margin:0 0 18px}
+/* Coupures de presse : l'article est affiché en entier, à côté de sa présentation */
+.coupure{background:#fff;border-radius:22px;box-shadow:0 8px 28px rgba(75,19,111,.12);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);overflow:hidden;margin:0 0 26px}
+.coupure.une{border:3px solid var(--jaune);box-shadow:0 12px 36px rgba(75,19,111,.2)}
+.coupure .image{background:#efe9f6;display:flex;align-items:center;justify-content:center;padding:18px;position:relative}
+.coupure .image button{border:0;padding:0;background:none;cursor:zoom-in;display:block;width:100%}
+.coupure .image img{display:block;width:100%;height:auto;max-height:720px;object-fit:contain;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.18);background:#fff}
+.coupure .image .agrandir{position:absolute;right:28px;bottom:28px;width:auto;background:rgba(75,19,111,.9);color:#fff;font:inherit;font-weight:800;font-size:14px;border-radius:999px;padding:8px 14px;cursor:pointer}
+.coupure .texte{padding:26px clamp(18px,3vw,34px) 28px;display:flex;flex-direction:column;gap:10px}
+.coupure .media{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.coupure .media b{background:var(--violet);color:#fff;border-radius:999px;padding:4px 12px;font-size:14px}
+.coupure .media span{color:var(--muted);font-weight:700;font-size:15px}
+.coupure .badge{display:inline-block;background:var(--jaune);color:var(--violet);font-weight:900;font-size:13px;border-radius:999px;padding:4px 12px;align-self:flex-start}
+.coupure h2{font-style:italic;font-weight:900;color:var(--violet);margin:2px 0 4px;font-size:clamp(22px,2.6vw,30px);line-height:1.2}
+.coupure .resume{font-size:18px;font-weight:700;color:var(--ink);margin:0}
+.coupure .contenu{white-space:pre-line;margin:0;color:var(--ink)}
+.coupure .actions{margin-top:auto;padding-top:10px}
+.vide{background:#fff;border-radius:18px;padding:24px;text-align:center;color:var(--muted)}
+@media (max-width:760px){.coupure{grid-template-columns:1fr}.coupure .image{padding:12px}.coupure .image .agrandir{right:20px;bottom:20px}}
+@media (min-width:761px){.coupure .contenu{text-align:justify;hyphens:auto}}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="logo" href="/"><img src="/img/logo.png" alt="">A.N.A.</a><a class="btn btn-y" href="/#inscription" style="padding:10px 18px">Toutes les sorties</a></div></header>
+<main>
+  <a class="retour" href="/">← Retour à l'accueil</a>
+  <h1>L'ANA dans la presse</h1>
+  <p class="chapo">Les journaux parlent de l'Accueil des Nouveaux Arrivants. Cliquez sur un article pour l'agrandir et le lire, ou retrouvez-le sur le site du journal.</p>
+  <div id="liste" aria-live="polite"><div class="vide">Chargement des articles…</div></div>
+</main>
+<footer><a href="/">Accueil</a> · <a href="/agglomeration-rouen">L'agglomération de Rouen</a> · <a href="/bons-plans">Les bons plans</a> · <a href="/presse">L'ANA dans la presse</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a></footer>
+<script src="/loupe.js"></script>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const liens=t=>esc(t).replace(/(https?:\/\/[^\s<]+)/g,u=>{const p=u.replace(/[).,;!?]+$/,'');return `<a href="${p}" rel="noopener" target="_blank">${p}</a>${u.slice(p.length)}`});
+const dateP=d=>d?new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+const liste=document.getElementById('liste');
+(async()=>{
+  let articles=[];
+  try{const r=await fetch('/api/articles?rubrique=presse');articles=(await r.json()).articles||[]}catch(e){}
+  if(!articles.length){liste.innerHTML='<div class="vide">Aucun article de presse pour le moment.</div>';return}
+  liste.innerHTML=articles.map((a,i)=>{
+    const alt=`Article ${a.media?'de '+a.media:''} : ${a.titre}`;
+    return `<article class="coupure ${i===0?'une':''}" id="a-${esc(a.id)}">
+      ${a.photoUrl?`<div class="image"><button type="button" data-loupe="${esc(a.photoUrl)}" data-loupe-alt="${esc(alt)}" aria-label="Agrandir l'article pour le lire"><img src="${esc(a.photoUrl)}" alt="${esc(alt)}" ${i>1?'loading="lazy"':''}></button><button type="button" class="agrandir" data-loupe="${esc(a.photoUrl)}" data-loupe-alt="${esc(alt)}">🔍 Agrandir</button></div>`:''}
+      <div class="texte" ${a.photoUrl?'':'style="grid-column:1/-1"'}>
+        ${i===0?'<span class="badge">📰 Dernière parution</span>':''}
+        <div class="media">${a.media?`<b>${esc(a.media)}</b>`:''}${a.dateParution?`<span>${esc(dateP(a.dateParution))}</span>`:''}</div>
+        <h2>${esc(a.titre)}</h2>
+        ${a.resume?`<p class="resume">${esc(a.resume)}</p>`:''}
+        ${a.contenu?`<p class="contenu">${liens(a.contenu)}</p>`:''}
+        <div class="actions">${a.lien?`<a class="btn btn-y" href="${esc(a.lien)}" rel="noopener" target="_blank">Lire l'article sur le site ${a.media?'de '+esc(a.media):'du journal'} ↗</a>`:''}
+          ${a.photoUrl?`<button type="button" class="btn btn-v" data-loupe="${esc(a.photoUrl)}" data-loupe-alt="${esc(alt)}">🔍 Agrandir l'article</button>`:''}</div>
+      </div></article>`}).join('');
+  if(location.hash){const c=document.querySelector(location.hash.replace(/[^#\w-]/g,''));if(c)c.scrollIntoView()}
+})();
+}
+</script>
+</body>
+</html>

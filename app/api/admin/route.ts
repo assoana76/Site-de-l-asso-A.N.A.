@@ -124,14 +124,31 @@ const urlFacultative = (max: number) =>
     .default('');
 
 const schemaArticle = z.object({
-  rubrique: z.enum(['agglomeration', 'bons_plans']),
+  rubrique: z.enum(['agglomeration', 'bons_plans', 'presse']),
   titre: texte(150).min(1),
   resume: texte(400).default(''),
-  contenu: texte(15000).min(1),
+  contenu: texte(15000).default(''), // obligatoire sauf pour la presse (vérifié à l'enregistrement)
   photoUrl: urlFacultative(500),
   lien: urlFacultative(500),
+  media: texte(100).default(''),
+  dateParution: z
+    .string()
+    .trim()
+    .refine((d) => d === '' || /^\d{4}-\d{2}-\d{2}$/.test(d), 'Date invalide')
+    .transform((d) => d || null)
+    .default(''),
   publie: z.boolean().default(false),
 });
+
+/** Règles propres à chaque rubrique */
+function verifierArticle(d: { rubrique?: string; contenu?: string; photoUrl?: string | null; lien?: string | null }) {
+  if (d.rubrique === 'presse') {
+    if (d.photoUrl === null && d.lien === null)
+      throw new ErreurSuivi("Ajoutez au moins une photo de l'article ou le lien vers le site du journal.");
+  } else if (d.rubrique && d.contenu !== undefined && !d.contenu.trim()) {
+    throw new ErreurSuivi("Le texte de l'article est obligatoire.");
+  }
+}
 
 const schemaParametres = z.object({
   delaiAnnulationHeures: z.coerce.number().int().min(0).max(72),
@@ -484,13 +501,19 @@ const routes: Route[] = [
   {
     methode: 'POST',
     motif: 'articles',
-    f: async (c) => json({ id: await creerArticle(await lireCorps(c, schemaArticle), c.org.uid) }, 201),
+    f: async (c) => {
+      const d = await lireCorps(c, schemaArticle);
+      verifierArticle(d);
+      return json({ id: await creerArticle(d, c.org.uid) }, 201);
+    },
   },
   {
     methode: 'PATCH',
     motif: 'articles/:id',
     f: async (c) => {
-      await modifierArticle(c.p[0], await lireCorps(c, schemaArticle.partial()), c.org.uid);
+      const d = await lireCorps(c, schemaArticle.partial());
+      verifierArticle(d);
+      await modifierArticle(c.p[0], d, c.org.uid);
       return json({ ok: true });
     },
   },

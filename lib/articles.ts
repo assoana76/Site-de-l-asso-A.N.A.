@@ -5,12 +5,14 @@ import { journaliser } from './journal';
 import { COLLECTIONS } from './modele';
 
 /**
- * Articles publiés par les organisateurs dans les rubriques du menu « Découvrir ».
+ * Articles publiés par les organisateurs : rubriques du menu « Découvrir »
+ * et rubrique « L'ANA dans la presse » (articles de journaux qui parlent de l'association).
  * articles/{id}
  */
 export const RUBRIQUES = {
   agglomeration: "L'agglomération de Rouen",
   bons_plans: 'Les bons plans',
+  presse: "L'ANA dans la presse",
 } as const;
 export type Rubrique = keyof typeof RUBRIQUES;
 
@@ -20,14 +22,16 @@ export type Article = {
   resume: string; // quelques lignes, affichées sur la carte
   contenu: string; // texte complet (les retours à la ligne sont conservés)
   photoUrl: string | null;
-  lien: string | null; // lien externe facultatif (« En savoir plus »)
+  lien: string | null; // lien externe : « En savoir plus », ou l'article en ligne pour la presse
+  media: string; // presse : nom du journal, de la radio ou du site
+  dateParution: string | null; // presse : date de parution (AAAA-MM-JJ)
   publie: boolean;
   auteurUid: string;
   creeLe: Timestamp;
   modifieLe: Timestamp;
 };
 
-export type SaisieArticle = Pick<Article, 'rubrique' | 'titre' | 'resume' | 'contenu' | 'photoUrl' | 'lien' | 'publie'>;
+export type SaisieArticle = Pick<Article, 'rubrique' | 'titre' | 'resume' | 'contenu' | 'photoUrl' | 'lien' | 'media' | 'dateParution' | 'publie'>;
 
 const col = () => db().collection(COLLECTIONS.articles);
 const iso = (t: Timestamp | null | undefined) => t?.toDate().toISOString() ?? null;
@@ -42,6 +46,8 @@ function versSortie(id: string, a: Article) {
     contenu: a.contenu,
     photoUrl: a.photoUrl,
     lien: a.lien,
+    media: a.media ?? '',
+    dateParution: a.dateParution ?? null,
     publie: a.publie,
     creeLe: iso(a.creeLe),
     modifieLe: iso(a.modifieLe),
@@ -54,7 +60,8 @@ export async function articlesPublies(rubrique: Rubrique) {
   return snap.docs
     .map((d) => ({ id: d.id, a: d.data() as Article }))
     .filter((x) => x.a.publie)
-    .sort((x, y) => y.a.creeLe.toMillis() - x.a.creeLe.toMillis())
+    // Presse : par date de parution ; sinon (ou à défaut) par date de création
+    .sort((x, y) => (y.a.dateParution ?? '').localeCompare(x.a.dateParution ?? '') || y.a.creeLe.toMillis() - x.a.creeLe.toMillis())
     .map((x) => versSortie(x.id, x.a));
 }
 

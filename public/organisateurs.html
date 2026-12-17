@@ -318,13 +318,20 @@ async function supprimerSortieUI(s,zoneMsg){
   };
 }
 /** Réduit la photo dans le navigateur (1600 px max, JPEG) avant l'envoi */
-function reduirePhoto(fichier){
+function reduirePhoto(fichier,maxCote){
   return new Promise((res,rej)=>{
     const img=new Image();img.onload=()=>{
-      const max=1600,k=Math.min(1,max/Math.max(img.width,img.height));
-      const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);
-      let q=.85,u=c.toDataURL('image/jpeg',q);while(u.length>1_150_000&&q>.4){q-=.1;u=c.toDataURL('image/jpeg',q)}
+      // Réduction : qualité d'abord, puis dimensions, jusqu'à tenir sous la limite d'un document (≈ 860 Ko)
+      let max=maxCote||1600,u='';
+      for(let essai=0;essai<5;essai++){
+        const k=Math.min(1,max/Math.max(img.width,img.height));
+        const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+        const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(img,0,0,c.width,c.height);
+        let q=.88;u=c.toDataURL('image/jpeg',q);while(u.length>1_150_000&&q>.5){q-=.08;u=c.toDataURL('image/jpeg',q)}
+        if(u.length<=1_150_000)break;
+        max=Math.round(Math.max(c.width,c.height)*.85);
+      }
+      URL.revokeObjectURL(img.src);
       u.length>1_150_000?rej(new Error('Photo trop lourde, essayez une image plus petite.')):res(u);
     };img.onerror=()=>rej(new Error('Image illisible.'));img.src=URL.createObjectURL(fichier);
   });
@@ -467,47 +474,66 @@ VUES.idees=async m=>{
 };
 
 /* ================= Articles (menu « Découvrir ») ================= */
-const RUBRIQUES={agglomeration:"L'agglomération de Rouen",bons_plans:'Les bons plans'};
+const RUBRIQUES={agglomeration:"L'agglomération de Rouen",bons_plans:'Les bons plans',presse:"L'ANA dans la presse"};
 const PAGE_RUBRIQUE={agglomeration:'/agglomeration-rouen',bons_plans:'/bons-plans'};
 VUES.articles=async(m,filtre)=>{
   const {articles}=await api('articles');
   filtre=filtre||'tous';
   m.innerHTML=`<div class="ligne esp"><h1>Articles</h1><button class="btn j" id="nouvA">+ Nouvel article</button></div>
-  <p class="muet">Les articles publiés apparaissent sur les pages du menu « Découvrir » du site, du plus récent au plus ancien.</p>
+  <p class="muet">Les articles publiés apparaissent sur les pages du menu « Découvrir » du site, du plus récent au plus ancien. Les articles de la rubrique « L'ANA dans la presse » s'affichent sur la page « L'ANA dans la presse » et le plus récent est mis en avant sur la page d'accueil.</p>
   <div class="ligne" style="margin-bottom:12px">${['tous',...Object.keys(RUBRIQUES)].map(k=>`<button class="btn p ${filtre===k?'':'l'}" data-fa="${k}">${k==='tous'?'Tous':RUBRIQUES[k]} (${k==='tous'?articles.length:articles.filter(a=>a.rubrique===k).length})</button>`).join('')}</div>
   <div class="carte tab-scroll"><table><tr><th>Article</th><th>Rubrique</th><th>État</th><th class="mob">Modifié le</th><th></th></tr>
-  ${articles.filter(a=>filtre==='tous'||a.rubrique===filtre).map(a=>`<tr><td>${a.photoUrl?`<img src="${esc(a.photoUrl)}" alt="" style="width:56px;height:40px;object-fit:cover;border-radius:6px;float:left;margin-right:10px">`:''}<strong>${esc(a.titre)}</strong><div class="muet">${esc(a.resume).slice(0,90)}</div></td><td>${esc(a.rubriqueNom)}</td>
+  ${articles.filter(a=>filtre==='tous'||a.rubrique===filtre).map(a=>`<tr><td>${a.photoUrl?`<img src="${esc(a.photoUrl)}" alt="" style="width:56px;height:40px;object-fit:cover;border-radius:6px;float:left;margin-right:10px">`:''}<strong>${esc(a.titre)}</strong><div class="muet">${a.rubrique==='presse'&&a.media?esc(a.media)+(a.dateParution?' · '+esc(new Date(a.dateParution+'T12:00:00').toLocaleDateString('fr-FR')):'')+' — ':''}${esc(a.resume).slice(0,90)}</div></td><td>${esc(a.rubriqueNom)}</td>
   <td>${a.publie?'<span class="badge ok">Publié</span>':'<span class="badge gris">Brouillon</span>'}</td><td class="mob">${esc(dateC(a.modifieLe))}</td>
-  <td class="ligne"><button class="btn p" data-ea="${esc(a.id)}">Modifier</button>${a.publie?`<a class="btn p l" href="/article?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Voir ↗</a>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="muet">Aucun article pour le moment.</td></tr>'}</table></div>`;
+  <td class="ligne"><button class="btn p" data-ea="${esc(a.id)}">Modifier</button>${a.publie?`<a class="btn p l" href="${a.rubrique==='presse'?'/presse#a-'+encodeURIComponent(a.id):'/article?id='+encodeURIComponent(a.id)}" target="_blank" rel="noopener">Voir ↗</a>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="muet">Aucun article pour le moment.</td></tr>'}</table></div>`;
   m.querySelectorAll('[data-fa]').forEach(b=>b.onclick=()=>VUES.articles(m,b.dataset.fa));
   $('#nouvA').onclick=()=>formArticle(null,filtre!=='tous'?filtre:'bons_plans');
   m.querySelectorAll('[data-ea]').forEach(b=>b.onclick=()=>formArticle(articles.find(a=>a.id===b.dataset.ea)));
 };
 function formArticle(a,rubriqueDefaut){
-  const m=$('#vue');const v=a||{rubrique:rubriqueDefaut,titre:'',resume:'',contenu:'',photoUrl:'',lien:'',publie:false};
+  const m=$('#vue');const v=a||{rubrique:rubriqueDefaut,titre:'',resume:'',contenu:'',photoUrl:'',lien:'',media:'',dateParution:'',publie:false};
   m.innerHTML=`<p><button class="btn l p" id="retourA">← Retour aux articles</button></p>
   <div class="carte"><h1>${a?"Modifier l'article":'Nouvel article'}</h1>
   <form id="fa" class="form2">
     <label>Rubrique *<select name="rubrique">${Object.entries(RUBRIQUES).map(([k,l])=>`<option value="${k}" ${v.rubrique===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
-    <label class="w">Titre *<input type="text" name="titre" maxlength="150" required value="${esc(v.titre)}"></label>
+    <div class="w msg info presse-seul">Rubrique presse : indiquez le journal, la date de parution et le lien vers l'article en ligne, puis ajoutez une photo ou un scan de l'article. La photo est affichée en entier, et les visiteurs peuvent l'agrandir pour la lire.</div>
+    <label class="presse-seul">Journal, radio ou site *<input type="text" name="media" maxlength="100" value="${esc(v.media||'')}" placeholder="Paris-Normandie, Tendance Ouest…"></label>
+    <label class="presse-seul">Date de parution<input type="date" name="dateParution" value="${esc(v.dateParution||'')}"></label>
+    <label class="w">Titre *<input type="text" name="titre" maxlength="150" required value="${esc(v.titre)}" placeholder=""></label>
     <label class="w">Résumé (2 à 3 lignes, affiché sur la carte)<textarea name="resume" maxlength="400" style="min-height:70px">${esc(v.resume)}</textarea></label>
-    <label class="w">Texte de l'article *<textarea name="contenu" maxlength="15000" required style="min-height:260px" placeholder="Sautez une ligne entre les paragraphes. Les adresses web (https://…) deviennent des liens cliquables.">${esc(v.contenu)}</textarea></label>
-    <div class="w"><strong>Photo</strong>
+    <label class="w"><span id="libContenu">Texte de l'article *</span><textarea name="contenu" maxlength="15000" style="min-height:220px" placeholder="Sautez une ligne entre les paragraphes. Les adresses web (https://…) deviennent des liens cliquables.">${esc(v.contenu)}</textarea></label>
+    <div class="w"><strong id="libPhoto">Photo</strong>
       ${v.photoUrl?`<img class="photo-apercu" id="apercuA" src="${esc(v.photoUrl)}" alt="">`:'<img class="photo-apercu cache" id="apercuA" alt="">'}
-      <div class="ligne"><input type="file" id="fichierA" accept="image/jpeg,image/png,image/webp"><span class="muet">ou adresse :</span></div>
-      <input type="text" name="photoUrl" maxlength="500" value="${esc(v.photoUrl||'')}" placeholder="/img/hero.jpg"><div id="msgPA" class="muet"></div>
+      <div class="ligne"><label class="btn p btn-fichier">📷 ${v.photoUrl?'Changer la photo':'Choisir une photo'}<input type="file" id="fichierA" accept="image/jpeg,image/png,image/webp"></label><span class="muet" id="aidePhoto"></span></div>
+      <details class="muet" style="margin-top:6px"><summary>Utiliser une adresse d'image à la place</summary><input type="text" name="photoUrl" maxlength="500" value="${esc(v.photoUrl||'')}" placeholder="/img/hero.jpg"></details><div id="msgPA" class="muet"></div>
     </div>
-    <label class="w">Lien « En savoir plus » (facultatif)<input type="text" name="lien" maxlength="500" value="${esc(v.lien||'')}" placeholder="https://www.visiterouen.com/…"></label>
+    <label class="w"><span id="libLien">Lien « En savoir plus » (facultatif)</span><input type="text" name="lien" maxlength="500" value="${esc(v.lien||'')}" placeholder="https://…"></label>
     <label class="chk w"><input type="checkbox" name="publie" ${v.publie?'checked':''}> <span><strong>Publié</strong> : visible sur le site</span></label>
     <div class="w" id="msgA"></div>
     <div class="w ligne"><button class="btn j" type="submit">Enregistrer</button>${a?'<button class="btn r" type="button" id="supprA">Supprimer l\'article</button>':''}</div>
   </form></div>`;
+  const f0=$('#fa');
+  const adapter=()=>{
+    const presse=f0.rubrique.value==='presse';
+    m.querySelectorAll('.presse-seul').forEach(x=>x.style.display=presse?'':'none');
+    f0.media.required=presse;f0.contenu.required=!presse;
+    $('#libContenu').textContent=presse?"Présentation ou extrait (facultatif)":"Texte de l'article *";
+    $('#libPhoto').textContent=presse?"Photo ou scan de l'article":'Photo';
+    $('#aidePhoto').textContent=presse?'Une image nette, où le texte est lisible : elle sera affichée en entier.':'depuis votre ordinateur ou votre téléphone';
+    $('#libLien').textContent=presse?"Lien vers l'article sur le site du journal":'Lien « En savoir plus » (facultatif)';
+    f0.lien.placeholder=presse?'https://www.paris-normandie.fr/…':'https://www.visiterouen.com/…';
+    f0.titre.placeholder=presse?"Titre de l'article, par ex. « Nouveau venu à Rouen ? Ces initiatives sont pour vous »":'';
+  };
+  f0.rubrique.onchange=adapter;adapter();
   $('#retourA').onclick=()=>aller('articles');
   $('#fichierA').onchange=async e=>{const f=e.target.files[0];if(!f)return;const mp=$('#msgPA');mp.textContent='Réduction et envoi de la photo…';
-    try{const r=await api('photos',{method:'POST',body:{dataUrl:await reduirePhoto(f)}});$('#fa').photoUrl.value=r.url;const ap=$('#apercuA');ap.src=r.url;ap.classList.remove('cache');mp.textContent='Photo enregistrée ✓'}catch(err){mp.textContent=err.message}};
-  $('#fa').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');b.disabled=true;
-    const corps={rubrique:f.rubrique.value,titre:f.titre.value,resume:f.resume.value,contenu:f.contenu.value,photoUrl:f.photoUrl.value,lien:f.lien.value,publie:f.publie.checked};
-    try{if(a){await api('articles/'+a.id,{method:'PATCH',body:corps});msg($('#msgA'),corps.publie?`Article enregistré ✓ — visible sur la page « ${RUBRIQUES[corps.rubrique]} » (sous une minute).`:'Article enregistré en brouillon ✓','ok')}
+    // Presse : meilleure définition pour que le texte du journal reste lisible
+    try{const r=await api('photos',{method:'POST',body:{dataUrl:await reduirePhoto(f,f0.rubrique.value==='presse'?2400:1600)}});f0.photoUrl.value=r.url;const ap=$('#apercuA');ap.src=r.url;ap.classList.remove('cache');mp.textContent='Photo enregistrée ✓'}catch(err){mp.textContent=err.message}finally{e.target.value=''}};
+  f0.onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');b.disabled=true;
+    const presse=f.rubrique.value==='presse';
+    const corps={rubrique:f.rubrique.value,titre:f.titre.value,resume:f.resume.value,contenu:f.contenu.value,photoUrl:f.photoUrl.value,lien:f.lien.value,media:presse?f.media.value:'',dateParution:presse?f.dateParution.value:'',publie:f.publie.checked};
+    const page=presse?"L'ANA dans la presse":RUBRIQUES[corps.rubrique];
+    try{if(a){await api('articles/'+a.id,{method:'PATCH',body:corps});msg($('#msgA'),corps.publie?`Article enregistré ✓ — visible sur la page « ${page} » (sous une minute).`:'Article enregistré en brouillon ✓','ok')}
       else{await api('articles',{method:'POST',body:corps});aller('articles')}}
     catch(err){msg($('#msgA'),err.message)}finally{b.disabled=false}};
   if(a)$('#supprA').onclick=async()=>{if(!await confirmer(`Supprimer définitivement l'article « ${esc(a.titre)} » ?`,'Supprimer'))return;try{await api('articles/'+a.id,{method:'DELETE'});aller('articles')}catch(err){msg($('#msgA'),err.message)}};

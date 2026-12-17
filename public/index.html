@@ -235,6 +235,18 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
 .passee .txt{padding:12px 14px 14px}
 .passee h3{margin:0 0 4px;font-size:17px;line-height:1.2;color:var(--violet);font-weight:800}
 .passee small{display:block;color:var(--muted);font-weight:700}
+.une-presse{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 14px 40px rgba(75,19,111,.16);border:3px solid #FFF34C}
+.une-presse .img{background:#efe9f6;padding:18px;display:flex;align-items:center;justify-content:center}
+.une-presse .img button{border:0;background:none;padding:0;cursor:zoom-in;display:block;width:100%}
+.une-presse .img img{display:block;width:100%;max-height:560px;object-fit:contain;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.18);background:#fff}
+.une-presse .txt{padding:28px clamp(18px,3vw,36px);display:flex;flex-direction:column;gap:12px;justify-content:center}
+.une-presse .med{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;color:var(--muted)}
+.une-presse .med b{background:var(--violet);color:#fff;border-radius:999px;padding:4px 12px;font-size:14px}
+.une-presse .kick{font-weight:900;color:var(--magenta,#CD4AC1);letter-spacing:.03em;text-transform:uppercase;font-size:13px}
+.une-presse h3{margin:0;font-style:italic;font-weight:900;color:var(--violet);font-size:clamp(22px,2.6vw,32px);line-height:1.2}
+.une-presse p{margin:0;font-size:17px}
+.une-presse .act{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+@media (max-width:760px){.une-presse{grid-template-columns:1fr}.une-presse .img{padding:12px}}
 .passee .nb-photos{display:inline-block;margin-top:6px;background:#f1e9fb;color:var(--violet);font-weight:800;font-size:13px;border-radius:999px;padding:2px 10px}
 .passee .etoiles-p{display:block;color:#b07d00;font-weight:800;font-size:14px;margin-top:4px}
 </style>
@@ -270,6 +282,7 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
           <li><a href="#equipe">L'équipe</a></li>
           <li><a href="#partenaires">Nos partenaires</a></li>
           <li><a href="/sorties-passees">Nos sorties passées</a></li>
+          <li><a href="/presse">L'ANA dans la presse</a></li>
         </ul>
       </div>
       <div class="dd" id="dd2">
@@ -291,6 +304,7 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
     <a class="sub" href="#valeurs">Nos valeurs</a>
     <a class="sub" href="#equipe">L'équipe</a>
     <a class="sub" href="/sorties-passees">Nos sorties passées</a>
+    <a class="sub" href="/presse">L'ANA dans la presse</a>
     <a href="#rouen">Découvrir</a>
     <a class="sub" href="/agglomeration-rouen">L'agglomération de Rouen</a>
     <a class="sub" href="/bons-plans">Les bons plans</a>
@@ -338,6 +352,16 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
       </div>
       <p class="intro">Envie de vous faire une idée ? Voici quelques-unes des sorties que nous avons déjà partagées.</p>
       <div class="passees" id="listePassees"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="presse" aria-labelledby="t-presse" hidden>
+    <div class="wrap">
+      <div class="sh">
+        <h2 id="t-presse">Ils parlent de nous</h2>
+        <a class="link" href="/presse">Tous les articles de presse <svg width="20" height="20"><use href="#i-arr"/></svg></a>
+      </div>
+      <div id="unePresse"></div>
     </div>
   </section>
 
@@ -702,7 +726,7 @@ window.addEventListener('hashchange',lienDirect);
 /* ===== Démarrage ===== */
 (async()=>{
   // Ces deux blocs ne dépendent de rien : ils se chargent en même temps que les sorties
-  chargerAvis();chargerPassees();
+  chargerAvis();chargerPassees();chargerPresse();
   try{await chargerSorties();$('#mode').textContent=''}
   catch(e){console.error(e);$('#mode').textContent="Les sorties n'ont pas pu être chargées. Rechargez la page dans un instant."}
   render();await chargerMes();await lienDirect();
@@ -710,6 +734,22 @@ window.addEventListener('hashchange',lienDirect);
   if(ouvrir_){const s=sorties.find(x=>x.id===ouvrir_[1]);history.replaceState(null,'',location.pathname+'#inscription');
     if(s){document.getElementById('c-'+s.id)?.scrollIntoView({block:'center'});mes[s.id]?gerer(s):s.etat!=='complete'&&formulaire(s)}}
 })();
+/* Dernier article de presse, mis en avant sur l'accueil */
+async function chargerPresse(){
+  try{
+    const r=await fetch('/api/articles?rubrique=presse');const a=((await r.json()).articles||[])[0];if(!a)return;
+    const dp=a.dateParution?new Date(a.dateParution+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+    const alt=`Article ${a.media?'de '+a.media:''} : ${a.titre}`;
+    document.getElementById('unePresse').innerHTML=`<article class="une-presse">
+      ${a.photoUrl?`<div class="img"><button type="button" data-loupe="${esc(a.photoUrl)}" data-loupe-alt="${esc(alt)}" aria-label="Agrandir l'article pour le lire"><img src="${esc(a.photoUrl)}" alt="${esc(alt)}" loading="lazy"></button></div>`:''}
+      <div class="txt" ${a.photoUrl?'':'style="grid-column:1/-1"'}><span class="kick">📰 L'ANA dans la presse</span>
+        <div class="med">${a.media?`<b>${esc(a.media)}</b>`:''}${dp?`<span>${esc(dp)}</span>`:''}</div>
+        <h3>${esc(a.titre)}</h3>${a.resume?`<p>${esc(a.resume)}</p>`:''}
+        <div class="act">${a.lien?`<a class="btn btn-y" href="${esc(a.lien)}" rel="noopener" target="_blank">Lire l'article ↗</a>`:''}${a.photoUrl?`<button type="button" class="btn btn-v" data-loupe="${esc(a.photoUrl)}" data-loupe-alt="${esc(alt)}">🔍 Agrandir</button>`:''}<a class="link" href="/presse">Tous les articles</a></div>
+      </div></article>`;
+    document.getElementById('presse').hidden=false;
+  }catch(e){}
+}
 async function chargerPassees(){
   try{
     const {sorties:ps}=await api(API+'/sorties/passees');if(!ps.length)return;
@@ -791,5 +831,6 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
   }).catch(fini);
 })();
 </script>
+<script src="/loupe.js"></script>
 </body>
 </html>

@@ -46,7 +46,7 @@ footer{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 30px}
   <a class="retour" href="/" id="retour">← Retour</a>
   <article class="fiche" id="fiche" aria-live="polite"><div class="corps"><p>Chargement de l'article…</p></div></article>
 </main>
-<footer><a href="/">Accueil</a> · <a href="/agglomeration-rouen">L'agglomération de Rouen</a> · <a href="/bons-plans">Les bons plans</a> · <a href="/mentions-legales">Mentions légales</a></footer>
+<footer><a href="/">Accueil</a> · <a href="/agglomeration-rouen">L'agglomération de Rouen</a> · <a href="/bons-plans">Les bons plans</a> · <a href="/presse">L'ANA dans la presse</a> · <a href="/mentions-legales">Mentions légales</a></footer>
 <script>
 {
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -58,6 +58,7 @@ const introuvable=()=>{fiche.innerHTML='<div class="corps"><h1>Article introuvab
 (async()=>{
   if(!/^[A-Za-z0-9]{1,40}$/.test(id))return introuvable();
   let a;try{const r=await fetch('/api/articles/'+id);if(!r.ok)return introuvable();a=(await r.json()).article}catch(e){return introuvable()}
+  if(a.rubrique==='presse'){location.replace('/presse#a-'+a.id);return}
   document.title=`${a.titre} – A.N.A.`;
   const ret=document.getElementById('retour');ret.href=PAGE[a.rubrique]||'/';ret.textContent='← '+a.rubriqueNom;
   fiche.innerHTML=`${a.photoUrl?`<img class="photo" src="${esc(a.photoUrl)}" alt="">`:''}
