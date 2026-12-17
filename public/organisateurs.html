@@ -748,26 +748,35 @@ function brancherSauvegarde(){
     };
   };
 }
-/* ===== Nos partenaires et plateformes (page d'accueil) ===== */
+/* ===== Plateformes et partenaires (page d'accueil) ===== */
 async function gererPartenaires(zone){
   if(!zone)return;
-  let liste=(await api('site')).site.partenaires.map(x=>({...x}));
+  let liste=(await api('site')).site.partenaires.map(x=>({...x,type:x.type||'plateforme'}));
+  const GROUPES=[
+    ['plateforme','Nos plateformes',"Les sites et réseaux où les participants nous retrouvent (Facebook, Leizup…). Affichés sous « Retrouvez-nous sur ».",'+ Ajouter une plateforme'],
+    ['partenaire','Nos partenaires',"Les structures avec qui l'ANA a un partenariat. Affichés sous « Nos partenaires ».",'+ Ajouter un partenaire']];
   const dessiner=(texte,type)=>{
-    zone.innerHTML=`<div class="carte"><h2>Nos partenaires et plateformes</h2>
-      <p class="muet">Liens affichés sur la page d'accueil, dans « L'association ». Ajoutez, modifiez, réordonnez ou retirez un partenaire, puis cliquez sur « Enregistrer ».</p>
-      <div class="tab-scroll"><table><tr><th>Nom affiché</th><th>Adresse du site (https://…)</th><th></th></tr>
-      ${liste.map((x,k)=>`<tr><td><input type="text" data-k="${k}" data-champ="nom" maxlength="60" value="${esc(x.nom)}" aria-label="Nom du partenaire ${k+1}"></td>
-        <td><input type="text" data-k="${k}" data-champ="url" maxlength="500" value="${esc(x.url)}" placeholder="https://" aria-label="Adresse du partenaire ${k+1}"></td>
-        <td class="ligne" style="flex-wrap:nowrap"><button type="button" class="btn p l" data-pmv="${k}" data-sens="-1" ${k===0?'disabled':''} title="Monter">▲</button><button type="button" class="btn p l" data-pmv="${k}" data-sens="1" ${k===liste.length-1?'disabled':''} title="Descendre">▼</button><button type="button" class="btn p r" data-prt="${k}">Retirer</button></td></tr>`).join('')||'<tr><td colspan="3" class="muet">Aucun partenaire : la rubrique est masquée sur le site.</td></tr>'}</table></div>
-      <div class="ligne" style="margin-top:10px">${liste.length<20?'<button type="button" class="btn p l" id="pAjout">+ Ajouter un partenaire</button>':''}<button type="button" class="btn j" id="pEnr">Enregistrer</button></div><div id="mPart"></div></div>`;
+    zone.innerHTML=`<div class="carte"><h2>Plateformes et partenaires</h2>
+      <p class="muet">Liens affichés sur la page d'accueil, dans « L'association ». Modifiez, réordonnez ou retirez une ligne, puis cliquez sur « Enregistrer ». Une catégorie vide n'apparaît pas sur le site.</p>
+      ${GROUPES.map(([g,titre,aide,ajout])=>{
+        const idx=liste.map((x,k)=>x.type===g?k:-1).filter(k=>k>=0);
+        return `<h3 style="margin-top:16px">${titre}</h3><p class="muet" style="margin-top:-6px">${aide}</p>
+        <div class="tab-scroll"><table><tr><th>Nom affiché</th><th>Adresse du site (https://…)</th><th>Catégorie</th><th></th></tr>
+        ${idx.map((k,pos)=>{const x=liste[k];return `<tr><td><input type="text" data-k="${k}" data-champ="nom" maxlength="60" value="${esc(x.nom)}" aria-label="Nom"></td>
+          <td><input type="text" data-k="${k}" data-champ="url" maxlength="500" value="${esc(x.url)}" placeholder="https://" aria-label="Adresse"></td>
+          <td><select data-ktype="${k}" aria-label="Catégorie"><option value="plateforme" ${x.type==='plateforme'?'selected':''}>Plateforme</option><option value="partenaire" ${x.type==='partenaire'?'selected':''}>Partenaire</option></select></td>
+          <td class="ligne" style="flex-wrap:nowrap"><button type="button" class="btn p l" data-pmv="${k}" data-vers="${idx[pos-1]??''}" ${pos===0?'disabled':''} title="Monter">▲</button><button type="button" class="btn p l" data-pmv="${k}" data-vers="${idx[pos+1]??''}" ${pos===idx.length-1?'disabled':''} title="Descendre">▼</button><button type="button" class="btn p r" data-prt="${k}">Retirer</button></td></tr>`}).join('')||'<tr><td colspan="4" class="muet">Aucune ligne pour le moment.</td></tr>'}</table></div>
+        ${liste.length<20?`<button type="button" class="btn p l" data-pajout="${g}" style="margin-top:8px">${ajout}</button>`:''}`}).join('')}
+      <div class="ligne" style="margin-top:16px"><button type="button" class="btn j" id="pEnr">Enregistrer</button></div><div id="mPart"></div></div>`;
     if(texte)msg($('#mPart'),texte,type||'ok');
     zone.querySelectorAll('[data-champ]').forEach(i=>i.oninput=()=>{liste[+i.dataset.k][i.dataset.champ]=i.value});
-    zone.querySelectorAll('[data-pmv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.pmv,n=k+ +b.dataset.sens;[liste[k],liste[n]]=[liste[n],liste[k]];dessiner('Ordre modifié : pensez à enregistrer.','info')});
-    zone.querySelectorAll('[data-prt]').forEach(b=>b.onclick=()=>{const x=liste[+b.dataset.prt];liste.splice(+b.dataset.prt,1);dessiner(`« ${x.nom||'Partenaire'} » retiré de la liste : cliquez sur « Enregistrer » pour confirmer.`,'info')});
-    const aj=$('#pAjout');if(aj)aj.onclick=()=>{liste.push({nom:'',url:'https://'});dessiner();const ins=zone.querySelectorAll('[data-champ=nom]');ins[ins.length-1].focus()};
+    zone.querySelectorAll('[data-ktype]').forEach(sl=>sl.onchange=()=>{liste[+sl.dataset.ktype].type=sl.value;dessiner('Catégorie changée : pensez à enregistrer.','info')});
+    zone.querySelectorAll('[data-pmv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.pmv,n=+b.dataset.vers;[liste[k],liste[n]]=[liste[n],liste[k]];dessiner('Ordre modifié : pensez à enregistrer.','info')});
+    zone.querySelectorAll('[data-prt]').forEach(b=>b.onclick=()=>{const x=liste[+b.dataset.prt];liste.splice(+b.dataset.prt,1);dessiner(`« ${x.nom||'Ligne'} » retiré : cliquez sur « Enregistrer » pour confirmer.`,'info')});
+    zone.querySelectorAll('[data-pajout]').forEach(b=>b.onclick=()=>{liste.push({nom:'',url:'https://',type:b.dataset.pajout});dessiner();const k=liste.length-1;const ins=zone.querySelector(`[data-k="${k}"][data-champ=nom]`);if(ins)ins.focus()});
     $('#pEnr').onclick=async()=>{
-      const propre=liste.map(x=>({nom:x.nom.trim(),url:x.url.trim()})).filter(x=>x.nom||x.url.replace('https://',''));
-      try{const r=await api('site',{method:'PUT',body:{partenaires:propre}});liste=r.site.partenaires.map(x=>({...x}));dessiner('Partenaires enregistrés ✓ — visibles sur la page d\'accueil en une minute environ.')}
+      const propre=liste.map(x=>({nom:x.nom.trim(),url:x.url.trim(),type:x.type})).filter(x=>x.nom||x.url.replace('https://',''));
+      try{const r=await api('site',{method:'PUT',body:{partenaires:propre}});liste=r.site.partenaires.map(x=>({...x}));dessiner('Enregistré ✓ — visible sur la page d\'accueil en une minute environ.')}
       catch(err){msg($('#mPart'),err.message)}
     };
   };

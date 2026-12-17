@@ -280,7 +280,7 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
           <li><a href="#association">Qui sommes-nous ?</a></li>
           <li><a href="#valeurs">Nos valeurs</a></li>
           <li><a href="#equipe">L'équipe</a></li>
-          <li><a href="#partenaires">Nos partenaires</a></li>
+          <li><a href="#partenaires">Plateformes et partenaires</a></li>
           <li><a href="/sorties-passees">Nos sorties passées</a></li>
           <li><a href="/presse">L'ANA dans la presse</a></li>
         </ul>
@@ -388,12 +388,21 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
         <div class="tuile membre"><div class="av" aria-hidden="true">N</div><h3>Nicolas</h3></div>
         <div class="tuile membre"><div class="av" aria-hidden="true">H</div><h3>Hervé</h3></div>
       </div>
-      <h3 class="it" id="partenaires" style="font-size:24px;margin:30px 0 14px">Nos partenaires et plateformes</h3>
-      <div class="part" id="partenairesListe">
-        <a href="https://www.facebook.com/groups/590465489338872" rel="noopener" target="_blank">Facebook</a>
-        <a href="https://www.meet5.com/explore/profile/5734246763223648" rel="noopener" target="_blank">Meet5</a>
-        <a href="https://leizup.fr/events/user/11199" rel="noopener" target="_blank">Leizup</a>
-        <a href="https://rouen.fr/fr/associations/accueil_des_nouveaux_arrivants_ana" rel="noopener" target="_blank">Ville de Rouen</a>
+      <div id="partenaires">
+        <div id="blocPlateformes">
+          <h3 class="it" style="font-size:24px;margin:30px 0 6px">Retrouvez-nous sur</h3>
+          <p style="margin:0 0 12px;color:var(--muted)">Les plateformes où nous publions nos sorties.</p>
+          <div class="part" id="plateformesListe">
+            <a href="https://www.facebook.com/groups/590465489338872" rel="noopener" target="_blank">Facebook</a>
+            <a href="https://leizup.fr/events/user/11199" rel="noopener" target="_blank">Leizup</a>
+            <a href="https://rouen.fr/fr/associations/accueil_des_nouveaux_arrivants_ana" rel="noopener" target="_blank">Ville de Rouen</a>
+          </div>
+        </div>
+        <div id="blocPartenaires" hidden>
+          <h3 class="it" style="font-size:24px;margin:30px 0 6px">Nos partenaires</h3>
+          <p style="margin:0 0 12px;color:var(--muted)">Les structures avec qui l'ANA travaille en partenariat.</p>
+          <div class="part" id="partenairesListe"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -779,11 +788,13 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
   var fini=function(){clearTimeout(secours);montrer()};
   fetch('/api/site').then(function(r){return r.ok?r.json():null}).then(function(d){
     // Partenaires et plateformes, gérés dans l'espace organisateurs (Paramètres)
-    var zp=document.getElementById('partenairesListe');
-    if(d&&Array.isArray(d.partenaires)&&zp){
-      zp.innerHTML='';
-      d.partenaires.forEach(function(x){if(!/^https?:\/\//.test(x.url))return;var a=document.createElement('a');a.href=x.url;a.rel='noopener';a.target='_blank';a.textContent=x.nom;zp.appendChild(a)});
-      var titre=document.getElementById('partenaires');if(titre)titre.hidden=zp.hidden=!zp.children.length;
+    if(d&&Array.isArray(d.partenaires)){
+      [['plateforme','plateformesListe','blocPlateformes'],['partenaire','partenairesListe','blocPartenaires']].forEach(function(c){
+        var zone=document.getElementById(c[1]),bloc=document.getElementById(c[2]);if(!zone||!bloc)return;
+        zone.innerHTML='';
+        d.partenaires.forEach(function(x){if((x.type||'plateforme')!==c[0]||!/^https?:\/\//.test(x.url))return;var a=document.createElement('a');a.href=x.url;a.rel='noopener';a.target='_blank';a.textContent=x.nom;zone.appendChild(a)});
+        bloc.hidden=!zone.children.length;
+      });
     }
     if(d&&d.photoAccueilTexte)img.alt=d.photoAccueilTexte;
     var photos=(d&&d.photosAccueil)||[];

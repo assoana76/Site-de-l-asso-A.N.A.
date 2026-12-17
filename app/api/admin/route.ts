@@ -604,7 +604,8 @@ const routes: Route[] = [
           partenaires: z
             .array(
               z.object({
-                nom: texte(60).min(1, 'Nom du partenaire manquant'),
+                nom: texte(60).min(1, 'Nom manquant'),
+                type: z.enum(['plateforme', 'partenaire']).default('plateforme'),
                 url: z
                   .string()
                   .trim()

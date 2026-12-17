@@ -15,21 +15,22 @@ export type ReglagesSite = {
   photosAccueil: string[]; // photos du diaporama, dans l'ordre d'affichage (12 au maximum)
   dureeDiaporama: number; // secondes d'affichage de chaque photo
   photoAccueilTexte: string; // description (lue par les logiciels pour personnes malvoyantes)
-  partenaires: Partenaire[]; // « Nos partenaires et plateformes » (page d'accueil), dans l'ordre
+  partenaires: Partenaire[]; // plateformes où nous retrouver + partenaires (page d'accueil), dans l'ordre
   /** @deprecated ancienne photo unique, conservée pour compatibilité */
   photoAccueil: string | null;
 };
 
-export type Partenaire = { nom: string; url: string };
+/** plateforme : site où les participants nous retrouvent ; partenaire : structure avec qui l'ANA a un partenariat */
+export type Partenaire = { nom: string; url: string; type: 'plateforme' | 'partenaire' };
 export const MAX_PHOTOS_ACCUEIL = 12;
 export const MAX_PARTENAIRES = 20;
 
 /** Liste d'origine, tant que les organisateurs ne l'ont pas modifiée */
 export const PARTENAIRES_DEFAUT: Partenaire[] = [
-  { nom: 'Facebook', url: 'https://www.facebook.com/groups/590465489338872' },
-  { nom: 'Meet5', url: 'https://www.meet5.com/explore/profile/5734246763223648' },
-  { nom: 'Leizup', url: 'https://leizup.fr/events/user/11199' },
-  { nom: 'Ville de Rouen', url: 'https://rouen.fr/fr/associations/accueil_des_nouveaux_arrivants_ana' },
+  { nom: 'Facebook', url: 'https://www.facebook.com/groups/590465489338872', type: 'plateforme' },
+  { nom: 'Meet5', url: 'https://www.meet5.com/explore/profile/5734246763223648', type: 'plateforme' },
+  { nom: 'Leizup', url: 'https://leizup.fr/events/user/11199', type: 'plateforme' },
+  { nom: 'Ville de Rouen', url: 'https://rouen.fr/fr/associations/accueil_des_nouveaux_arrivants_ana', type: 'plateforme' },
 ];
 
 export const SITE_DEFAUT: ReglagesSite = {
@@ -58,6 +59,8 @@ export async function lireReglagesSite(): Promise<ReglagesSite> {
     partenaires: Array.isArray(d.partenaires)
       ? d.partenaires
           .filter((x: unknown): x is Partenaire => !!x && typeof (x as Partenaire).nom === 'string' && typeof (x as Partenaire).url === 'string')
+          // Listes enregistrées avant la distinction : considérées comme des plateformes
+          .map((x: Partenaire): Partenaire => ({ nom: x.nom, url: x.url, type: x.type === 'partenaire' ? 'partenaire' : 'plateforme' }))
           .slice(0, MAX_PARTENAIRES)
       : PARTENAIRES_DEFAUT,
     photoAccueil: photos[0] ?? null,
