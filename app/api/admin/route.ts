@@ -29,7 +29,7 @@ import { enregistrerPhoto, ErreurPhoto } from '@/lib/photos';
 import { MAX_ALBUM } from '@/lib/sorties';
 import { ErreurSauvegarde, exporterDonnees, exporterPhotos, restaurerLot } from '@/lib/sauvegarde';
 import { ErreurDiscussion, LONGUEUR_MAX, lireDiscussionAdmin, modererMessage, publierOrganisateur } from '@/lib/discussions';
-import { lireReglagesSite, modifierReglagesSite, MAX_PHOTOS_ACCUEIL } from '@/lib/site';
+import { lireReglagesSite, modifierReglagesSite, MAX_PARTENAIRES, MAX_PHOTOS_ACCUEIL } from '@/lib/site';
 import { ipClient, verifierLimite } from '@/lib/securite';
 import {
   creerSortie,
@@ -601,6 +601,19 @@ const routes: Route[] = [
           photosAccueil: z.array(adresse).max(MAX_PHOTOS_ACCUEIL, `${MAX_PHOTOS_ACCUEIL} photos au maximum`).optional(),
           dureeDiaporama: z.number().int().min(2).max(20).optional(),
           photoAccueilTexte: texte(200).optional(),
+          partenaires: z
+            .array(
+              z.object({
+                nom: texte(60).min(1, 'Nom du partenaire manquant'),
+                url: z
+                  .string()
+                  .trim()
+                  .max(500)
+                  .refine((u) => u.startsWith('https://') || u.startsWith('http://'), 'Adresse invalide : elle doit commencer par https://'),
+              }),
+            )
+            .max(MAX_PARTENAIRES)
+            .optional(),
         }),
       );
       await modifierReglagesSite(d, c.org.uid);

@@ -748,6 +748,31 @@ function brancherSauvegarde(){
     };
   };
 }
+/* ===== Nos partenaires et plateformes (page d'accueil) ===== */
+async function gererPartenaires(zone){
+  if(!zone)return;
+  let liste=(await api('site')).site.partenaires.map(x=>({...x}));
+  const dessiner=(texte,type)=>{
+    zone.innerHTML=`<div class="carte"><h2>Nos partenaires et plateformes</h2>
+      <p class="muet">Liens affichés sur la page d'accueil, dans « L'association ». Ajoutez, modifiez, réordonnez ou retirez un partenaire, puis cliquez sur « Enregistrer ».</p>
+      <div class="tab-scroll"><table><tr><th>Nom affiché</th><th>Adresse du site (https://…)</th><th></th></tr>
+      ${liste.map((x,k)=>`<tr><td><input type="text" data-k="${k}" data-champ="nom" maxlength="60" value="${esc(x.nom)}" aria-label="Nom du partenaire ${k+1}"></td>
+        <td><input type="text" data-k="${k}" data-champ="url" maxlength="500" value="${esc(x.url)}" placeholder="https://" aria-label="Adresse du partenaire ${k+1}"></td>
+        <td class="ligne" style="flex-wrap:nowrap"><button type="button" class="btn p l" data-pmv="${k}" data-sens="-1" ${k===0?'disabled':''} title="Monter">▲</button><button type="button" class="btn p l" data-pmv="${k}" data-sens="1" ${k===liste.length-1?'disabled':''} title="Descendre">▼</button><button type="button" class="btn p r" data-prt="${k}">Retirer</button></td></tr>`).join('')||'<tr><td colspan="3" class="muet">Aucun partenaire : la rubrique est masquée sur le site.</td></tr>'}</table></div>
+      <div class="ligne" style="margin-top:10px">${liste.length<20?'<button type="button" class="btn p l" id="pAjout">+ Ajouter un partenaire</button>':''}<button type="button" class="btn j" id="pEnr">Enregistrer</button></div><div id="mPart"></div></div>`;
+    if(texte)msg($('#mPart'),texte,type||'ok');
+    zone.querySelectorAll('[data-champ]').forEach(i=>i.oninput=()=>{liste[+i.dataset.k][i.dataset.champ]=i.value});
+    zone.querySelectorAll('[data-pmv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.pmv,n=k+ +b.dataset.sens;[liste[k],liste[n]]=[liste[n],liste[k]];dessiner('Ordre modifié : pensez à enregistrer.','info')});
+    zone.querySelectorAll('[data-prt]').forEach(b=>b.onclick=()=>{const x=liste[+b.dataset.prt];liste.splice(+b.dataset.prt,1);dessiner(`« ${x.nom||'Partenaire'} » retiré de la liste : cliquez sur « Enregistrer » pour confirmer.`,'info')});
+    const aj=$('#pAjout');if(aj)aj.onclick=()=>{liste.push({nom:'',url:'https://'});dessiner();const ins=zone.querySelectorAll('[data-champ=nom]');ins[ins.length-1].focus()};
+    $('#pEnr').onclick=async()=>{
+      const propre=liste.map(x=>({nom:x.nom.trim(),url:x.url.trim()})).filter(x=>x.nom||x.url.replace('https://',''));
+      try{const r=await api('site',{method:'PUT',body:{partenaires:propre}});liste=r.site.partenaires.map(x=>({...x}));dessiner('Partenaires enregistrés ✓ — visibles sur la page d\'accueil en une minute environ.')}
+      catch(err){msg($('#mPart'),err.message)}
+    };
+  };
+  dessiner();
+}
 VUES.evaluations=async m=>{
   if(!sortiesCache.length)await chargerSorties();
   m.innerHTML=`<h1>Évaluations et statistiques</h1><div class="carte"><label>Sortie<select id="choixE">${optionsSorties(null,'Toutes les sorties')}</select></label></div><div id="zoneE"></div>`;
@@ -798,7 +823,7 @@ VUES.parametres=async m=>{
   const admin=moi.role==='admin';
   const [{parametres:p},{modeles},{organisateurs},{envois}]=await Promise.all([api('parametres'),api('modeles'),api('organisateurs'),api('envois')]);
   const dis=admin?'':'disabled';
-  m.innerHTML=`<h1>Paramètres</h1>${admin?'':'<div class="msg info">Seuls les administrateurs peuvent modifier ces réglages.</div>'}
+  m.innerHTML=`<h1>Paramètres</h1><div id="cartePart"></div>${admin?'':'<div class="msg info">Seuls les administrateurs peuvent modifier les réglages ci-dessous.</div>'}
   <div class="carte"><h2>Règles de fonctionnement</h2><form id="fp" class="form2">
     <label>Délai d'annulation en ligne (heures avant le début)<input type="number" name="delaiAnnulationHeures" min="0" max="72" value="${p.delaiAnnulationHeures}" ${dis}></label>
     <label>Place libérée à moins de ce délai<select name="modePromotionTardive" ${dis}><option value="automatique" ${p.modePromotionTardive==='automatique'?'selected':''}>Promotion automatique jusqu'au début</option><option value="arret_h4" ${p.modePromotionTardive==='arret_h4'?'selected':''}>Pas de promotion automatique après le délai</option><option value="manuel" ${p.modePromotionTardive==='manuel'?'selected':''}>Toujours manuelle (les organisateurs choisissent)</option></select></label>
@@ -843,6 +868,7 @@ VUES.parametres=async m=>{
         if(o.uid===moi.uid){moi.prenom=corps.prenom;$('#quiSuisJe').textContent=`${moi.prenom} · ${(ROLES[moi.role]||'').toLowerCase()}`}
         fermer();aller('parametres')}catch(err){msg($('#mfmo'),err.message)}};
   });
+  gererPartenaires($('#cartePart')).catch(e=>msg($('#cartePart'),e.message));
   if(!admin)return;
   const bi=$('#bIgnorer');if(bi)bi.onclick=async()=>{if(!await confirmer("Effacer les échecs d'envoi du compteur ? Les messages concernés ne seront pas renvoyés.",'Effacer',false))return;
     try{const r=await api('envois/ignorer-echecs',{method:'POST'});msg($('#me'),`${r.nombre} échec(s) effacé(s) du compteur ✓`,'ok');setTimeout(()=>aller('parametres'),900)}catch(e){msg($('#me'),e.message)}};

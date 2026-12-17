@@ -15,16 +15,28 @@ export type ReglagesSite = {
   photosAccueil: string[]; // photos du diaporama, dans l'ordre d'affichage (12 au maximum)
   dureeDiaporama: number; // secondes d'affichage de chaque photo
   photoAccueilTexte: string; // description (lue par les logiciels pour personnes malvoyantes)
+  partenaires: Partenaire[]; // « Nos partenaires et plateformes » (page d'accueil), dans l'ordre
   /** @deprecated ancienne photo unique, conservée pour compatibilité */
   photoAccueil: string | null;
 };
 
+export type Partenaire = { nom: string; url: string };
 export const MAX_PHOTOS_ACCUEIL = 12;
+export const MAX_PARTENAIRES = 20;
+
+/** Liste d'origine, tant que les organisateurs ne l'ont pas modifiée */
+export const PARTENAIRES_DEFAUT: Partenaire[] = [
+  { nom: 'Facebook', url: 'https://www.facebook.com/groups/590465489338872' },
+  { nom: 'Meet5', url: 'https://www.meet5.com/explore/profile/5734246763223648' },
+  { nom: 'Leizup', url: 'https://leizup.fr/events/user/11199' },
+  { nom: 'Ville de Rouen', url: 'https://rouen.fr/fr/associations/accueil_des_nouveaux_arrivants_ana' },
+];
 
 export const SITE_DEFAUT: ReglagesSite = {
   photosAccueil: [],
   dureeDiaporama: 5,
   photoAccueilTexte: "Des membres de l'ANA lors de nos sorties dans l'agglomération de Rouen",
+  partenaires: PARTENAIRES_DEFAUT,
   photoAccueil: null,
 };
 
@@ -43,12 +55,17 @@ export async function lireReglagesSite(): Promise<ReglagesSite> {
     dureeDiaporama: Number.isFinite(duree) && duree >= 2 && duree <= 20 ? duree : SITE_DEFAUT.dureeDiaporama,
     photoAccueilTexte:
       typeof d.photoAccueilTexte === 'string' && d.photoAccueilTexte ? d.photoAccueilTexte : SITE_DEFAUT.photoAccueilTexte,
+    partenaires: Array.isArray(d.partenaires)
+      ? d.partenaires
+          .filter((x: unknown): x is Partenaire => !!x && typeof (x as Partenaire).nom === 'string' && typeof (x as Partenaire).url === 'string')
+          .slice(0, MAX_PARTENAIRES)
+      : PARTENAIRES_DEFAUT,
     photoAccueil: photos[0] ?? null,
   };
 }
 
 export async function modifierReglagesSite(
-  d: Partial<Pick<ReglagesSite, 'photosAccueil' | 'dureeDiaporama' | 'photoAccueilTexte'>>,
+  d: Partial<Pick<ReglagesSite, 'photosAccueil' | 'dureeDiaporama' | 'photoAccueilTexte' | 'partenaires'>>,
   uid: string,
 ) {
   const maj: Record<string, unknown> = { ...d, modifieLe: Timestamp.now(), modifiePar: uid };
