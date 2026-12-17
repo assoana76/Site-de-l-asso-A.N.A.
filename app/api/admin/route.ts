@@ -69,6 +69,33 @@ type Ctx = { req: Request; url: URL; p: string[]; org: OrganisateurConnecte; cor
 type Gestionnaire = (c: Ctx) => Promise<Response>;
 type Route = { methode: string; motif: string; admin?: boolean; f: Gestionnaire };
 
+/**
+ * Membres actifs : accès limité à l'organisation des sorties.
+ * Tout ce qui n'est pas dans cette liste leur est refusé (participants, liste rouge, articles,
+ * évaluations, exports, paramètres…).
+ */
+const AUTORISE_MEMBRE = new Set([
+  'GET moi',
+  'PATCH moi',
+  'GET tableau',
+  'GET sorties',
+  'POST sorties',
+  'GET sorties/:id',
+  'PATCH sorties/:id',
+  'DELETE sorties/:id',
+  'PUT sorties/:id/album',
+  'GET sorties/:id/discussion',
+  'POST sorties/:id/discussion',
+  'GET sorties/:id/inscrits',
+  'POST sorties/:id/questionnaire',
+  'POST inscriptions/:id/presence',
+  'GET idees',
+  'POST idees',
+  'POST idees/:id/commentaires',
+  'POST photos',
+  'GET site',
+]);
+
 const json = (x: unknown, status = 200) => NextResponse.json(x, { status, headers: { 'Cache-Control': 'no-store' } });
 const col = (nom: keyof typeof COLLECTIONS) => db().collection(COLLECTIONS[nom]);
 const iso = (t: { toDate(): Date } | null | undefined) => t?.toDate().toISOString() ?? null;
@@ -188,7 +215,15 @@ const routes: Route[] = [
       return json({ ok: true });
     },
   },
-  { methode: 'GET', motif: 'tableau', f: async () => json(await vueEnsemble()) },
+  {
+    methode: 'GET',
+    motif: 'tableau',
+    f: async ({ org }) => {
+      const t = await vueEnsemble();
+      // Membre actif : pas d'alertes nominatives (absences) ni de suivi des envois
+      return json(org.role === 'membre' ? { ...t, alertes: [], envoisEnEchec: 0 } : t);
+    },
+  },
 
   // --- Sorties ---
   { methode: 'GET', motif: 'sorties', f: async () => json({ sorties: await listerSortiesAdmin(), parametres: await lireParametres() }) },
@@ -258,9 +293,19 @@ const routes: Route[] = [
   {
     methode: 'GET',
     motif: 'sorties/:id/inscrits',
-    f: async ({ p }) => {
+    f: async ({ p, org }) => {
       const v = await telephonesVisibles();
-      return json({ inscrits: (await inscritsDeSortie(p[0])).map((i) => sansTelephone(i, v)) });
+      const liste = (await inscritsDeSortie(p[0])).map((i) => sansTelephone(i, v));
+      // Membre actif : nom et prénom seulement, pour le pointage (pas d'e-mail ni d'historique)
+      if (org.role === 'membre')
+        return json({
+          inscrits: liste.map((i) => {
+            const r = { ...(i as Record<string, unknown>) };
+            for (const k of ['email', 'telephone', 'participantId', 'absences', 'listeRouge', 'suspendu', 'engagementAccepteLe']) delete r[k];
+            return r;
+          }),
+        });
+      return json({ inscrits: liste });
     },
   },
   {
@@ -620,7 +665,7 @@ const routes: Route[] = [
           prenom: texte(60).min(1),
           fonction: texte(80).default(''),
           email: z.string().trim().toLowerCase().email(),
-          role: z.enum(['admin', 'organisateur']),
+          role: z.enum(['admin', 'organisateur', 'membre']),
         }),
       );
       return json({ uid: await creerOrganisateur(c.org, d) }, 201);
@@ -634,7 +679,7 @@ const routes: Route[] = [
       const d = await lireCorps(
         c,
         z
-          .object({ prenom: texte(60).min(1), fonction: texte(80), role: z.enum(['admin', 'organisateur']), actif: z.boolean() })
+          .object({ prenom: texte(60).min(1), fonction: texte(80), role: z.enum(['admin', 'organisateur', 'membre']), actif: z.boolean() })
           .partial(),
       );
       await modifierOrganisateur(c.org, c.p[0], d);
@@ -820,6 +865,9 @@ async function traiter(req: Request) {
     const t = trouver(req.method, segments);
     if (!t) return json({ erreur: 'Adresse inconnue' }, 404);
     const org = await exigerOrganisateur(req, t.route.admin === true);
+    if (org.role === 'membre' && !AUTORISE_MEMBRE.has(`${t.route.methode} ${t.route.motif}`)) {
+      return json({ erreur: 'Action réservée aux organisateurs.' }, 403);
+    }
     let corpsLu: unknown;
     let dejaLu = false;
     const corps = async () => {

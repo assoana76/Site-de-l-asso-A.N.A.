@@ -192,7 +192,7 @@ export async function modifierOrganisateur(
   uid: string,
   d: Partial<Pick<Organisateur, 'prenom' | 'fonction' | 'role' | 'actif'>>,
 ): Promise<void> {
-  if (uid === par.uid && (d.actif === false || d.role === 'organisateur')) {
+  if (uid === par.uid && (d.actif === false || (d.role !== undefined && d.role !== 'admin'))) {
     throw new ErreurAcces(403, 'Vous ne pouvez pas retirer vos propres droits.');
   }
   await db().collection(COLLECTIONS.organisateurs).doc(uid).update(d);

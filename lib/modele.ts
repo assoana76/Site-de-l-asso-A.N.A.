@@ -118,7 +118,8 @@ export type Evaluation = {
 /* ------------------------------------------------------------------ */
 /* Organisateurs : organisateurs/{uid Firebase Auth}                   */
 /* ------------------------------------------------------------------ */
-export type Role = 'admin' | 'organisateur';
+/** admin : tout ; organisateur : tout sauf les réglages et comptes ; membre (membre actif) : organisation des sorties uniquement */
+export type Role = 'admin' | 'organisateur' | 'membre';
 export type Organisateur = {
   prenom: string;
   fonction: string;
