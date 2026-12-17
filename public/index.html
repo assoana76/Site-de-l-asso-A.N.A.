@@ -114,13 +114,20 @@ nav.main>a:hover,.dd>button:hover{color:var(--magenta)}
 
 /* Valeurs */
 .vals h2{text-align:center;font-size:clamp(28px,3vw,38px);margin-bottom:18px}
-.vrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--lav);border-radius:18px;padding:22px 10px}
+.vrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--lav);border-radius:18px;padding:22px 10px}
 .v{display:flex;gap:16px;align-items:center;padding:6px 22px}
 .v+.v{border-left:2px solid var(--line)}
 .ic{flex:none;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--magenta),var(--violet2));color:var(--jaune)}
 .ic.y{background:var(--magenta)}
 .ic svg{width:38px;height:38px}
 .v h3{margin:0;font-size:22px;color:var(--violet);font-weight:800}
+/* 4e valeur : cliquable, mise en évidence */
+.v-lien{text-decoration:none;color:inherit;background:#fff;border-radius:16px;border-left:0!important;margin:-8px 0;padding:14px 18px;box-shadow:0 6px 18px rgba(75,19,111,.14);outline:2px solid #fcd21f;transition:transform .2s,box-shadow .2s;cursor:pointer}
+.v-lien:hover,.v-lien:focus-visible{transform:translateY(-3px);box-shadow:0 12px 26px rgba(75,19,111,.22)}
+.v-lien .lire{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-weight:900;font-size:14px;color:var(--magenta);white-space:nowrap}
+.v-lien .lire svg{flex:none}
+.v-lien:hover .lire{text-decoration:underline}
+@media (max-width:1100px) and (min-width:761px){.vrow{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}.v:nth-child(odd){border-left:0}}
 .v p{margin:2px 0 0;font-size:14.5px;color:var(--muted);line-height:1.4}
 
 /* Pied de page */
@@ -262,6 +269,7 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
   <symbol id="i-hand" viewBox="0 0 48 48"><path d="M4 22l8-8 8 3 5-3 7 2 12 6-4 8-5 1-6 6c-2 2-4 1-5 0l-1-1c-2 1-4 0-4-2-2 0-3-2-3-3-2 0-3-2-2-4l-3-2z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M20 17l-5 6c-1 2 1 4 3 3l6-5 9 8M23 31l3 3M19 28l3 3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
   <symbol id="i-ppl" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="24" cy="15" r="6"/><circle cx="11" cy="19" r="4.5"/><circle cx="37" cy="19" r="4.5"/><path d="M13 40c0-7 5-12 11-12s11 5 11 12zM3 37c0-5 3.5-8 8-8 2 0 3.5.6 5 1.6M45 37c0-5-3.5-8-8-8-2 0-3.5.6-5 1.6"/></g></symbol>
   <symbol id="i-loc" viewBox="0 0 48 48"><path d="M24 44S38 30 38 19a14 14 0 0 0-28 0c0 11 14 25 14 25z" fill="currentColor"/><circle cx="24" cy="19" r="5.5" fill="#c81f9e"/></symbol>
+  <symbol id="i-coeur" viewBox="0 0 48 48"><path d="M24 41S7 30.5 7 18.5A9.5 9.5 0 0 1 24 13a9.5 9.5 0 0 1 17 5.5C41 30.5 24 41 24 41z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M16 24h5l2.5-4 3.5 8 2.5-4H33" fill="none" stroke="#fcd21f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-rays" viewBox="0 0 40 36"><g stroke="#fcd21f" stroke-width="5" stroke-linecap="round"><path d="M14 4l6 9M4 16l11 4M8 30l10-4"/></g></symbol>
 </svg>
 
@@ -372,6 +380,7 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
         <div class="v"><span class="ic"><svg><use href="#i-hand"/></svg></span><div><h3>Accueil</h3><p>Accompagner les nouveaux habitants et faciliter leur intégration.</p></div></div>
         <div class="v"><span class="ic"><svg style="color:#fff"><use href="#i-ppl"/></svg></span><div><h3>Convivialité</h3><p>Partager des moments simples et chaleureux, en toute bienveillance.</p></div></div>
         <div class="v"><span class="ic y"><svg><use href="#i-loc"/></svg></span><div><h3>Vie locale</h3><p>Découvrir Rouen et sa région à travers des sorties variées et accessibles à tous.</p></div></div>
+        <a class="v v-lien" href="/respect"><span class="ic"><svg style="color:#fff"><use href="#i-coeur"/></svg></span><div><h3>Respect et bienveillance</h3><p>Un climat de confiance pour tous, participants comme bénévoles.</p><span class="lire">Lire notre engagement <svg width="18" height="18" aria-hidden="true"><use href="#i-arr"/></svg></span></div></a>
       </div>
     </div>
   </section>
@@ -490,6 +499,7 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
     </div>
     <nav class="liens-ft" aria-label="Liens utiles">
       <a href="/installer">📱 Installer le site sur mon téléphone</a>
+      <a href="/respect">Respect et bienveillance</a>
       <a href="/mentions-legales">Mentions légales</a>
       <a href="/cgu">Conditions d'utilisation</a>
       <a href="/confidentialite">Confidentialité et RGPD</a>
