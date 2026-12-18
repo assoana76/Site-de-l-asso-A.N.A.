@@ -163,7 +163,8 @@ const schemaReunion = z.object({
     return d as Date;
   }),
   fin: z.string().nullable().optional().transform((s, ctx) => {
-    if (s === undefined || s === null || s === '') return null;
+    if (s === undefined) return undefined;
+    if (s === null || s === '') return null;
     const d = depuisSaisieParis(s);
     if (!d) ctx.addIssue({ code: 'custom', message: 'Date et heure de fin invalides' });
     return d as Date;
