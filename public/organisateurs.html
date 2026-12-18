@@ -82,6 +82,7 @@ th{color:var(--muted);font-weight:700;font-size:12.5px;text-transform:uppercase}
 .btn-fichier{position:relative;overflow:hidden}.btn-fichier input{position:absolute;inset:0;opacity:0;cursor:pointer}
 dialog{border:0;border-radius:16px;padding:20px;max-width:640px;width:calc(100% - 24px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(42,18,56,.45)}
+#selecteurDate{max-width:430px;width:calc(100% - 24px);padding:20px}#selecteurDate::backdrop{background:rgba(42,18,56,.58)}.cal-entete{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.cal-entete button{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 12px}.cal-grille{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal-jour{min-height:36px;border:0;border-radius:8px;background:#fff;cursor:pointer}.cal-jour.selectionne{background:var(--violet);color:#fff;font-weight:800}.cal-jour.aujourdhui{outline:1px solid var(--magenta)}.cal-semaine{font-size:12px;color:var(--muted);padding:5px 0}.cal-heure{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.cal-actions{display:flex;justify-content:space-between;align-items:center;margin-top:16px}.champ-date{display:flex;gap:8px}.champ-date input{min-width:0;flex:1;background:#faf8fc}.champ-date button{white-space:nowrap}
 #ecranConnexion{min-height:100vh;background:var(--degrade);padding:1px 16px}
 .connexion{max-width:400px;margin:60px auto;border-top:6px solid var(--jaune);box-shadow:0 18px 40px rgba(30,0,50,.35)}
 body.membre .org-seul{display:none!important}
@@ -135,6 +136,7 @@ body.membre .org-seul{display:none!important}
 </section>
 
 <dialog id="fenetre"><div id="fenetreCorps"></div></dialog>
+<dialog id="selecteurDate"><h2>Choisir la date et l’heure</h2><div class="cal-entete"><button type="button" id="moisPrecedent">‹</button><strong id="moisCourant"></strong><button type="button" id="moisSuivant">›</button></div><div class="cal-grille" id="joursSemaine"></div><div class="cal-grille" id="joursCalendrier"></div><div class="cal-heure"><label>Heure<input type="number" id="heureChoisie" min="0" max="23" value="12"></label><label>Minutes<input type="number" id="minuteChoisie" min="0" max="59" value="00"></label></div><div class="cal-actions"><button type="button" class="btn l" id="effacerDate">Effacer</button><button type="button" class="btn" id="validerDate">Valider</button></div></dialog>
 
 <script>
 {
@@ -163,6 +165,17 @@ async function api(chemin,opts={}){
 const msg=(el,texte,type='err')=>{el.innerHTML=texte?`<div class="msg ${type}" role="${type==='err'?'alert':'status'}">${esc(texte)}</div>`:''};
 function fenetre(html,large){$('#fenetreCorps').innerHTML=html;const d=$('#fenetre');d.style.maxWidth=large?'920px':'';if(!d.open)d.showModal();return d}
 function fermer(){const d=$('#fenetre');if(d.open)d.close()}
+let cibleDate=null,dateCalendrier=new Date(),dateSelectionnee=null;
+function dateDepuisValeur(v){if(!v)return null;const p=v.split('T'),a=p[0].split('-').map(Number),t=(p[1]||'12:00').split(':').map(Number);return new Date(a[0],a[1]-1,a[2],t[0]||0,t[1]||0)}
+function valeurDateLocale(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function afficherSelecteurDate(c){cibleDate=c;dateSelectionnee=dateDepuisValeur(c.value)||new Date();dateCalendrier=new Date(dateSelectionnee.getFullYear(),dateSelectionnee.getMonth(),1);$('#heureChoisie').value=String(dateSelectionnee.getHours()).padStart(2,'0');$('#minuteChoisie').value=String(dateSelectionnee.getMinutes()).padStart(2,'0');dessinerCalendrier();$('#selecteurDate').showModal()}
+function dessinerCalendrier(){const fmt=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'});$('#moisCourant').textContent=fmt.format(dateCalendrier);$('#joursSemaine').innerHTML=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(x=>'<div class="cal-semaine">'+x+'</div>').join('');const premier=new Date(dateCalendrier.getFullYear(),dateCalendrier.getMonth(),1),offset=(premier.getDay()+6)%7,nb=new Date(dateCalendrier.getFullYear(),dateCalendrier.getMonth()+1,0).getDate(),auj=new Date();let html=Array(offset).fill('<span></span>').join('');for(let j=1;j<=nb;j++){const sel=dateSelectionnee&&dateSelectionnee.getFullYear()===dateCalendrier.getFullYear()&&dateSelectionnee.getMonth()===dateCalendrier.getMonth()&&dateSelectionnee.getDate()===j;const today=j===auj.getDate()&&dateCalendrier.getMonth()===auj.getMonth()&&dateCalendrier.getFullYear()===auj.getFullYear();html+='<button type="button" class="cal-jour '+(sel?'selectionne ':'')+(today?'aujourdhui':'')+'" data-jour="'+j+'">'+j+'</button>'}$('#joursCalendrier').innerHTML=html;$('#joursCalendrier').querySelectorAll('[data-jour]').forEach(b=>b.onclick=()=>{dateSelectionnee=new Date(dateCalendrier.getFullYear(),dateCalendrier.getMonth(),Number(b.dataset.jour));dessinerCalendrier()})}
+$('#moisPrecedent').onclick=()=>{dateCalendrier.setMonth(dateCalendrier.getMonth()-1);dessinerCalendrier()};
+$('#moisSuivant').onclick=()=>{dateCalendrier.setMonth(dateCalendrier.getMonth()+1);dessinerCalendrier()};
+$('#effacerDate').onclick=()=>{if(cibleDate){cibleDate.value='';const b=document.querySelector('[data-date-cible="'+cibleDate.name+'"]');if(b)b.value='Aucune date choisie'}$('#selecteurDate').close()};
+$('#validerDate').onclick=()=>{if(!dateSelectionnee)return;dateSelectionnee.setHours(Math.max(0,Math.min(23,Number($('#heureChoisie').value)||0)),Math.max(0,Math.min(59,Number($('#minuteChoisie').value)||0)),0,0);cibleDate.value=valeurDateLocale(dateSelectionnee);const b=document.querySelector('[data-date-cible="'+cibleDate.name+'"]');if(b)b.value=dateSelectionnee.toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});$('#selecteurDate').close()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ouvrir-date]');if(b){const c=document.querySelector('[name="'+b.dataset.ouvrirDate+'"]');if(c)afficherSelecteurDate(c)}});
+
 document.addEventListener('click',e=>{if(e.target.closest('[data-fermer]'))fermer()});
 /** Confirmation dans une fenêtre du site (pas de boîte de dialogue du navigateur) */
 function confirmer(question,libelle='Confirmer',danger=true){
@@ -876,33 +889,16 @@ function formulaireReunion(r){
       <option value="reunion_bureau" ${r?.type==='reunion_bureau'?'selected':''}>Réunion de bureau</option>
       <option value="autre" ${r?.type==='autre'?'selected':''}>Autre</option>
     </select></label>
-    <div class="form2" style="align-items:end;grid-template-columns:1fr 1fr auto">
-    <label>Date et heure de début<input type="datetime-local" name="debut" required value="${dateInputReunion(r?.debut)}"></label>
-    <label>Date et heure de fin<input type="datetime-local" name="fin" value="${dateInputReunion(r?.fin)}"></label>
-    <button type="button" class="btn p l" id="validerDatesReunion" style="white-space:nowrap;align-self:end;margin-bottom:2px">Valider</button></div>
-    <div class="muet" id="etatDatesReunion" aria-live="polite" style="margin-top:5px">Après votre sélection, cliquez sur « Valider ».</div>
+    <div class="form2"><label>Date et heure de début<input type="hidden" name="debut" required value="${dateInputReunion(r?.debut)}"><span class="champ-date"><input type="text" readonly data-date-cible="debut" value="${r?.debut?esc(dateH(r.debut)):'Aucune date choisie'}"><button type="button" class="btn l p" data-ouvrir-date="debut">Choisir</button></span></label>
+    <label>Date et heure de fin<input type="hidden" name="fin" value="${dateInputReunion(r?.fin)}"><span class="champ-date"><input type="text" readonly data-date-cible="fin" value="${r?.fin?esc(dateH(r.fin)):'Aucune date choisie'}"><button type="button" class="btn l p" data-ouvrir-date="fin">Choisir</button></span></label></div>
     <label>Lieu<input name="lieu" maxlength="240" value="${esc(r?.lieu||'')}" placeholder="Adresse ou salle de réunion"></label>
     <label>Lien de visioconférence<input type="url" name="visio" maxlength="500" value="${esc(r?.visio||'')}" placeholder="https://..."></label>
     <label>Ordre du jour <span class="muet">(un sujet par ligne)</span><textarea name="ordreDuJour" rows="5" maxlength="3000" placeholder="Bilan des activités&#10;Prochaines sorties&#10;Questions diverses">${esc((r?.ordreDuJour||[]).join('\n'))}</textarea></label>
     <div id="msgReunion"></div><div class="ligne"><button class="btn" id="enregistrerReunion">Enregistrer</button><button type="button" class="btn l" data-fermer>Annuler</button></div>
   </form>`);
-  const formDates=$('#formReunion');
-  const debutDate=formDates.elements.debut,finDate=formDates.elements.fin;
-  const boutonDates=$('#validerDatesReunion'),etatDates=$('#etatDatesReunion');
-  let datesConfirmees=false;
-  const invaliderDates=()=>{datesConfirmees=false;etatDates.textContent='Dates modifiées : cliquez sur « Valider les dates et heures ».';
-    etatDates.style.color='';};
-  debutDate.addEventListener('change',invaliderDates);
-  finDate.addEventListener('change',invaliderDates);
-  boutonDates.onclick=()=>{
-    debutDate.blur();finDate.blur();
-    if(!debutDate.value){etatDates.textContent='Veuillez choisir une date et une heure de début.';debutDate.focus();return;}
-    if(finDate.value&&new Date(finDate.value)<new Date(debutDate.value)){etatDates.textContent='La fin doit être postérieure au début.';finDate.focus();return;}
-    datesConfirmees=true;etatDates.textContent='Dates et heures confirmées ✓';etatDates.style.color='#18794e';
-  };
   $('#formReunion').onsubmit=async e=>{
     e.preventDefault();const f=e.target;
-    if(!datesConfirmees){etatDates.textContent='Confirmez d’abord les dates et heures avec le bouton prévu.';boutonDates.focus();return;}
+    if(!f.debut.value){msg($('#msgReunion'),'Veuillez choisir une date et une heure de début.');return;}
     const d={titre:f.titre.value.trim(),type:f.type.value,debut:f.debut.value,fin:f.fin.value||null,lieu:f.lieu.value.trim(),visio:f.visio.value.trim(),ordreDuJour:f.ordreDuJour.value.split('\n').map(x=>x.trim()).filter(Boolean)};
     const bouton=$('#enregistrerReunion');bouton.disabled=true;bouton.textContent='Enregistrement…';
     try{
