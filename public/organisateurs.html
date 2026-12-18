@@ -878,13 +878,29 @@ function formulaireReunion(r){
     </select></label>
     <div class="form2"><label>Date et heure de début<input type="datetime-local" name="debut" required value="${dateInputReunion(r?.debut)}"></label>
     <label>Date et heure de fin<input type="datetime-local" name="fin" value="${dateInputReunion(r?.fin)}"></label></div>
+    <div class="ligne" style="align-items:center;margin-top:8px"><button type="button" class="btn p l" id="validerDatesReunion">Valider les dates et heures</button><span class="muet" id="etatDatesReunion" aria-live="polite">Après votre sélection, cliquez ici pour confirmer.</span></div>
     <label>Lieu<input name="lieu" maxlength="240" value="${esc(r?.lieu||'')}" placeholder="Adresse ou salle de réunion"></label>
     <label>Lien de visioconférence<input type="url" name="visio" maxlength="500" value="${esc(r?.visio||'')}" placeholder="https://..."></label>
     <label>Ordre du jour <span class="muet">(un sujet par ligne)</span><textarea name="ordreDuJour" rows="5" maxlength="3000" placeholder="Bilan des activités&#10;Prochaines sorties&#10;Questions diverses">${esc((r?.ordreDuJour||[]).join('\n'))}</textarea></label>
     <div id="msgReunion"></div><div class="ligne"><button class="btn" id="enregistrerReunion">Enregistrer</button><button type="button" class="btn l" data-fermer>Annuler</button></div>
   </form>`);
+  const formDates=$('#formReunion');
+  const debutDate=formDates.elements.debut,finDate=formDates.elements.fin;
+  const boutonDates=$('#validerDatesReunion'),etatDates=$('#etatDatesReunion');
+  let datesConfirmees=false;
+  const invaliderDates=()=>{datesConfirmees=false;etatDates.textContent='Dates modifiées : cliquez sur « Valider les dates et heures ».';
+    etatDates.style.color='';};
+  debutDate.addEventListener('change',invaliderDates);
+  finDate.addEventListener('change',invaliderDates);
+  boutonDates.onclick=()=>{
+    debutDate.blur();finDate.blur();
+    if(!debutDate.value){etatDates.textContent='Veuillez choisir une date et une heure de début.';debutDate.focus();return;}
+    if(finDate.value&&new Date(finDate.value)<new Date(debutDate.value)){etatDates.textContent='La fin doit être postérieure au début.';finDate.focus();return;}
+    datesConfirmees=true;etatDates.textContent='Dates et heures confirmées ✓';etatDates.style.color='#18794e';
+  };
   $('#formReunion').onsubmit=async e=>{
     e.preventDefault();const f=e.target;
+    if(!datesConfirmees){etatDates.textContent='Confirmez d’abord les dates et heures avec le bouton prévu.';boutonDates.focus();return;}
     const d={titre:f.titre.value.trim(),type:f.type.value,debut:f.debut.value,fin:f.fin.value||null,lieu:f.lieu.value.trim(),visio:f.visio.value.trim(),ordreDuJour:f.ordreDuJour.value.split('\n').map(x=>x.trim()).filter(Boolean)};
     const bouton=$('#enregistrerReunion');bouton.disabled=true;bouton.textContent='Enregistrement…';
     try{
