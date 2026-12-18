@@ -204,12 +204,14 @@ export async function archiverReunion(id: string) {
 
 /** Rappel unique la veille (fenêtre 24 h à 23 h avant le début). */
 export async function envoyerRappelsReunions(maintenant = Date.now()) {
-  const debut = Timestamp.fromMillis(maintenant + 23 * 60 * 60 * 1000);
-  const fin = Timestamp.fromMillis(maintenant + 24 * 60 * 60 * 1000);
-  const snap = await col().where('archivee', '==', false).where('debut', '>=', debut).where('debut', '<=', fin).get();
+  const borneBasse = maintenant + 23 * 60 * 60 * 1000;
+  const borneHaute = maintenant + 24 * 60 * 60 * 1000;
+  const snap = await col().where('archivee', '==', false).get();
   let rappels = 0;
   for (const d of snap.docs) {
     const r = d.data() as ReunionDoc;
+    const debutMs = r.debut.toMillis();
+    if (debutMs < borneBasse || debutMs > borneHaute) continue;
     const invites = await colInvites().where('reunionId', '==', d.id).get();
     for (const invite of invites.docs) {
       if (invite.data().reponse === 'absent') continue;
