@@ -839,14 +839,27 @@ VUES.reunions=async m=>{
     <div id="zoneReunion"></div>`;
   if($('#nouvelleReunion'))$('#nouvelleReunion').onclick=()=>formulaireReunion();
   m.querySelectorAll('[data-reunion]').forEach(b=>b.onclick=()=>afficherReunion(b.dataset.reunion));
+  m.querySelectorAll('[data-supprimer-reunion]').forEach(b=>b.onclick=async e=>{e.stopPropagation();await supprimerReunionUI(b.dataset.supprimerReunion)});
 };
 function carteReunion(r){
   const rep=r.reponses||{present:0,absent:0,en_attente:0};
-  return `<button class="carte" data-reunion="${esc(r.id)}" style="display:block;width:100%;text-align:left;margin:8px 0;cursor:pointer">
-    <div class="ligne esp"><strong>${esc(r.titre)}</strong><span class="badge">${esc(r.typeLibelle)}</span></div>
-    <div>${esc(dateH(r.debut))} · ${esc(r.lieu||'Lieu à préciser')}</div>
-    <div class="muet">${rep.present} présence(s) · ${rep.absent} absence(s) · ${rep.en_attente} réponse(s) attendue(s) · ${r.nbInvites} invité(s)</div>
-    <div class="muet">Votre réponse : ${r.maReponse==='present'?'Présent':r.maReponse==='absent'?'Absent':'En attente'}</div></button>`;
+  return `<div class="ligne" style="align-items:stretch;gap:6px;margin:8px 0">
+    <button class="carte" data-reunion="${esc(r.id)}" style="display:block;flex:1;min-width:0;text-align:left;margin:0;cursor:pointer">
+      <div class="ligne esp"><strong>${esc(r.titre)}</strong><span class="badge">${esc(r.typeLibelle)}</span></div>
+      <div>${esc(dateH(r.debut))} · ${esc(r.lieu||'Lieu à préciser')}</div>
+      <div class="muet">${rep.present} présence(s) · ${rep.absent} absence(s) · ${rep.en_attente} réponse(s) attendue(s) · ${r.nbInvites} invité(s)</div>
+      <div class="muet">Votre réponse : ${r.maReponse==='present'?'Présent':r.maReponse==='absent'?'Absent':'En attente'}</div>
+    </button>
+    ${estMembre()?'':`<button class="btn r" type="button" data-supprimer-reunion="${esc(r.id)}" style="align-self:center;white-space:nowrap">Supprimer</button>`}
+  </div>`;
+}
+async function supprimerReunionUI(id){
+  if(!await confirmer('Annuler cette réunion ? Un e-mail d’annulation sera envoyé à tous les invités, puis la réunion et ses réponses seront supprimées.','Annuler et supprimer'))return;
+  try{
+    const resultat=await api('reunions/'+encodeURIComponent(id),{method:'DELETE'});
+    alert(`Réunion supprimée. ${resultat.annulationsEnvoyees||0} e-mail(s) d’annulation envoyé(s).`);
+    aller('reunions');
+  }catch(e){alert(e.message)}
 }
 function dateInputReunion(iso){
   if(!iso)return '';
@@ -893,7 +906,7 @@ async function afficherReunion(id){
       <div class="ligne"><button class="btn p" id="reponsePresent">Je serai présent(e)</button><button class="btn l" id="reponseAbsent">Je serai absent(e)</button></div>
       <h3>Réponses des invités</h3><p class="muet">${r.invites.filter(x=>x.reponse==='present').length} présent(s) · ${r.invites.filter(x=>x.reponse==='absent').length} absent(s) · ${r.invites.filter(x=>x.reponse==='en_attente').length} sans réponse</p>
       <div class="tab-scroll"><table><tr><th>Compte</th><th>Rôle</th><th>Réponse</th></tr>${r.invites.map(x=>'<tr><td>'+esc(x.prenom)+'</td><td>'+esc(ROLES[x.role]||x.role)+'</td><td>'+ (x.reponse==='present'?'Présent':x.reponse==='absent'?'Absent':'En attente')+'</td></tr>').join('')}</table></div>
-      ${estMembre()?'':`<div class="ligne"><button class="btn p" id="modifierReunion">Modifier</button><button class="btn l" id="archiverReunion">Archiver</button></div>
+      ${estMembre()?'':`<div class="ligne"><button class="btn p" id="modifierReunion">Modifier</button><button class="btn r" id="supprimerReunion">Supprimer</button></div>
       <h3>Compte rendu</h3><textarea id="compteRendu" rows="6" maxlength="10000">${esc(r.compteRendu||'')}</textarea>
       <h3>Décisions et actions</h3><p class="muet">Une action par ligne, au format : décision | responsable | échéance (ex. : Réserver la salle | Laura | 15/01/2027).</p>
       <textarea id="decisionsReunion" rows="4" placeholder="Réserver la salle | Laura | 15/01/2027">${esc((r.decisions||[]).map(d=>[d.texte,d.responsable,d.echeance].join(' | ')).join('\n'))}</textarea>
@@ -906,7 +919,7 @@ async function afficherReunion(id){
     async function repondre(reponse){try{await api('reunions/'+encodeURIComponent(id)+'/reponse',{method:'POST',body:{reponse}});await afficherReunion(id)}catch(e){alert(e.message)}}
     if(!estMembre()){
       $('#modifierReunion').onclick=()=>formulaireReunion(r);
-      $('#archiverReunion').onclick=async()=>{if(!await confirmer('Archiver cette réunion ? Elle disparaîtra de la liste active, mais restera conservée dans les données.','Archiver'))return;try{await api('reunions/'+encodeURIComponent(id),{method:'DELETE'});aller('reunions')}catch(e){alert(e.message)}};
+      $('#supprimerReunion').onclick=()=>supprimerReunionUI(id);
       $('#enregistrerCR').onclick=async()=>{try{const decisions=$('#decisionsReunion').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|').map(x=>x.trim());return {texte:p[0]||'',responsable:p[1]||'',echeance:p[2]||''}});await api('reunions/'+encodeURIComponent(id),{method:'PATCH',body:{compteRendu:$('#compteRendu').value,decisions}});await afficherReunion(id)}catch(e){msg(z,e.message)}};
     }
   }catch(e){z.innerHTML='<div class="msg err">'+esc(e.message)+'</div>'}

@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { createHash, randomBytes } from 'node:crypto';
+
 import { Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 import { db } from './firebase-admin';
 import { envoyerEmail, h, mise_en_page, fournisseurEmail } from './email';
@@ -52,12 +54,14 @@ async function actifs() {
     .filter((o) => Boolean(o.email));
 }
 
-function contenuMail(r: ReunionDoc, rappel = false) {
+function contenuMail(r: ReunionDoc, token: string, rappel = false) {
   const date = texteParis(r.debut.toDate());
   const lieu = r.lieu || (r.visio ? 'En visioconférence' : 'À préciser');
   const sujets = (r.ordreDuJour ?? []).map((s) => `<li>${h(s)}</li>`).join('');
   const baseSite = process.env.SITE_URL || 'https://www.asso-ana.fr';
   const urlEspace = `${baseSite.endsWith('/') ? baseSite.slice(0, -1) : baseSite}/organisateurs#reunions`;
+  const urlPresent = `${baseSite.endsWith('/') ? baseSite.slice(0, -1) : baseSite}/reponse-reunion.html?token=${encodeURIComponent(token)}&reponse=present`;
+  const urlAbsent = `${baseSite.endsWith('/') ? baseSite.slice(0, -1) : baseSite}/reponse-reunion.html?token=${encodeURIComponent(token)}&reponse=absent`;
   const lien = r.visio ? `<p><strong>Visioconférence :</strong> <a href="${h(r.visio)}">${h(r.visio)}</a></p>` : '';
   return {
     sujet: `${rappel ? 'Rappel – ' : 'Convocation – '}${r.titre}`,
@@ -66,12 +70,12 @@ function contenuMail(r: ReunionDoc, rappel = false) {
       <p><strong>${h(r.titre)}</strong><br>${h(nomType[r.type] ?? 'Autre')}<br>${h(date)}</p>
       <p><strong>Lieu :</strong> ${h(lieu)}</p>${lien}
       ${sujets ? `<p><strong>Ordre du jour :</strong></p><ol>${sujets}</ol>` : ''}
-      <p>Merci d'indiquer votre présence ou votre absence dans l'espace organisateurs de l'ANA.</p><p><a href="${h(urlEspace)}">Accéder aux réunions de l'ANA</a></p>`),
+      <p>Merci de confirmer votre réponse en cliquant sur l'un des liens ci-dessous :</p><p><a href="${h(urlPresent)}" style="display:inline-block;padding:10px 16px;background:#198754;color:#fff;text-decoration:none;border-radius:6px">Je serai présent(e)</a> &nbsp; <a href="${h(urlAbsent)}" style="display:inline-block;padding:10px 16px;background:#6c757d;color:#fff;text-decoration:none;border-radius:6px">Je serai absent(e)</a></p><p><a href="${h(urlEspace)}">Consulter les réunions de l'ANA</a></p>`),
     texte: `Bonjour,\n\n${rappel ? 'Rappel de la réunion' : 'Vous êtes convié(e) à la réunion'} : ${r.titre}\n${date}\nLieu : ${lieu}\n${r.visio ? 'Visioconférence : ' + r.visio + '\n' : ''}\nOrdre du jour :\n${(r.ordreDuJour ?? []).map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nAccès à l'espace organisateurs : ${urlEspace}\n\nMerci de répondre à l'invitation.`,
   };
 }
 
-async function envoyerUneFois(inviteRef: DocumentReference, r: ReunionDoc, rappel: boolean): Promise<boolean> {
+async function envoyerUneFois(inviteRef: DocumentReference, r: ReunionDoc, token: string, rappel: boolean): Promise<boolean> {
   const champ = rappel ? 'rappelStatut' : 'convocationStatut';
   const dateChamp = rappel ? 'rappelEnvoyeLe' : 'convocationEnvoyeeLe';
   const claim = await db().runTransaction(async (tx) => {
@@ -87,7 +91,7 @@ async function envoyerUneFois(inviteRef: DocumentReference, r: ReunionDoc, rappe
     return false;
   }
   try {
-    const mail = contenuMail(r, rappel);
+    const mail = contenuMail(r, token, rappel);
     await envoyerEmail({ a: claim.email, nom: claim.nom, sujet: mail.sujet, html: mail.html, texte: mail.texte });
     await inviteRef.update({ [champ]: 'envoye', [dateChamp]: Timestamp.now(), [champ + 'Erreur']: null });
     return true;
@@ -122,12 +126,16 @@ export async function envoyerConvocations(id: string) {
   let echecs = 0;
   for (const o of comptes) {
     const inviteRef = colInvites().doc(inviteId(id, o.uid));
+    const token = randomBytes(32).toString('hex');
     await inviteRef.set({
       reunionId: id, uid: o.uid, prenom: o.prenom, email: o.email, role: o.role,
+      reponseToken: token,
+      reponseTokenHash: createHash('sha256').update(token).digest('hex'),
+      reponseTokenExpireLe: Timestamp.fromDate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)),
       reponse: 'en_attente', convocationStatut: 'a_envoyer',
       rappelStatut: 'a_envoyer', creeLe: Timestamp.now(),
     }, { merge: true });
-    if (await envoyerUneFois(inviteRef, r, false)) envoyees++;
+    if (await envoyerUneFois(inviteRef, r, token, false)) envoyees++;
     else echecs++;
   }
   return { invites: comptes.length, envoyees, echecs };
@@ -195,9 +203,76 @@ export async function modifierReunion(id: string, d: {
       const compte = await db().collection(COLLECTIONS.organisateurs).doc(String(invite.data().uid)).get();
       if (!compte.exists || compte.data()?.actif !== true || compte.data()?.supprime === true) continue;
       await invite.ref.update({ convocationStatut: 'a_envoyer', convocationEnvoyeeLe: null, rappelStatut: 'a_envoyer', rappelEnvoyeLe: null });
-      await envoyerUneFois(invite.ref, r, false);
+      await envoyerUneFois(invite.ref, r, String(invite.data().reponseToken ?? ''), false);
     }
   }
+}
+
+export async function annulerEtSupprimerReunion(id: string) {
+  const reunionRef = col().doc(id);
+  const reunionSnap = await reunionRef.get();
+  if (!reunionSnap.exists) throw new Error('Réunion introuvable.');
+  const reunion = reunionSnap.data() as ReunionDoc;
+  const invites = await colInvites().where('reunionId', '==', id).get();
+
+  // Envoie une annulation à chaque invité. Les envois déjà réussis ne sont pas répétés en cas de nouvel essai.
+  const erreurs: string[] = [];
+  for (const invite of invites.docs) {
+    const data = invite.data();
+    if (data.annulationStatut === 'envoye') continue;
+    const email = String(data.email ?? '').trim();
+    if (!email) {
+      erreurs.push(String(data.prenom ?? 'Invité') + ' : adresse e-mail absente');
+      continue;
+    }
+    try {
+      if (!fournisseurEmail()) throw new Error('Service e-mail non configuré');
+      const date = texteParis(reunion.debut.toDate());
+      const base = process.env.SITE_URL || 'https://www.asso-ana.fr';
+      const url = `${base.endsWith('/') ? base.slice(0, -1) : base}/organisateurs#reunions`;
+      const html = mise_en_page('Annulation de réunion', `
+        <p>Bonjour ${h(String(data.prenom ?? ''))},</p>
+        <p>Nous vous informons que la réunion suivante est annulée :</p>
+        <p><strong>${h(reunion.titre)}</strong><br>${h(nomType[reunion.type] ?? 'Autre')}<br>${h(date)}</p>
+        <p>La réunion a été supprimée par l’équipe organisatrice de l’A.N.A. Vous n’avez aucune autre démarche à effectuer.</p>
+        <p><a href="${h(url)}">Accéder à l’espace réunions de l’A.N.A.</a></p>`);
+      await envoyerEmail({
+        a: email, nom: String(data.prenom ?? ''), sujet: `Annulation – ${reunion.titre}`,
+        html, texte: `Bonjour ${String(data.prenom ?? '')},\\n\\nLa réunion « ${reunion.titre} » prévue le ${date} est annulée.\\n\\nL’équipe organisatrice de l’A.N.A.`,
+      });
+      await invite.ref.update({ annulationStatut: 'envoye', annulationEnvoyeeLe: Timestamp.now(), annulationErreur: null });
+    } catch (e) {
+      const erreur = e instanceof Error ? e.message : String(e);
+      await invite.ref.update({ annulationStatut: 'echec', annulationErreur: erreur.slice(0, 400) });
+      erreurs.push(String(data.prenom ?? email) + ' : ' + erreur);
+    }
+  }
+  if (erreurs.length) {
+    throw new Error(`La réunion n’a pas été supprimée : ${erreurs.length} e-mail(s) d’annulation n’ont pas pu être envoyés. Corrigez la configuration puis réessayez. ${erreurs.slice(0, 3).join(' ; ')}`);
+  }
+
+  // Supprime invitations et réunion uniquement après confirmation des envois.
+  for (let i = 0; i < invites.docs.length; i += 400) {
+    const batch = db().batch();
+    invites.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  await reunionRef.delete();
+  return { annulationsEnvoyees: invites.size };
+}
+
+export async function repondreAvecJeton(token: string, reponse: 'present' | 'absent') {
+  if (!/^[a-f0-9]{64}$/.test(token)) throw new Error('Ce lien de réponse est invalide.');
+  const hash = createHash('sha256').update(token).digest('hex');
+  const snap = await colInvites().where('reponseTokenHash', '==', hash).limit(1).get();
+  if (snap.empty) throw new Error('Ce lien de réponse est invalide ou a déjà été renouvelé.');
+  const invite = snap.docs[0];
+  const data = invite.data();
+  if (!data.reponseTokenExpireLe || data.reponseTokenExpireLe.toMillis() < Date.now()) throw new Error('Ce lien de réponse a expiré.');
+  const reunion = await col().doc(String(data.reunionId)).get();
+  if (!reunion.exists || reunion.data()?.archivee) throw new Error('Cette réunion n’est plus disponible.');
+  await invite.ref.update({ reponse, reponduLe: Timestamp.now() });
+  return { titre: String(reunion.data()?.titre ?? 'Réunion'), reponse };
 }
 
 export async function archiverReunion(id: string) {
@@ -219,7 +294,7 @@ export async function envoyerRappelsReunions(maintenant = Date.now()) {
       if (invite.data().reponse === 'absent') continue;
       const compte = await db().collection(COLLECTIONS.organisateurs).doc(String(invite.data().uid)).get();
       if (!compte.exists || compte.data()?.actif !== true || compte.data()?.supprime === true) continue;
-      await envoyerUneFois(invite.ref, r, true);
+      await envoyerUneFois(invite.ref, r, String(invite.data().reponseToken ?? ''), true);
       rappels++;
     }
   }
