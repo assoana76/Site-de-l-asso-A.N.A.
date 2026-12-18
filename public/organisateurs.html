@@ -875,7 +875,7 @@ function formulaireReunion(r){
     const d={titre:f.titre.value.trim(),type:f.type.value,debut:f.debut.value,fin:f.fin.value||null,lieu:f.lieu.value.trim(),visio:f.visio.value.trim(),ordreDuJour:f.ordreDuJour.value.split('\n').map(x=>x.trim()).filter(Boolean)};
     try{
       if(edition)await api('reunions/'+encodeURIComponent(r.id),{method:'PATCH',body:d});
-      else await api('reunions',{method:'POST',body:d});
+      else {const resultat=await api('reunions',{method:'POST',body:d});if(resultat.echecs)alert(`Réunion créée, mais ${resultat.echecs} convocation(s) n'ont pas été envoyées. Vérifiez la configuration e-mail dans Vercel.`)}
       fermer();aller('reunions');
     }catch(err){msg($('#msgReunion'),err.message)}
   };
