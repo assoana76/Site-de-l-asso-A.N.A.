@@ -833,20 +833,20 @@ VUES.reunions=async m=>{
   const {reunions}=await api('reunions');
   const aVenir=reunions.filter(r=>new Date(r.debut)>=new Date());
   const passees=reunions.filter(r=>new Date(r.debut)<new Date()).reverse();
-  m.innerHTML=\`<div class="ligne esp"><div><h1>Réunions d'équipe</h1><p class="muet">Organisez les assemblées générales, réunions de bureau et préparations de sorties.</p></div>\${estMembre()?'':'<button class="btn p j" id="nouvelleReunion">+ Créer une réunion</button>'}</div>
-    <div class="carte"><h2>À venir</h2><div id="reunionsAVenir">\${aVenir.map(carteReunion).join('')||'<p class="muet">Aucune réunion programmée.</p>'}</div></div>
-    <div class="carte"><h2>Historique</h2><div id="reunionsPassees">\${passees.map(carteReunion).join('')||'<p class="muet">Aucune réunion passée.</p>'}</div></div>
-    <div id="zoneReunion"></div>\`;
+  m.innerHTML=`<div class="ligne esp"><div><h1>Réunions d'équipe</h1><p class="muet">Organisez les assemblées générales, réunions de bureau et préparations de sorties.</p></div>${estMembre()?'':'<button class="btn p j" id="nouvelleReunion">+ Créer une réunion</button>'}</div>
+    <div class="carte"><h2>À venir</h2><div id="reunionsAVenir">${aVenir.map(carteReunion).join('')||'<p class="muet">Aucune réunion programmée.</p>'}</div></div>
+    <div class="carte"><h2>Historique</h2><div id="reunionsPassees">${passees.map(carteReunion).join('')||'<p class="muet">Aucune réunion passée.</p>'}</div></div>
+    <div id="zoneReunion"></div>`;
   if($('#nouvelleReunion'))$('#nouvelleReunion').onclick=()=>formulaireReunion();
   m.querySelectorAll('[data-reunion]').forEach(b=>b.onclick=()=>afficherReunion(b.dataset.reunion));
 };
 function carteReunion(r){
   const rep=r.reponses||{present:0,absent:0,en_attente:0};
-  return \`<button class="carte" data-reunion="\${esc(r.id)}" style="display:block;width:100%;text-align:left;margin:8px 0;cursor:pointer">
-    <div class="ligne esp"><strong>\${esc(r.titre)}</strong><span class="badge">\${esc(r.typeLibelle)}</span></div>
-    <div>\${esc(dateH(r.debut))} · \${esc(r.lieu||'Lieu à préciser')}</div>
-    <div class="muet">\${rep.present} présence(s) · \${rep.absent} absence(s) · \${rep.en_attente} réponse(s) attendue(s) · \${r.nbInvites} invité(s)</div>
-    <div class="muet">Votre réponse : \${r.maReponse==='present'?'Présent':r.maReponse==='absent'?'Absent':'En attente'}</div></button>\`;
+  return `<button class="carte" data-reunion="${esc(r.id)}" style="display:block;width:100%;text-align:left;margin:8px 0;cursor:pointer">
+    <div class="ligne esp"><strong>${esc(r.titre)}</strong><span class="badge">${esc(r.typeLibelle)}</span></div>
+    <div>${esc(dateH(r.debut))} · ${esc(r.lieu||'Lieu à préciser')}</div>
+    <div class="muet">${rep.present} présence(s) · ${rep.absent} absence(s) · ${rep.en_attente} réponse(s) attendue(s) · ${r.nbInvites} invité(s)</div>
+    <div class="muet">Votre réponse : ${r.maReponse==='present'?'Présent':r.maReponse==='absent'?'Absent':'En attente'}</div></button>`;
 }
 function dateInputReunion(iso){
   if(!iso)return '';
@@ -854,25 +854,25 @@ function dateInputReunion(iso){
 }
 function formulaireReunion(r){
   const edition=Boolean(r);
-  fenetre(\`<h2>\${edition?'Modifier la réunion':'Créer une réunion'}</h2>
+  fenetre(`<h2>${edition?'Modifier la réunion':'Créer une réunion'}</h2>
   <form id="formReunion">
-    <label>Titre<input name="titre" maxlength="140" required value="\${esc(r?.titre||'')}" placeholder="Ex. : Préparation de la sortie de printemps"></label>
+    <label>Titre<input name="titre" maxlength="140" required value="${esc(r?.titre||'')}" placeholder="Ex. : Préparation de la sortie de printemps"></label>
     <label>Type<select name="type">
-      <option value="assemblee_generale" \${r?.type==='assemblee_generale'?'selected':''}>Assemblée générale</option>
-      <option value="preparation_sorties" \${r?.type==='preparation_sorties'?'selected':''}>Préparation des sorties</option>
-      <option value="reunion_bureau" \${r?.type==='reunion_bureau'?'selected':''}>Réunion de bureau</option>
-      <option value="autre" \${r?.type==='autre'?'selected':''}>Autre</option>
+      <option value="assemblee_generale" ${r?.type==='assemblee_generale'?'selected':''}>Assemblée générale</option>
+      <option value="preparation_sorties" ${r?.type==='preparation_sorties'?'selected':''}>Préparation des sorties</option>
+      <option value="reunion_bureau" ${r?.type==='reunion_bureau'?'selected':''}>Réunion de bureau</option>
+      <option value="autre" ${r?.type==='autre'?'selected':''}>Autre</option>
     </select></label>
-    <div class="form2"><label>Date et heure de début<input type="datetime-local" name="debut" required value="\${dateInputReunion(r?.debut)}"></label>
-    <label>Date et heure de fin<input type="datetime-local" name="fin" value="\${dateInputReunion(r?.fin)}"></label></div>
-    <label>Lieu<input name="lieu" maxlength="240" value="\${esc(r?.lieu||'')}" placeholder="Adresse ou salle de réunion"></label>
-    <label>Lien de visioconférence<input type="url" name="visio" maxlength="500" value="\${esc(r?.visio||'')}" placeholder="https://..."></label>
-    <label>Ordre du jour <span class="muet">(un sujet par ligne)</span><textarea name="ordreDuJour" rows="5" maxlength="3000" placeholder="Bilan des activités&#10;Prochaines sorties&#10;Questions diverses">\${esc((r?.ordreDuJour||[]).join('\\n'))}</textarea></label>
+    <div class="form2"><label>Date et heure de début<input type="datetime-local" name="debut" required value="${dateInputReunion(r?.debut)}"></label>
+    <label>Date et heure de fin<input type="datetime-local" name="fin" value="${dateInputReunion(r?.fin)}"></label></div>
+    <label>Lieu<input name="lieu" maxlength="240" value="${esc(r?.lieu||'')}" placeholder="Adresse ou salle de réunion"></label>
+    <label>Lien de visioconférence<input type="url" name="visio" maxlength="500" value="${esc(r?.visio||'')}" placeholder="https://..."></label>
+    <label>Ordre du jour <span class="muet">(un sujet par ligne)</span><textarea name="ordreDuJour" rows="5" maxlength="3000" placeholder="Bilan des activités&#10;Prochaines sorties&#10;Questions diverses">${esc((r?.ordreDuJour||[]).join('\n'))}</textarea></label>
     <div id="msgReunion"></div><div class="ligne"><button class="btn">Enregistrer</button><button type="button" class="btn l" data-fermer>Annuler</button></div>
-  </form>\`);
+  </form>`);
   $('#formReunion').onsubmit=async e=>{
     e.preventDefault();const f=e.target;
-    const d={titre:f.titre.value.trim(),type:f.type.value,debut:f.debut.value,fin:f.fin.value||null,lieu:f.lieu.value.trim(),visio:f.visio.value.trim(),ordreDuJour:f.ordreDuJour.value.split('\\n').map(x=>x.trim()).filter(Boolean)};
+    const d={titre:f.titre.value.trim(),type:f.type.value,debut:f.debut.value,fin:f.fin.value||null,lieu:f.lieu.value.trim(),visio:f.visio.value.trim(),ordreDuJour:f.ordreDuJour.value.split('\n').map(x=>x.trim()).filter(Boolean)};
     try{
       if(edition)await api('reunions/'+encodeURIComponent(r.id),{method:'PATCH',body:d});
       else await api('reunions',{method:'POST',body:d});
@@ -885,17 +885,17 @@ async function afficherReunion(id){
   try{
     const {reunion:r}=await api('reunions/'+encodeURIComponent(id));
     const rep=r.maReponse;
-    z.innerHTML=\`<div class="carte">
-      <div class="ligne esp"><div><span class="badge">\${esc(r.typeLibelle)}</span><h2>\${esc(r.titre)}</h2></div><button class="btn l p" id="retourReunions">Fermer</button></div>
-      <p><strong>Date :</strong> \${esc(dateH(r.debut))}\${r.fin?' – '+esc(dateH(r.fin)):''}<br><strong>Lieu :</strong> \${esc(r.lieu||'À préciser')}\${r.visio?'<br><strong>Visioconférence :</strong> <a href="'+esc(r.visio)+'" target="_blank" rel="noopener">Rejoindre</a>':''}</p>
-      <h3>Ordre du jour</h3><ol>\${r.ordreDuJour.map(x=>'<li>'+esc(x)+'</li>').join('')||'<li class="muet">Non renseigné</li>'}</ol>
-      <div class="ligne"><strong>Votre réponse :</strong> \${rep==='present'?'Présent':rep==='absent'?'Absent':'En attente'}</div>
+    z.innerHTML=`<div class="carte">
+      <div class="ligne esp"><div><span class="badge">${esc(r.typeLibelle)}</span><h2>${esc(r.titre)}</h2></div><button class="btn l p" id="retourReunions">Fermer</button></div>
+      <p><strong>Date :</strong> ${esc(dateH(r.debut))}${r.fin?' – '+esc(dateH(r.fin)):''}<br><strong>Lieu :</strong> ${esc(r.lieu||'À préciser')}${r.visio?'<br><strong>Visioconférence :</strong> <a href="'+esc(r.visio)+'" target="_blank" rel="noopener">Rejoindre</a>':''}</p>
+      <h3>Ordre du jour</h3><ol>${r.ordreDuJour.map(x=>'<li>'+esc(x)+'</li>').join('')||'<li class="muet">Non renseigné</li>'}</ol>
+      <div class="ligne"><strong>Votre réponse :</strong> ${rep==='present'?'Présent':rep==='absent'?'Absent':'En attente'}</div>
       <div class="ligne"><button class="btn p" id="reponsePresent">Je serai présent(e)</button><button class="btn l" id="reponseAbsent">Je serai absent(e)</button></div>
-      <h3>Réponses des invités</h3><p class="muet">\${r.invites.filter(x=>x.reponse==='present').length} présent(s) · \${r.invites.filter(x=>x.reponse==='absent').length} absent(s) · \${r.invites.filter(x=>x.reponse==='en_attente').length} sans réponse</p>
-      <div class="tab-scroll"><table><tr><th>Compte</th><th>Rôle</th><th>Réponse</th></tr>\${r.invites.map(x=>'<tr><td>'+esc(x.prenom)+'</td><td>'+esc(ROLES[x.role]||x.role)+'</td><td>'+ (x.reponse==='present'?'Présent':x.reponse==='absent'?'Absent':'En attente')+'</td></tr>').join('')}</table></div>
-      \${estMembre()?'':\`<div class="ligne"><button class="btn p" id="modifierReunion">Modifier</button><button class="btn l" id="archiverReunion">Archiver</button></div>
-      <h3>Compte rendu</h3><textarea id="compteRendu" rows="6" maxlength="10000">\${esc(r.compteRendu||'')}</textarea><button class="btn p" id="enregistrerCR">Enregistrer le compte rendu</button>\`}
-    </div>\`;
+      <h3>Réponses des invités</h3><p class="muet">${r.invites.filter(x=>x.reponse==='present').length} présent(s) · ${r.invites.filter(x=>x.reponse==='absent').length} absent(s) · ${r.invites.filter(x=>x.reponse==='en_attente').length} sans réponse</p>
+      <div class="tab-scroll"><table><tr><th>Compte</th><th>Rôle</th><th>Réponse</th></tr>${r.invites.map(x=>'<tr><td>'+esc(x.prenom)+'</td><td>'+esc(ROLES[x.role]||x.role)+'</td><td>'+ (x.reponse==='present'?'Présent':x.reponse==='absent'?'Absent':'En attente')+'</td></tr>').join('')}</table></div>
+      ${estMembre()?'':`<div class="ligne"><button class="btn p" id="modifierReunion">Modifier</button><button class="btn l" id="archiverReunion">Archiver</button></div>
+      <h3>Compte rendu</h3><textarea id="compteRendu" rows="6" maxlength="10000">${esc(r.compteRendu||'')}</textarea><button class="btn p" id="enregistrerCR">Enregistrer le compte rendu</button>`}
+    </div>`;
     $('#retourReunions').onclick=()=>{$('#zoneReunion').innerHTML=''};
     $('#reponsePresent').onclick=()=>repondre('present');
     $('#reponseAbsent').onclick=()=>repondre('absent');
