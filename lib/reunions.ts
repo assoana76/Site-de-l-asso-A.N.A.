@@ -208,12 +208,57 @@ export async function modifierReunion(id: string, d: {
   }
 }
 
-export async function supprimerReunion(id: string) {
+export async function annulerEtSupprimerReunion(id: string) {
+  const reunionRef = col().doc(id);
+  const reunionSnap = await reunionRef.get();
+  if (!reunionSnap.exists) throw new Error('Réunion introuvable.');
+  const reunion = reunionSnap.data() as ReunionDoc;
   const invites = await colInvites().where('reunionId', '==', id).get();
-  const batch = db().batch();
-  invites.docs.forEach((d) => batch.delete(d.ref));
-  batch.delete(col().doc(id));
-  await batch.commit();
+
+  // Envoie une annulation à chaque invité. Les envois déjà réussis ne sont pas répétés en cas de nouvel essai.
+  const erreurs: string[] = [];
+  for (const invite of invites.docs) {
+    const data = invite.data();
+    if (data.annulationStatut === 'envoye') continue;
+    const email = String(data.email ?? '').trim();
+    if (!email) {
+      erreurs.push(String(data.prenom ?? 'Invité') + ' : adresse e-mail absente');
+      continue;
+    }
+    try {
+      if (!fournisseurEmail()) throw new Error('Service e-mail non configuré');
+      const date = texteParis(reunion.debut.toDate());
+      const base = process.env.SITE_URL || 'https://www.asso-ana.fr';
+      const url = `${base.endsWith('/') ? base.slice(0, -1) : base}/organisateurs#reunions`;
+      const html = mise_en_page('Annulation de réunion', `
+        <p>Bonjour ${h(String(data.prenom ?? ''))},</p>
+        <p>Nous vous informons que la réunion suivante est annulée :</p>
+        <p><strong>${h(reunion.titre)}</strong><br>${h(nomType[reunion.type] ?? 'Autre')}<br>${h(date)}</p>
+        <p>La réunion a été supprimée par l’équipe organisatrice de l’A.N.A. Vous n’avez aucune autre démarche à effectuer.</p>
+        <p><a href="${h(url)}">Accéder à l’espace réunions de l’A.N.A.</a></p>`);
+      await envoyerEmail({
+        a: email, nom: String(data.prenom ?? ''), sujet: `Annulation – ${reunion.titre}`,
+        html, texte: `Bonjour ${String(data.prenom ?? '')},\\n\\nLa réunion « ${reunion.titre} » prévue le ${date} est annulée.\\n\\nL’équipe organisatrice de l’A.N.A.`,
+      });
+      await invite.ref.update({ annulationStatut: 'envoye', annulationEnvoyeeLe: Timestamp.now(), annulationErreur: null });
+    } catch (e) {
+      const erreur = e instanceof Error ? e.message : String(e);
+      await invite.ref.update({ annulationStatut: 'echec', annulationErreur: erreur.slice(0, 400) });
+      erreurs.push(String(data.prenom ?? email) + ' : ' + erreur);
+    }
+  }
+  if (erreurs.length) {
+    throw new Error(`La réunion n’a pas été supprimée : ${erreurs.length} e-mail(s) d’annulation n’ont pas pu être envoyés. Corrigez la configuration puis réessayez. ${erreurs.slice(0, 3).join(' ; ')}`);
+  }
+
+  // Supprime invitations et réunion uniquement après confirmation des envois.
+  for (let i = 0; i < invites.docs.length; i += 400) {
+    const batch = db().batch();
+    invites.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  await reunionRef.delete();
+  return { annulationsEnvoyees: invites.size };
 }
 
 export async function repondreAvecJeton(token: string, reponse: 'present' | 'absent') {
