@@ -893,7 +893,7 @@ async function afficherReunion(id){
       <div class="ligne"><button class="btn p" id="reponsePresent">Je serai présent(e)</button><button class="btn l" id="reponseAbsent">Je serai absent(e)</button></div>
       <h3>Réponses des invités</h3><p class="muet">${r.invites.filter(x=>x.reponse==='present').length} présent(s) · ${r.invites.filter(x=>x.reponse==='absent').length} absent(s) · ${r.invites.filter(x=>x.reponse==='en_attente').length} sans réponse</p>
       <div class="tab-scroll"><table><tr><th>Compte</th><th>Rôle</th><th>Réponse</th></tr>${r.invites.map(x=>'<tr><td>'+esc(x.prenom)+'</td><td>'+esc(ROLES[x.role]||x.role)+'</td><td>'+ (x.reponse==='present'?'Présent':x.reponse==='absent'?'Absent':'En attente')+'</td></tr>').join('')}</table></div>
-      ${estMembre()?'':`<div class="ligne"><button class="btn p" id="modifierReunion">Modifier</button><button class="btn l" id="archiverReunion">Archiver</button></div>
+      ${estMembre()?'':`<div class="ligne"><button class="btn p" id="modifierReunion">Modifier</button><button class="btn l" id="archiverReunion">Archiver</button><button class="btn r" id="supprimerReunion">Supprimer</button></div>
       <h3>Compte rendu</h3><textarea id="compteRendu" rows="6" maxlength="10000">${esc(r.compteRendu||'')}</textarea>
       <h3>Décisions et actions</h3><p class="muet">Une action par ligne, au format : décision | responsable | échéance (ex. : Réserver la salle | Laura | 15/01/2027).</p>
       <textarea id="decisionsReunion" rows="4" placeholder="Réserver la salle | Laura | 15/01/2027">${esc((r.decisions||[]).map(d=>[d.texte,d.responsable,d.echeance].join(' | ')).join('\n'))}</textarea>
@@ -907,6 +907,7 @@ async function afficherReunion(id){
     if(!estMembre()){
       $('#modifierReunion').onclick=()=>formulaireReunion(r);
       $('#archiverReunion').onclick=async()=>{if(!await confirmer('Archiver cette réunion ? Elle disparaîtra de la liste active, mais restera conservée dans les données.','Archiver'))return;try{await api('reunions/'+encodeURIComponent(id),{method:'DELETE'});aller('reunions')}catch(e){alert(e.message)}};
+      $('#supprimerReunion').onclick=async()=>{if(!await confirmer('Supprimer définitivement cette réunion et toutes ses invitations et réponses ? Cette action est irréversible.','Supprimer définitivement'))return;try{await api('reunions/'+encodeURIComponent(id),{method:'DELETE'});aller('reunions')}catch(e){alert(e.message)}};
       $('#enregistrerCR').onclick=async()=>{try{const decisions=$('#decisionsReunion').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|').map(x=>x.trim());return {texte:p[0]||'',responsable:p[1]||'',echeance:p[2]||''}});await api('reunions/'+encodeURIComponent(id),{method:'PATCH',body:{compteRendu:$('#compteRendu').value,decisions}});await afficherReunion(id)}catch(e){msg(z,e.message)}};
     }
   }catch(e){z.innerHTML='<div class="msg err">'+esc(e.message)+'</div>'}
