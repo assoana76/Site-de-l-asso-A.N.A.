@@ -66,7 +66,8 @@ function contenuMail(r: ReunionDoc, rappel = false) {
   const date = texteParis(r.debut.toDate());
   const lieu = r.lieu || (r.visio ? 'En visioconférence' : 'À préciser');
   const sujets = (r.ordreDuJour ?? []).map((s) => `<li>${h(s)}</li>`).join('');
-  const urlEspace = `${(process.env.SITE_URL || 'https://www.asso-ana.fr').replace(/\\/$/, '')}/organisateurs#reunions`;
+  const baseSite = process.env.SITE_URL || 'https://www.asso-ana.fr';
+  const urlEspace = `${baseSite.endsWith('/') ? baseSite.slice(0, -1) : baseSite}/organisateurs#reunions`;
   const lien = r.visio ? `<p><strong>Visioconférence :</strong> <a href="${h(r.visio)}">${h(r.visio)}</a></p>` : '';
   return {
     sujet: `${rappel ? 'Rappel – ' : 'Convocation – '}${r.titre}`,
