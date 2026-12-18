@@ -19,7 +19,7 @@ import { oublierEnvoi } from '@/lib/envois';
 import { creerArticle, modifierArticle, supprimerArticle, tousLesArticles } from '@/lib/articles';
 import { statistiques } from '@/lib/evaluations';
 import { envoyerQuestionnairesMaintenant } from '@/lib/taches';
-import { archiverReunion, creerReunion, listerReunions, lireReunion, modifierReunion, repondreReunion, supprimerReunion } from '@/lib/reunions';
+import { creerReunion, listerReunions, lireReunion, modifierReunion, repondreReunion, supprimerReunion } from '@/lib/reunions';
 import { db } from '@/lib/firebase-admin';
 import { commenterIdee, creerIdee, listerIdees, modifierIdee, supprimerCommentaireIdee, supprimerIdee } from '@/lib/idees';
 import { journaliser } from '@/lib/journal';
