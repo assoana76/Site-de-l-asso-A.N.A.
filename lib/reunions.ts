@@ -145,9 +145,9 @@ export async function listerReunions(uid: string) {
       const k = x.data().reponse as keyof typeof reponses;
       if (k in reponses) reponses[k]++;
     }
-    return { ...details(r, d.id), maReponse: moi?.reponse ?? 'en_attente', reponses, nbInvites: invites.size };
+    if (!moi) return null;\n    return { ...details(r, d.id), maReponse: moi.reponse ?? 'en_attente', reponses, nbInvites: invites.size };
   }));
-  return reunions.sort((a, b) => a.debut.localeCompare(b.debut));
+  return reunions.filter((r): r is NonNullable<typeof r> => r !== null).sort((a, b) => a.debut.localeCompare(b.debut));
 }
 
 export async function lireReunion(id: string, uid: string) {
