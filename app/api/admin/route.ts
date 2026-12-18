@@ -19,7 +19,7 @@ import { oublierEnvoi } from '@/lib/envois';
 import { creerArticle, modifierArticle, supprimerArticle, tousLesArticles } from '@/lib/articles';
 import { statistiques } from '@/lib/evaluations';
 import { envoyerQuestionnairesMaintenant } from '@/lib/taches';
-import { archiverReunion, creerReunion, listerReunions, lireReunion, modifierReunion, repondreReunion } from '@/lib/reunions';
+import { archiverReunion, creerReunion, listerReunions, lireReunion, modifierReunion, repondreReunion, supprimerReunion } from '@/lib/reunions';
 import { db } from '@/lib/firebase-admin';
 import { commenterIdee, creerIdee, listerIdees, modifierIdee, supprimerCommentaireIdee, supprimerIdee } from '@/lib/idees';
 import { journaliser } from '@/lib/journal';
@@ -293,8 +293,8 @@ const routes: Route[] = [
     methode: 'DELETE',
     motif: 'reunions/:id',
     f: async ({ p, org }) => {
-      await archiverReunion(p[0]);
-      await journaliser(org.uid, 'archivage_reunion', `reunions/${p[0]}`);
+      await supprimerReunion(p[0]);
+      await journaliser(org.uid, 'suppression_reunion', `reunions/${p[0]}`);
       return json({ ok: true });
     },
   },
