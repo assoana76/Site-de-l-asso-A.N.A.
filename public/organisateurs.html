@@ -876,9 +876,11 @@ function formulaireReunion(r){
       <option value="reunion_bureau" ${r?.type==='reunion_bureau'?'selected':''}>Réunion de bureau</option>
       <option value="autre" ${r?.type==='autre'?'selected':''}>Autre</option>
     </select></label>
-    <div class="form2"><label>Date et heure de début<input type="datetime-local" name="debut" required value="${dateInputReunion(r?.debut)}"></label>
-    <label>Date et heure de fin<input type="datetime-local" name="fin" value="${dateInputReunion(r?.fin)}"></label></div>
-    <div class="ligne" style="align-items:center;margin-top:8px"><button type="button" class="btn p l" id="validerDatesReunion">Valider les dates et heures</button><span class="muet" id="etatDatesReunion" aria-live="polite">Après votre sélection, cliquez ici pour confirmer.</span></div>
+    <div class="form2" style="align-items:end;grid-template-columns:1fr 1fr auto">
+    <label>Date et heure de début<input type="datetime-local" name="debut" required value="${dateInputReunion(r?.debut)}"></label>
+    <label>Date et heure de fin<input type="datetime-local" name="fin" value="${dateInputReunion(r?.fin)}"></label>
+    <button type="button" class="btn p l" id="validerDatesReunion" style="white-space:nowrap;align-self:end;margin-bottom:2px">Valider</button></div>
+    <div class="muet" id="etatDatesReunion" aria-live="polite" style="margin-top:5px">Après votre sélection, cliquez sur « Valider ».</div>
     <label>Lieu<input name="lieu" maxlength="240" value="${esc(r?.lieu||'')}" placeholder="Adresse ou salle de réunion"></label>
     <label>Lien de visioconférence<input type="url" name="visio" maxlength="500" value="${esc(r?.visio||'')}" placeholder="https://..."></label>
     <label>Ordre du jour <span class="muet">(un sujet par ligne)</span><textarea name="ordreDuJour" rows="5" maxlength="3000" placeholder="Bilan des activités&#10;Prochaines sorties&#10;Questions diverses">${esc((r?.ordreDuJour||[]).join('\n'))}</textarea></label>
