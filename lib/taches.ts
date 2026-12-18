@@ -89,7 +89,9 @@ export async function executerTaches() {
     .where('debut', '<=', Timestamp.fromMillis(ctx.maintenant + 30 * H))
     .get();
   for (const docS of sortiesSnap.docs) await traiterSortie(docS.id, docS.data(), ctx, false);
-  const reunions = await envoyerRappelsReunions(ctx.maintenant);\n  bilan.rappelsReunions = reunions.rappels;\n  bilan.purge = await purgeQuotidienne(ctx.p.conservationMois);
+  const reunions = await envoyerRappelsReunions(ctx.maintenant);
+  bilan.rappelsReunions = reunions.rappels;
+  bilan.purge = await purgeQuotidienne(ctx.p.conservationMois);
   return { sortiesExaminees: sortiesSnap.size, ...bilan };
 }
 
