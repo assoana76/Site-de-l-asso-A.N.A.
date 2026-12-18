@@ -19,7 +19,7 @@ import { oublierEnvoi } from '@/lib/envois';
 import { creerArticle, modifierArticle, supprimerArticle, tousLesArticles } from '@/lib/articles';
 import { statistiques } from '@/lib/evaluations';
 import { envoyerQuestionnairesMaintenant } from '@/lib/taches';
-import { archiverReunion, creerReunion, listerReunions, lireReunion, modifierReunion, repondreReunion, type TypeReunion } from '@/lib/reunions';
+import { archiverReunion, creerReunion, listerReunions, lireReunion, modifierReunion, repondreReunion } from '@/lib/reunions';
 import { db } from '@/lib/firebase-admin';
 import { commenterIdee, creerIdee, listerIdees, modifierIdee, supprimerCommentaireIdee, supprimerIdee } from '@/lib/idees';
 import { journaliser } from '@/lib/journal';
@@ -265,7 +265,7 @@ const routes: Route[] = [
     f: async (c) => {
       const d = await lireCorps(c, schemaReunion);
       if (d.fin && d.fin.getTime() < d.debut.getTime()) throw new ErreurSuivi("L'heure de fin doit être postérieure au début.");
-      const id = await creerReunion(d, c.org.uid);
+      const id = await creerReunion({ ...d, fin: d.fin ?? null }, c.org.uid);
       await journaliser(c.org.uid, 'creation_reunion', `reunions/${id}`, { titre: d.titre });
       return json({ id }, 201);
     },
