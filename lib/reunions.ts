@@ -7,7 +7,6 @@ import { texteParis } from './dates';
 import { COLLECTIONS, type Organisateur } from './modele';
 
 export type TypeReunion = 'assemblee_generale' | 'preparation_sorties' | 'reunion_bureau' | 'autre';
-export type StatutReponse = 'en_attente' | 'present' | 'absent';
 
 type ReunionDoc = {
   titre: string;
@@ -34,15 +33,6 @@ const nomType: Record<TypeReunion, string> = {
   reunion_bureau: 'Réunion de bureau',
   autre: 'Autre',
 };
-
-function lireDate(v: unknown): Date | null {
-  if (v instanceof Date && Number.isFinite(v.getTime())) return v;
-  if (typeof v === 'string') {
-    const d = new Date(v);
-    return Number.isFinite(d.getTime()) ? d : null;
-  }
-  return null;
-}
 
 function details(d: ReunionDoc, id: string) {
   return {
@@ -157,7 +147,7 @@ export async function listerReunions(uid: string) {
     if (!moi) return null;
     return { ...details(r, d.id), maReponse: moi.reponse ?? 'en_attente', reponses, nbInvites: invites.size };
   }));
-  return reunions.filter((r): r is NonNullable<typeof r> => r !== null).sort((a, b) => a.debut.localeCompare(b.debut));
+  return reunions.filter((r) => r !== null).sort((a, b) => a.debut.localeCompare(b.debut));
 }
 
 export async function lireReunion(id: string, uid: string) {
@@ -202,6 +192,8 @@ export async function modifierReunion(id: string, d: {
     const r = fresh.data() as ReunionDoc;
     const invites = await colInvites().where('reunionId', '==', id).get();
     for (const invite of invites.docs) {
+      const compte = await db().collection(COLLECTIONS.organisateurs).doc(String(invite.data().uid)).get();
+      if (!compte.exists || compte.data()?.actif !== true || compte.data()?.supprime === true) continue;
       await invite.ref.update({ convocationStatut: 'a_envoyer', convocationEnvoyeeLe: null, rappelStatut: 'a_envoyer', rappelEnvoyeLe: null });
       await envoyerUneFois(invite.ref, r, false);
     }
@@ -225,6 +217,8 @@ export async function envoyerRappelsReunions(maintenant = Date.now()) {
     const invites = await colInvites().where('reunionId', '==', d.id).get();
     for (const invite of invites.docs) {
       if (invite.data().reponse === 'absent') continue;
+      const compte = await db().collection(COLLECTIONS.organisateurs).doc(String(invite.data().uid)).get();
+      if (!compte.exists || compte.data()?.actif !== true || compte.data()?.supprime === true) continue;
       await envoyerUneFois(invite.ref, r, true);
       rappels++;
     }
