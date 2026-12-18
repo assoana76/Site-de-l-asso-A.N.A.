@@ -113,7 +113,10 @@ export async function creerReunion(d: {
   };
   await ref.set(r);
   const invitations = await preparerConvocations(ref.id);
-  return { id: ref.id, ...invitations, enFiexport async function preparerConvocations(id: string) {
+  return { id: ref.id, ...invitations, enFileAttente: true };
+}
+
+export async function preparerConvocations(id: string) {
   const comptes = await actifs();
   const maintenant = Timestamp.now();
   const batch = db().batch();
@@ -152,8 +155,6 @@ export async function envoyerConvocations(id: string) {
   return { invites: invites.size, envoyees, echecs };
 }
 
-nvoyees, echecs };
-}
 
 export async function listerReunions(uid: string) {
   const snap = await col().where('archivee', '==', false).get();
