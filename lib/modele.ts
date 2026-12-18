@@ -23,6 +23,7 @@ export const COLLECTIONS = {
   photos: 'photos', // photos des sorties (stockées dans Firestore, servies par /api/photos/<id>)
   discussions: 'discussions', // messages échangés dans la discussion de chaque sortie
   articles: 'articles', // articles des rubriques « L'agglomération de Rouen » et « Les bons plans »
+  reunions: 'reunions', // réunions d'équipe et sous-collection des invitations
 } as const;
 
 /* ------------------------------------------------------------------ */
