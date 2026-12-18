@@ -1,0 +1,221 @@
+import 'server-only';
+
+import { Timestamp } from 'firebase-admin/firestore';
+import { db } from './firebase-admin';
+import { envoyerEmail, h, mise_en_page, fournisseurEmail } from './email';
+import { texteParis } from './dates';
+import { COLLECTIONS, type Organisateur } from './modele';
+
+export type TypeReunion = 'assemblee_generale' | 'preparation_sorties' | 'reunion_bureau' | 'autre';
+export type StatutReponse = 'en_attente' | 'present' | 'absent';
+
+type ReunionDoc = {
+  titre: string;
+  type: TypeReunion;
+  debut: Timestamp;
+  fin: Timestamp | null;
+  lieu: string;
+  visio: string;
+  ordreDuJour: string[];
+  compteRendu: string;
+  decisions: { texte: string; responsable: string; echeance: string }[];
+  creePar: string;
+  creeLe: Timestamp;
+  modifieLe: Timestamp;
+  archivee: boolean;
+};
+
+const col = () => db().collection('reunions');
+const nomType: Record<TypeReunion, string> = {
+  assemblee_generale: 'Assemblée générale',
+  preparation_sorties: 'Préparation des sorties',
+  reunion_bureau: 'Réunion de bureau',
+  autre: 'Autre',
+};
+
+function lireDate(v: unknown): Date | null {
+  if (v instanceof Date && Number.isFinite(v.getTime())) return v;
+  if (typeof v === 'string') {
+    const d = new Date(v);
+    return Number.isFinite(d.getTime()) ? d : null;
+  }
+  return null;
+}
+
+function details(d: ReunionDoc, id: string) {
+  return {
+    id, titre: d.titre, type: d.type, typeLibelle: nomType[d.type] ?? 'Autre',
+    debut: d.debut.toDate().toISOString(), fin: d.fin?.toDate().toISOString() ?? null,
+    lieu: d.lieu, visio: d.visio, ordreDuJour: d.ordreDuJour ?? [],
+    compteRendu: d.compteRendu ?? '', decisions: d.decisions ?? [],
+    archivee: Boolean(d.archivee),
+  };
+}
+
+async function actifs() {
+  const snap = await db().collection(COLLECTIONS.organisateurs).where('actif', '==', true).get();
+  return snap.docs
+    .filter((d) => !d.data().supprime && ['admin', 'organisateur', 'membre'].includes(String(d.data().role)))
+    .map((d) => ({ uid: d.id, ...(d.data() as Organisateur) }))
+    .filter((o) => Boolean(o.email));
+}
+
+function contenuMail(r: ReunionDoc, rappel = false) {
+  const date = texteParis(r.debut.toDate());
+  const lieu = r.lieu || (r.visio ? 'En visioconférence' : 'À préciser');
+  const sujets = (r.ordreDuJour ?? []).map((s) => `<li>${h(s)}</li>`).join('');
+  const lien = r.visio ? `<p><strong>Visioconférence :</strong> <a href="${h(r.visio)}">${h(r.visio)}</a></p>` : '';
+  return {
+    sujet: `${rappel ? 'Rappel – ' : 'Convocation – '}${r.titre}`,
+    html: mise_en_page(rappel ? 'Rappel de réunion' : 'Convocation à une réunion', `
+      <p>Bonjour,</p><p>${rappel ? 'Nous vous rappelons la réunion prévue prochainement :' : 'Vous êtes convié(e) à la réunion suivante :'}</p>
+      <p><strong>${h(r.titre)}</strong><br>${h(nomType[r.type] ?? 'Autre')}<br>${h(date)}</p>
+      <p><strong>Lieu :</strong> ${h(lieu)}</p>${lien}
+      ${sujets ? `<p><strong>Ordre du jour :</strong></p><ol>${sujets}</ol>` : ''}
+      <p>Merci d'indiquer votre présence ou votre absence dans l'espace organisateurs de l'ANA.</p>`),
+    texte: `Bonjour,\n\n${rappel ? 'Rappel de la réunion' : 'Vous êtes convié(e) à la réunion'} : ${r.titre}\n${date}\nLieu : ${lieu}\n${r.visio ? 'Visioconférence : ' + r.visio + '\n' : ''}\nOrdre du jour :\n${(r.ordreDuJour ?? []).map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nMerci de répondre dans l'espace organisateurs de l'ANA.`,
+  };
+}
+
+async function envoyerUneFois(inviteRef: FirebaseFirestore.DocumentReference, r: ReunionDoc, rappel: boolean) {
+  const champ = rappel ? 'rappelStatut' : 'convocationStatut';
+  const dateChamp = rappel ? 'rappelEnvoyeLe' : 'convocationEnvoyeeLe';
+  const claim = await db().runTransaction(async (tx) => {
+    const snap = await tx.get(inviteRef);
+    if (!snap.exists) return null;
+    const data = snap.data()!;
+    if (data[champ] === 'envoye' || data[champ] === 'en_cours') return null;
+    tx.update(inviteRef, { [champ]: 'en_cours', [champ + 'Erreur']: null });
+    return { email: String(data.email ?? ''), nom: String(data.prenom ?? '') };
+  });
+  if (!claim?.email || !fournisseurEmail()) {
+    if (claim) await inviteRef.update({ [champ]: 'echec', [champ + 'Erreur']: 'Service e-mail non configuré' });
+    return;
+  }
+  try {
+    const mail = contenuMail(r, rappel);
+    await envoyerEmail({ a: claim.email, nom: claim.nom, sujet: mail.sujet, html: mail.html, texte: mail.texte });
+    await inviteRef.update({ [champ]: 'envoye', [dateChamp]: Timestamp.now(), [champ + 'Erreur']: null });
+  } catch (e) {
+    await inviteRef.update({ [champ]: 'echec', [champ + 'Erreur']: (e instanceof Error ? e.message : String(e)).slice(0, 400) });
+  }
+}
+
+export async function creerReunion(d: {
+  titre: string; type: TypeReunion; debut: Date; fin: Date | null; lieu: string; visio: string; ordreDuJour: string[];
+}, uid: string) {
+  const ref = col().doc();
+  const r: ReunionDoc = {
+    titre: d.titre, type: d.type, debut: Timestamp.fromDate(d.debut),
+    fin: d.fin ? Timestamp.fromDate(d.fin) : null, lieu: d.lieu, visio: d.visio,
+    ordreDuJour: d.ordreDuJour, compteRendu: '', decisions: [], creePar: uid,
+    creeLe: Timestamp.now(), modifieLe: Timestamp.now(), archivee: false,
+  };
+  await ref.set(r);
+  await envoyerConvocations(ref.id);
+  return ref.id;
+}
+
+export async function envoyerConvocations(id: string) {
+  const ref = col().doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error('Réunion introuvable.');
+  const r = snap.data() as ReunionDoc;
+  const comptes = await actifs();
+  for (const o of comptes) {
+    const inviteRef = ref.collection('invites').doc(o.uid);
+    await inviteRef.set({
+      uid: o.uid, prenom: o.prenom, email: o.email, role: o.role,
+      reponse: 'en_attente', convocationStatut: 'a_envoyer',
+      rappelStatut: 'a_envoyer', creeLe: Timestamp.now(),
+    }, { merge: true });
+    await envoyerUneFois(inviteRef, r, false);
+  }
+  return { invites: comptes.length };
+}
+
+export async function listerReunions(uid: string) {
+  const snap = await col().where('archivee', '==', false).get();
+  const reunions = await Promise.all(snap.docs.map(async (d) => {
+    const r = d.data() as ReunionDoc;
+    const invites = await d.ref.collection('invites').get();
+    const moi = invites.docs.find((x) => x.id === uid)?.data();
+    const reponses = { present: 0, absent: 0, en_attente: 0 };
+    for (const x of invites.docs) {
+      const k = x.data().reponse as keyof typeof reponses;
+      if (k in reponses) reponses[k]++;
+    }
+    return { ...details(r, d.id), maReponse: moi?.reponse ?? 'en_attente', reponses, nbInvites: invites.size };
+  }));
+  return reunions.sort((a, b) => a.debut.localeCompare(b.debut));
+}
+
+export async function lireReunion(id: string, uid: string) {
+  const ref = col().doc(id);
+  const snap = await ref.get();
+  if (!snap.exists || snap.data()?.archivee) return null;
+  const r = snap.data() as ReunionDoc;
+  const invitesSnap = await ref.collection('invites').get();
+  const invites = invitesSnap.docs.map((d) => {
+    const x = d.data();
+    return { uid: d.id, prenom: x.prenom, role: x.role, reponse: x.reponse, convocationStatut: x.convocationStatut };
+  });
+  const mine = invitesSnap.docs.find((d) => d.id === uid);
+  if (!mine) throw new Error("Vous n'êtes pas invité à cette réunion.");
+  return { ...details(r, id), invites, maReponse: mine.data().reponse };
+}
+
+export async function repondreReunion(id: string, uid: string, reponse: 'present' | 'absent') {
+  const ref = col().doc(id).collection('invites').doc(uid);
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error("Vous n'êtes pas invité à cette réunion.");
+  await ref.update({ reponse, reponduLe: Timestamp.now() });
+}
+
+export async function modifierReunion(id: string, d: {
+  titre?: string; type?: TypeReunion; debut?: Date; fin?: Date | null; lieu?: string; visio?: string;
+  ordreDuJour?: string[]; compteRendu?: string;
+  decisions?: { texte: string; responsable: string; echeance: string }[];
+}) {
+  const ref = col().doc(id);
+  const snap = await ref.get();
+  if (!snap.exists || snap.data()?.archivee) throw new Error('Réunion introuvable.');
+  const maj: Record<string, unknown> = { modifieLe: Timestamp.now() };
+  for (const k of ['titre', 'type', 'lieu', 'visio', 'ordreDuJour', 'compteRendu', 'decisions'] as const) {
+    if (d[k] !== undefined) maj[k] = d[k];
+  }
+  if (d.debut) maj.debut = Timestamp.fromDate(d.debut);
+  if (d.fin !== undefined) maj.fin = d.fin ? Timestamp.fromDate(d.fin) : null;
+  await ref.update(maj);
+  if (d.debut || d.titre || d.type || d.lieu || d.visio || d.ordreDuJour) {
+    const fresh = await ref.get();
+    const r = fresh.data() as ReunionDoc;
+    const invites = await ref.collection('invites').get();
+    for (const invite of invites.docs) {
+      await invite.ref.update({ rappelStatut: 'a_envoyer', rappelEnvoyeLe: null });
+      await envoyerUneFois(invite.ref, r, false);
+    }
+  }
+}
+
+export async function archiverReunion(id: string) {
+  await col().doc(id).update({ archivee: true, modifieLe: Timestamp.now() });
+}
+
+/** Rappel unique la veille (fenêtre 24 h à 23 h avant le début). */
+export async function envoyerRappelsReunions(maintenant = Date.now()) {
+  const debut = Timestamp.fromMillis(maintenant + 23 * 60 * 60 * 1000);
+  const fin = Timestamp.fromMillis(maintenant + 24 * 60 * 60 * 1000);
+  const snap = await col().where('archivee', '==', false).where('debut', '>=', debut).where('debut', '<=', fin).get();
+  let rappels = 0;
+  for (const d of snap.docs) {
+    const r = d.data() as ReunionDoc;
+    const invites = await d.ref.collection('invites').get();
+    for (const invite of invites.docs) {
+      if (invite.data().reponse === 'absent') continue;
+      await envoyerUneFois(invite.ref, r, true);
+      rappels++;
+    }
+  }
+  return { rappels };
+}
