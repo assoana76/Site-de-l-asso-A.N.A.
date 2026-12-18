@@ -81,7 +81,7 @@ function contenuMail(r: ReunionDoc, rappel = false) {
   };
 }
 
-async function envoyerUneFois(inviteRef: DocumentReference, r: ReunionDoc, rappel: boolean) {
+async function envoyerUneFois(inviteRef: DocumentReference, r: ReunionDoc, rappel: boolean): Promise<boolean> {
   const champ = rappel ? 'rappelStatut' : 'convocationStatut';
   const dateChamp = rappel ? 'rappelEnvoyeLe' : 'convocationEnvoyeeLe';
   const claim = await db().runTransaction(async (tx) => {
@@ -94,14 +94,16 @@ async function envoyerUneFois(inviteRef: DocumentReference, r: ReunionDoc, rappe
   });
   if (!claim?.email || !fournisseurEmail()) {
     if (claim) await inviteRef.update({ [champ]: 'echec', [champ + 'Erreur']: 'Service e-mail non configuré' });
-    return;
+    return false;
   }
   try {
     const mail = contenuMail(r, rappel);
     await envoyerEmail({ a: claim.email, nom: claim.nom, sujet: mail.sujet, html: mail.html, texte: mail.texte });
     await inviteRef.update({ [champ]: 'envoye', [dateChamp]: Timestamp.now(), [champ + 'Erreur']: null });
+    return true;
   } catch (e) {
     await inviteRef.update({ [champ]: 'echec', [champ + 'Erreur']: (e instanceof Error ? e.message : String(e)).slice(0, 400) });
+    return false;
   }
 }
 
@@ -116,8 +118,8 @@ export async function creerReunion(d: {
     creeLe: Timestamp.now(), modifieLe: Timestamp.now(), archivee: false,
   };
   await ref.set(r);
-  await envoyerConvocations(ref.id);
-  return ref.id;
+  const invitations = await envoyerConvocations(ref.id);
+  return { id: ref.id, ...invitations };
 }
 
 export async function envoyerConvocations(id: string) {
@@ -126,6 +128,8 @@ export async function envoyerConvocations(id: string) {
   if (!snap.exists) throw new Error('Réunion introuvable.');
   const r = snap.data() as ReunionDoc;
   const comptes = await actifs();
+  let envoyees = 0;
+  let echecs = 0;
   for (const o of comptes) {
     const inviteRef = colInvites().doc(inviteId(id, o.uid));
     await inviteRef.set({
@@ -133,9 +137,10 @@ export async function envoyerConvocations(id: string) {
       reponse: 'en_attente', convocationStatut: 'a_envoyer',
       rappelStatut: 'a_envoyer', creeLe: Timestamp.now(),
     }, { merge: true });
-    await envoyerUneFois(inviteRef, r, false);
+    if (await envoyerUneFois(inviteRef, r, false)) envoyees++;
+    else echecs++;
   }
-  return { invites: comptes.length };
+  return { invites: comptes.length, envoyees, echecs };
 }
 
 export async function listerReunions(uid: string) {
@@ -197,7 +202,7 @@ export async function modifierReunion(id: string, d: {
     const r = fresh.data() as ReunionDoc;
     const invites = await colInvites().where('reunionId', '==', id).get();
     for (const invite of invites.docs) {
-      await invite.ref.update({ rappelStatut: 'a_envoyer', rappelEnvoyeLe: null });
+      await invite.ref.update({ convocationStatut: 'a_envoyer', convocationEnvoyeeLe: null, rappelStatut: 'a_envoyer', rappelEnvoyeLe: null });
       await envoyerUneFois(invite.ref, r, false);
     }
   }
