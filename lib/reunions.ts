@@ -66,6 +66,7 @@ function contenuMail(r: ReunionDoc, rappel = false) {
   const date = texteParis(r.debut.toDate());
   const lieu = r.lieu || (r.visio ? 'En visioconférence' : 'À préciser');
   const sujets = (r.ordreDuJour ?? []).map((s) => `<li>${h(s)}</li>`).join('');
+  const urlEspace = `${(process.env.SITE_URL || 'https://www.asso-ana.fr').replace(/\\/$/, '')}/organisateurs#reunions`;
   const lien = r.visio ? `<p><strong>Visioconférence :</strong> <a href="${h(r.visio)}">${h(r.visio)}</a></p>` : '';
   return {
     sujet: `${rappel ? 'Rappel – ' : 'Convocation – '}${r.titre}`,
@@ -74,8 +75,8 @@ function contenuMail(r: ReunionDoc, rappel = false) {
       <p><strong>${h(r.titre)}</strong><br>${h(nomType[r.type] ?? 'Autre')}<br>${h(date)}</p>
       <p><strong>Lieu :</strong> ${h(lieu)}</p>${lien}
       ${sujets ? `<p><strong>Ordre du jour :</strong></p><ol>${sujets}</ol>` : ''}
-      <p>Merci d'indiquer votre présence ou votre absence dans l'espace organisateurs de l'ANA.</p>`),
-    texte: `Bonjour,\n\n${rappel ? 'Rappel de la réunion' : 'Vous êtes convié(e) à la réunion'} : ${r.titre}\n${date}\nLieu : ${lieu}\n${r.visio ? 'Visioconférence : ' + r.visio + '\n' : ''}\nOrdre du jour :\n${(r.ordreDuJour ?? []).map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nMerci de répondre dans l'espace organisateurs de l'ANA.`,
+      <p>Merci d'indiquer votre présence ou votre absence dans l'espace organisateurs de l'ANA.</p><p><a href="${h(urlEspace)}">Accéder aux réunions de l'ANA</a></p>`),
+    texte: `Bonjour,\n\n${rappel ? 'Rappel de la réunion' : 'Vous êtes convié(e) à la réunion'} : ${r.titre}\n${date}\nLieu : ${lieu}\n${r.visio ? 'Visioconférence : ' + r.visio + '\n' : ''}\nOrdre du jour :\n${(r.ordreDuJour ?? []).map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nAccès à l'espace organisateurs : ${urlEspace}\n\nMerci de répondre à l'invitation.`,
   };
 }
 
