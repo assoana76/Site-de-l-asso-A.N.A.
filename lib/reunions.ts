@@ -25,7 +25,9 @@ type ReunionDoc = {
   archivee: boolean;
 };
 
-const col = () => db().collection(COLLECTIONS.reunions);\nconst colInvites = () => db().collection(COLLECTIONS.reunionsInvites);\nconst inviteId = (reunionId: string, uid: string) => `${reunionId}__${uid}`;
+const col = () => db().collection(COLLECTIONS.reunions);
+const colInvites = () => db().collection(COLLECTIONS.reunionsInvites);
+const inviteId = (reunionId: string, uid: string) => `${reunionId}__${uid}`;
 const nomType: Record<TypeReunion, string> = {
   assemblee_generale: 'Assemblée générale',
   preparation_sorties: 'Préparation des sorties',
@@ -145,7 +147,8 @@ export async function listerReunions(uid: string) {
       const k = x.data().reponse as keyof typeof reponses;
       if (k in reponses) reponses[k]++;
     }
-    if (!moi) return null;\n    return { ...details(r, d.id), maReponse: moi.reponse ?? 'en_attente', reponses, nbInvites: invites.size };
+    if (!moi) return null;
+    return { ...details(r, d.id), maReponse: moi.reponse ?? 'en_attente', reponses, nbInvites: invites.size };
   }));
   return reunions.filter((r): r is NonNullable<typeof r> => r !== null).sort((a, b) => a.debut.localeCompare(b.debut));
 }
