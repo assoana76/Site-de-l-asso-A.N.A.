@@ -25,7 +25,7 @@ type ReunionDoc = {
   archivee: boolean;
 };
 
-const col = () => db().collection('reunions');
+const col = () => db().collection(COLLECTIONS.reunions);\nconst colInvites = () => db().collection(COLLECTIONS.reunionsInvites);\nconst inviteId = (reunionId: string, uid: string) => `${reunionId}__${uid}`;
 const nomType: Record<TypeReunion, string> = {
   assemblee_generale: 'Assemblée générale',
   preparation_sorties: 'Préparation des sorties',
@@ -123,9 +123,9 @@ export async function envoyerConvocations(id: string) {
   const r = snap.data() as ReunionDoc;
   const comptes = await actifs();
   for (const o of comptes) {
-    const inviteRef = ref.collection('invites').doc(o.uid);
+    const inviteRef = colInvites().doc(inviteId(id, o.uid));
     await inviteRef.set({
-      uid: o.uid, prenom: o.prenom, email: o.email, role: o.role,
+      reunionId: id, uid: o.uid, prenom: o.prenom, email: o.email, role: o.role,
       reponse: 'en_attente', convocationStatut: 'a_envoyer',
       rappelStatut: 'a_envoyer', creeLe: Timestamp.now(),
     }, { merge: true });
@@ -138,7 +138,7 @@ export async function listerReunions(uid: string) {
   const snap = await col().where('archivee', '==', false).get();
   const reunions = await Promise.all(snap.docs.map(async (d) => {
     const r = d.data() as ReunionDoc;
-    const invites = await d.ref.collection('invites').get();
+    const invites = await colInvites().where('reunionId', '==', d.id).get();
     const moi = invites.docs.find((x) => x.id === uid)?.data();
     const reponses = { present: 0, absent: 0, en_attente: 0 };
     for (const x of invites.docs) {
@@ -155,7 +155,7 @@ export async function lireReunion(id: string, uid: string) {
   const snap = await ref.get();
   if (!snap.exists || snap.data()?.archivee) return null;
   const r = snap.data() as ReunionDoc;
-  const invitesSnap = await ref.collection('invites').get();
+  const invitesSnap = await colInvites().where('reunionId', '==', id).get();
   const invites = invitesSnap.docs.map((d) => {
     const x = d.data();
     return { uid: d.id, prenom: x.prenom, role: x.role, reponse: x.reponse, convocationStatut: x.convocationStatut };
@@ -166,7 +166,7 @@ export async function lireReunion(id: string, uid: string) {
 }
 
 export async function repondreReunion(id: string, uid: string, reponse: 'present' | 'absent') {
-  const ref = col().doc(id).collection('invites').doc(uid);
+  const ref = colInvites().doc(inviteId(id, uid));
   const snap = await ref.get();
   if (!snap.exists) throw new Error("Vous n'êtes pas invité à cette réunion.");
   await ref.update({ reponse, reponduLe: Timestamp.now() });
@@ -190,7 +190,7 @@ export async function modifierReunion(id: string, d: {
   if (d.debut || d.titre || d.type || d.lieu || d.visio || d.ordreDuJour) {
     const fresh = await ref.get();
     const r = fresh.data() as ReunionDoc;
-    const invites = await ref.collection('invites').get();
+    const invites = await colInvites().where('reunionId', '==', id).get();
     for (const invite of invites.docs) {
       await invite.ref.update({ rappelStatut: 'a_envoyer', rappelEnvoyeLe: null });
       await envoyerUneFois(invite.ref, r, false);
@@ -210,7 +210,7 @@ export async function envoyerRappelsReunions(maintenant = Date.now()) {
   let rappels = 0;
   for (const d of snap.docs) {
     const r = d.data() as ReunionDoc;
-    const invites = await d.ref.collection('invites').get();
+    const invites = await colInvites().where('reunionId', '==', d.id).get();
     for (const invite of invites.docs) {
       if (invite.data().reponse === 'absent') continue;
       await envoyerUneFois(invite.ref, r, true);
