@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { annulerInscription, ErreurAnnulation, promouvoir } from '@/lib/annulation';
 import {
@@ -19,7 +19,7 @@ import { oublierEnvoi } from '@/lib/envois';
 import { creerArticle, modifierArticle, supprimerArticle, tousLesArticles } from '@/lib/articles';
 import { statistiques } from '@/lib/evaluations';
 import { envoyerQuestionnairesMaintenant } from '@/lib/taches';
-import { creerReunion, listerReunions, lireReunion, modifierReunion, repondreReunion, annulerEtSupprimerReunion } from '@/lib/reunions';
+import { creerReunion, envoyerConvocations, listerReunions, lireReunion, modifierReunion, repondreReunion, annulerEtSupprimerReunion } from '@/lib/reunions';
 import { db } from '@/lib/firebase-admin';
 import { commenterIdee, creerIdee, listerIdees, modifierIdee, supprimerCommentaireIdee, supprimerIdee } from '@/lib/idees';
 import { journaliser } from '@/lib/journal';
@@ -266,8 +266,16 @@ const routes: Route[] = [
       const d = await lireCorps(c, schemaReunion);
       if (d.fin && d.fin.getTime() < d.debut.getTime()) throw new ErreurSuivi("L'heure de fin doit être postérieure au début.");
       const resultat = await creerReunion({ ...d, fin: d.fin ?? null }, c.org.uid);
-      await journaliser(c.org.uid, 'creation_reunion', `reunions/${resultat.id}`, { titre: d.titre, invitations: resultat.invites, echecs: resultat.echecs });
-      return json(resultat, 201);
+      after(async () => {
+        try {
+          const bilan = await envoyerConvocations(resultat.id);
+          console.info('[reunions] convocations envoyées', { reunionId: resultat.id, ...bilan });
+        } catch (e) {
+          console.error('[reunions] échec envoi différé des convocations', resultat.id, e);
+        }
+      });
+      await journaliser(c.org.uid, 'creation_reunion', `reunions/${resultat.id}`, { titre: d.titre, invitations: resultat.invites, envoiDiffere: true });
+      return json({ ...resultat, message: 'Réunion créée. Les convocations sont envoyées en arrière-plan.' }, 201);
     },
   },
   {

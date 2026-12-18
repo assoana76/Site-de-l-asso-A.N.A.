@@ -112,34 +112,49 @@ export async function creerReunion(d: {
     creeLe: Timestamp.now(), modifieLe: Timestamp.now(), archivee: false,
   };
   await ref.set(r);
-  const invitations = await envoyerConvocations(ref.id);
-  return { id: ref.id, ...invitations };
+  const invitations = await preparerConvocations(ref.id);
+  return { id: ref.id, ...invitations, enFileAttente: true };
 }
 
-export async function envoyerConvocations(id: string) {
-  const ref = col().doc(id);
-  const snap = await ref.get();
-  if (!snap.exists) throw new Error('Réunion introuvable.');
-  const r = snap.data() as ReunionDoc;
+export async function preparerConvocations(id: string) {
   const comptes = await actifs();
-  let envoyees = 0;
-  let echecs = 0;
+  const maintenant = Timestamp.now();
+  const batch = db().batch();
   for (const o of comptes) {
     const inviteRef = colInvites().doc(inviteId(id, o.uid));
     const token = randomBytes(32).toString('hex');
-    await inviteRef.set({
+    batch.set(inviteRef, {
       reunionId: id, uid: o.uid, prenom: o.prenom, email: o.email, role: o.role,
       reponseToken: token,
       reponseTokenHash: createHash('sha256').update(token).digest('hex'),
       reponseTokenExpireLe: Timestamp.fromDate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)),
       reponse: 'en_attente', convocationStatut: 'a_envoyer',
-      rappelStatut: 'a_envoyer', creeLe: Timestamp.now(),
+      rappelStatut: 'a_envoyer', creeLe: maintenant,
     }, { merge: true });
-    if (await envoyerUneFois(inviteRef, r, token, false)) envoyees++;
+  }
+  if (comptes.length) await batch.commit();
+  return { invites: comptes.length, envoyees: 0, echecs: 0 };
+}
+
+/** Envoi différé des convocations : lancé après la réponse HTTP par Next.js after(). */
+export async function envoyerConvocations(id: string) {
+  const ref = col().doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error('Réunion introuvable.');
+  const r = snap.data() as ReunionDoc;
+  const invites = await colInvites().where('reunionId', '==', id).get();
+  let envoyees = 0;
+  let echecs = 0;
+  for (const invite of invites.docs) {
+    const data = invite.data();
+    const compte = await db().collection(COLLECTIONS.organisateurs).doc(String(data.uid)).get();
+    if (!compte.exists || compte.data()?.actif !== true || compte.data()?.supprime === true) continue;
+    if (await envoyerUneFois(invite.ref, r, String(data.reponseToken ?? ''), false)) envoyees++;
     else echecs++;
   }
-  return { invites: comptes.length, envoyees, echecs };
+  return { invites: invites.size, envoyees, echecs };
 }
+
 
 export async function listerReunions(uid: string) {
   const snap = await col().where('archivee', '==', false).get();
