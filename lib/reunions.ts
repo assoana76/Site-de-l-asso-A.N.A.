@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { Timestamp } from 'firebase-admin/firestore';
+import { Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 import { db } from './firebase-admin';
 import { envoyerEmail, h, mise_en_page, fournisseurEmail } from './email';
 import { texteParis } from './dates';
@@ -77,7 +77,7 @@ function contenuMail(r: ReunionDoc, rappel = false) {
   };
 }
 
-async function envoyerUneFois(inviteRef: FirebaseFirestore.DocumentReference, r: ReunionDoc, rappel: boolean) {
+async function envoyerUneFois(inviteRef: DocumentReference, r: ReunionDoc, rappel: boolean) {
   const champ = rappel ? 'rappelStatut' : 'convocationStatut';
   const dateChamp = rappel ? 'rappelEnvoyeLe' : 'convocationEnvoyeeLe';
   const claim = await db().runTransaction(async (tx) => {
@@ -139,7 +139,7 @@ export async function listerReunions(uid: string) {
   const reunions = await Promise.all(snap.docs.map(async (d) => {
     const r = d.data() as ReunionDoc;
     const invites = await colInvites().where('reunionId', '==', d.id).get();
-    const moi = invites.docs.find((x) => x.id === uid)?.data();
+    const moi = invites.docs.find((x) => x.data().uid === uid)?.data();
     const reponses = { present: 0, absent: 0, en_attente: 0 };
     for (const x of invites.docs) {
       const k = x.data().reponse as keyof typeof reponses;
@@ -158,9 +158,9 @@ export async function lireReunion(id: string, uid: string) {
   const invitesSnap = await colInvites().where('reunionId', '==', id).get();
   const invites = invitesSnap.docs.map((d) => {
     const x = d.data();
-    return { uid: d.id, prenom: x.prenom, role: x.role, reponse: x.reponse, convocationStatut: x.convocationStatut };
+    return { uid: x.uid, prenom: x.prenom, role: x.role, reponse: x.reponse, convocationStatut: x.convocationStatut };
   });
-  const mine = invitesSnap.docs.find((d) => d.id === uid);
+  const mine = invitesSnap.docs.find((d) => d.data().uid === uid);
   if (!mine) throw new Error("Vous n'êtes pas invité à cette réunion.");
   return { ...details(r, id), invites, maReponse: mine.data().reponse };
 }
