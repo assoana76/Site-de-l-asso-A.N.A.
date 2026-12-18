@@ -265,9 +265,9 @@ const routes: Route[] = [
     f: async (c) => {
       const d = await lireCorps(c, schemaReunion);
       if (d.fin && d.fin.getTime() < d.debut.getTime()) throw new ErreurSuivi("L'heure de fin doit être postérieure au début.");
-      const id = await creerReunion({ ...d, fin: d.fin ?? null }, c.org.uid);
-      await journaliser(c.org.uid, 'creation_reunion', `reunions/${id}`, { titre: d.titre });
-      return json({ id }, 201);
+      const resultat = await creerReunion({ ...d, fin: d.fin ?? null }, c.org.uid);
+      await journaliser(c.org.uid, 'creation_reunion', `reunions/${resultat.id}`, { titre: d.titre, invitations: resultat.invites, echecs: resultat.echecs });
+      return json(resultat, 201);
     },
   },
   {
