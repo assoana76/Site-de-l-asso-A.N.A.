@@ -1,6 +1,5 @@
 import 'server-only';
 import { purgerDiscussions } from './discussions';
-import { envoyerRappelsReunions } from './reunions';
 import { Timestamp } from 'firebase-admin/firestore';
 import { texteParis } from './dates';
 import { envoyerEmailUneFois, envoyerSmsUneFois, type ResultatEnvoi } from './envois';
@@ -89,8 +88,6 @@ export async function executerTaches() {
     .where('debut', '<=', Timestamp.fromMillis(ctx.maintenant + 30 * H))
     .get();
   for (const docS of sortiesSnap.docs) await traiterSortie(docS.id, docS.data(), ctx, false);
-  const reunions = await envoyerRappelsReunions(ctx.maintenant);
-  bilan.rappelsReunions = reunions.rappels;
   bilan.purge = await purgeQuotidienne(ctx.p.conservationMois);
   return { sortiesExaminees: sortiesSnap.size, ...bilan };
 }

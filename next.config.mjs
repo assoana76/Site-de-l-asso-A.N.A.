@@ -13,6 +13,17 @@ const nextConfig = {
     };
   },
   // En-têtes de sécurité appliqués à tout le site
+  // L'ancienne adresse Vercel renvoie vers le nom de domaine (évite les doublons dans Google)
+  async redirects() {
+    return [
+      {
+        source: '/:chemin*',
+        has: [{ type: 'host', value: 'site-asso-ana.vercel.app' }],
+        destination: 'https://www.asso-ana.fr/:chemin*',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

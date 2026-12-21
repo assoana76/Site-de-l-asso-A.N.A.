@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Article – A.N.A. Accueil des Nouveaux Arrivants</title>
 <meta name="description" content="Article de l'ANA pour découvrir Rouen et son agglomération.">
+<link rel="canonical" href="https://www.asso-ana.fr/article">
+<meta property="og:site_name" content="ANA – Accueil des Nouveaux Arrivants de Rouen">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Article – A.N.A. Accueil des Nouveaux Arrivants">
+<meta property="og:description" content="Article de l&#x27;ANA pour découvrir Rouen et son agglomération.">
+<meta property="og:url" content="https://www.asso-ana.fr/article">
+<meta property="og:image" content="https://www.asso-ana.fr/img/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ANA – Accueil des Nouveaux Arrivants : sorties, rencontres et découvertes à Rouen">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/img/logo.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#9457E2">
@@ -60,6 +72,8 @@ const introuvable=()=>{fiche.innerHTML='<div class="corps"><h1>Article introuvab
   let a;try{const r=await fetch('/api/articles/'+id);if(!r.ok)return introuvable();a=(await r.json()).article}catch(e){return introuvable()}
   if(a.rubrique==='presse'){location.replace('/presse#a-'+a.id);return}
   document.title=`${a.titre} – A.N.A.`;
+  try{const can=document.querySelector('link[rel=canonical]');if(can)can.href=`https://www.asso-ana.fr/article?id=${encodeURIComponent(a.id)}`;
+    const md=document.querySelector('meta[name=description]');if(md&&(a.resume||a.contenu))md.content=(a.resume||a.contenu).replace(/\s+/g,' ').trim().slice(0,155);}catch(e){}
   const ret=document.getElementById('retour');ret.href=PAGE[a.rubrique]||'/';ret.textContent='← '+a.rubriqueNom;
   fiche.innerHTML=`${a.photoUrl?`<img class="photo" src="${esc(a.photoUrl)}" alt="">`:''}
     <div class="corps"><span class="tag">${esc(a.rubriqueNom)}</span><h1>${esc(a.titre)}</h1>

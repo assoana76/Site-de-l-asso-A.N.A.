@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sortie – A.N.A. Accueil des Nouveaux Arrivants</title>
 <meta name="description" content="Détail d'une sortie proposée par l'ANA dans l'agglomération de Rouen.">
+<link rel="canonical" href="https://www.asso-ana.fr/sortie">
+<meta property="og:site_name" content="ANA – Accueil des Nouveaux Arrivants de Rouen">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Sortie – A.N.A. Accueil des Nouveaux Arrivants">
+<meta property="og:description" content="Détail d&#x27;une sortie proposée par l&#x27;ANA dans l&#x27;agglomération de Rouen.">
+<meta property="og:url" content="https://www.asso-ana.fr/sortie">
+<meta property="og:image" content="https://www.asso-ana.fr/img/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ANA – Accueil des Nouveaux Arrivants : sorties, rencontres et découvertes à Rouen">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/img/logo.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#9457E2">
@@ -114,6 +126,23 @@ const introuvable=()=>{fiche.innerHTML=`<div class="corps"><h1>Sortie introuvabl
   let passee=false,avis=null;
   try{const r=await fetch('/api/sorties/'+encodeURIComponent(id));if(!r.ok)return introuvable();const j=await r.json();s=j.sortie;passee=Boolean(j.passee);avis=j.avis}catch(e){return introuvable()}
   document.title=`${s.titre} – A.N.A.`;
+  // Référencement : adresse officielle, description et fiche « événement » lisible par Google
+  try{
+    const url=`https://www.asso-ana.fr/sortie?id=${encodeURIComponent(s.id)}`;
+    const resume=(s.description||'').replace(/\s+/g,' ').trim().slice(0,155);
+    const can=document.querySelector('link[rel=canonical]');if(can)can.href=url;
+    const md=document.querySelector('meta[name=description]');if(md&&resume)md.content=resume;
+    const montant=s.prix&&!/gratuit/i.test(s.prix)?parseFloat(String(s.prix).replace(',','.').replace(/[^0-9.]/g,'')):0;
+    const evt={"@context":"https://schema.org","@type":"Event",name:s.titre,startDate:s.debut,
+      description:s.description||undefined,url,
+      eventStatus:"https://schema.org/EventScheduled",eventAttendanceMode:"https://schema.org/OfflineEventAttendanceMode",
+      location:{"@type":"Place",name:s.lieu,address:s.lieu},
+      image:[new URL(s.photoUrl||'/img/partage.jpg',location.origin).href],
+      organizer:{"@type":"Organization",name:"ANA – Accueil des Nouveaux Arrivants de Rouen",url:"https://www.asso-ana.fr/"},
+      offers:{"@type":"Offer",url,price:isNaN(montant)?0:montant,priceCurrency:"EUR",
+        availability:s.etat==='ouverte'?"https://schema.org/InStock":s.etat==='liste_attente'?"https://schema.org/LimitedAvailability":"https://schema.org/SoldOut"}};
+    const ld=document.createElement('script');ld.type='application/ld+json';ld.textContent=JSON.stringify(evt);document.head.appendChild(ld);
+  }catch(e){}
   let jetonDiscussion=null;
   try{
     const mesIns=JSON.parse(localStorage.getItem('ana-mes')||'{}');
