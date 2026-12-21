@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { annulerInscription, ErreurAnnulation, promouvoir } from '@/lib/annulation';
 import {
@@ -19,6 +19,7 @@ import { oublierEnvoi } from '@/lib/envois';
 import { creerArticle, modifierArticle, supprimerArticle, tousLesArticles } from '@/lib/articles';
 import { statistiques } from '@/lib/evaluations';
 import { envoyerQuestionnairesMaintenant } from '@/lib/taches';
+import { creerReunion, envoyerConvocations, listerReunions, lireReunion, modifierReunion, repondreReunion, annulerEtSupprimerReunion } from '@/lib/reunions';
 import { db } from '@/lib/firebase-admin';
 import { commenterIdee, creerIdee, listerIdees, modifierIdee, supprimerCommentaireIdee, supprimerIdee } from '@/lib/idees';
 import { journaliser } from '@/lib/journal';
@@ -94,6 +95,9 @@ const AUTORISE_MEMBRE = new Set([
   'POST idees/:id/commentaires',
   'POST photos',
   'GET site',
+  'GET reunions',
+  'GET reunions/:id',
+  'POST reunions/:id/reponse',
 ]);
 
 const json = (x: unknown, status = 200) => NextResponse.json(x, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -149,6 +153,34 @@ const urlFacultative = (max: number) =>
     .refine((u) => u === '' || u.startsWith('/') || u.startsWith('https://') || u.startsWith('http://'), 'Adresse invalide')
     .transform((u) => u || null)
     .default('');
+
+const schemaReunion = z.object({
+  titre: texte(140).min(1),
+  type: z.enum(['assemblee_generale', 'preparation_sorties', 'reunion_bureau', 'autre']),
+  debut: z.string().transform((s, ctx) => {
+    const d = depuisSaisieParis(s);
+    if (!d) ctx.addIssue({ code: 'custom', message: 'Date et heure de début invalides' });
+    return d as Date;
+  }),
+  fin: z.string().nullable().optional().transform((s, ctx) => {
+    if (s === undefined) return undefined;
+    if (s === null || s === '') return null;
+    const d = depuisSaisieParis(s);
+    if (!d) ctx.addIssue({ code: 'custom', message: 'Date et heure de fin invalides' });
+    return d as Date;
+  }),
+  lieu: texte(240).default(''),
+  visio: z.string().trim().max(500).refine((u) => !u || /^https:\/\//i.test(u), 'Le lien de visioconférence doit commencer par https://').default(''),
+  ordreDuJour: z.array(texte(300).min(1)).max(30).default([]),
+});
+const schemaMajReunion = schemaReunion.partial().extend({
+  compteRendu: texte(10000).optional(),
+  decisions: z.array(z.object({
+    texte: texte(1000).min(1),
+    responsable: texte(120).default(''),
+    echeance: texte(30).default(''),
+  })).max(50).optional(),
+});
 
 const schemaArticle = z.object({
   rubrique: z.enum(['agglomeration', 'bons_plans', 'presse']),
@@ -222,6 +254,65 @@ const routes: Route[] = [
       const t = await vueEnsemble();
       // Membre actif : pas d'alertes nominatives (absences) ni de suivi des envois
       return json(org.role === 'membre' ? { ...t, alertes: [], envoisEnEchec: 0 } : t);
+    },
+  },
+
+  // --- Réunions d'équipe ---
+  { methode: 'GET', motif: 'reunions', f: async ({ org }) => json({ reunions: await listerReunions(org.uid) }) },
+  {
+    methode: 'POST',
+    motif: 'reunions',
+    f: async (c) => {
+      const d = await lireCorps(c, schemaReunion);
+      if (d.fin && d.fin.getTime() < d.debut.getTime()) throw new ErreurSuivi("L'heure de fin doit être postérieure au début.");
+      const resultat = await creerReunion({ ...d, fin: d.fin ?? null }, c.org.uid);
+      after(async () => {
+        try {
+          const bilan = await envoyerConvocations(resultat.id);
+          console.info('[reunions] convocations envoyées', { reunionId: resultat.id, ...bilan });
+        } catch (e) {
+          console.error('[reunions] échec envoi différé des convocations', resultat.id, e);
+        }
+      });
+      await journaliser(c.org.uid, 'creation_reunion', `reunions/${resultat.id}`, { titre: d.titre, invitations: resultat.invites, envoiDiffere: true });
+      return json({ ...resultat, message: 'Réunion créée. Les convocations sont envoyées en arrière-plan.' }, 201);
+    },
+  },
+  {
+    methode: 'GET',
+    motif: 'reunions/:id',
+    f: async ({ p, org }) => {
+      const reunion = await lireReunion(p[0], org.uid);
+      return reunion ? json({ reunion }) : json({ erreur: 'Réunion introuvable' }, 404);
+    },
+  },
+  {
+    methode: 'PATCH',
+    motif: 'reunions/:id',
+    f: async (c) => {
+      const d = await lireCorps(c, schemaMajReunion);
+      if (d.debut && d.fin && d.fin.getTime() < d.debut.getTime()) throw new ErreurSuivi("L'heure de fin doit être postérieure au début.");
+      await modifierReunion(c.p[0], d);
+      await journaliser(c.org.uid, 'modification_reunion', `reunions/${c.p[0]}`);
+      return json({ ok: true });
+    },
+  },
+  {
+    methode: 'DELETE',
+    motif: 'reunions/:id',
+    f: async ({ p, org }) => {
+      const resultat = await annulerEtSupprimerReunion(p[0]);
+      await journaliser(org.uid, 'suppression_reunion', `reunions/${p[0]}`, resultat);
+      return json({ ok: true, ...resultat });
+    },
+  },
+  {
+    methode: 'POST',
+    motif: 'reunions/:id/reponse',
+    f: async (c) => {
+      const d = await lireCorps(c, z.object({ reponse: z.enum(['present', 'absent']) }));
+      await repondreReunion(c.p[0], c.org.uid, d.reponse);
+      return json({ ok: true });
     },
   },
 
