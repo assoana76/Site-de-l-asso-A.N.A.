@@ -1,0 +1,210 @@
+import 'server-only';
+import { createHash } from 'node:crypto';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { db } from './firebase-admin';
+import { journaliser } from './journal';
+import { COLLECTIONS } from './modele';
+import { listerSortiesPassees } from './sorties';
+
+/**
+ * CARTE DE LA PAGE « LES BONS PLANS »
+ *
+ * Tout est rangé dans parametres/carte :
+ *  - lieux     : lieux emblématiques, lieux pour associations et bons plans (modifiables
+ *                dans l'onglet « Carte » de l'espace organisateurs) ;
+ *  - positions : position sur la carte du lieu de chaque sortie passée, retrouvée
+ *                automatiquement à partir du texte « lieu » de la sortie (service gratuit
+ *                Nominatim d'OpenStreetMap), ou corrigée à la main par un organisateur.
+ *
+ * Toute sortie passée publiée apparaît donc sur la carte, quelle que soit son année.
+ */
+
+export type TypeLieu = 'emblematique' | 'association' | 'bonplan';
+export type LieuCarte = {
+  type: TypeLieu;
+  nom: string;
+  description: string;
+  adresse: string;
+  lat: number;
+  lng: number;
+  jours: string; // bons plans : « Le jeudi soir », « Du lundi au vendredi midi »…
+  lien: string; // site internet (facultatif)
+};
+export type PositionLieu = { texte: string; lat: number | null; lng: number | null; trouve: boolean; manuel: boolean };
+
+export const MAX_LIEUX = 150;
+
+/** Zone de recherche : Rouen et son agglomération, au sens large */
+const ZONE = { ouest: 0.7, est: 1.45, nord: 49.62, sud: 49.22 };
+export const dansLaZone = (lat: number, lng: number) =>
+  lat >= ZONE.sud && lat <= ZONE.nord && lng >= ZONE.ouest && lng <= ZONE.est;
+
+const L = (nom: string, description: string, adresse: string, lat: number, lng: number): LieuCarte => ({
+  type: 'emblematique',
+  nom,
+  description,
+  adresse,
+  lat,
+  lng,
+  jours: '',
+  lien: '',
+});
+
+/** Liste d'origine, tant que les organisateurs ne l'ont pas modifiée */
+export const LIEUX_DEFAUT: LieuCarte[] = [
+  L('La cathédrale Notre-Dame', "Chef-d'œuvre gothique peint par Monet, avec la plus haute flèche de France.", 'Place de la Cathédrale, Rouen', 49.4402, 1.0951),
+  L('Le Gros-Horloge', "L'horloge astronomique du XIVe siècle, que l'on peut visiter jusqu'au beffroi.", 'Rue du Gros-Horloge, Rouen', 49.4408, 1.0907),
+  L('La place du Vieux-Marché', "Lieu du supplice de Jeanne d'Arc, avec son église moderne et ses maisons à colombages.", 'Place du Vieux-Marché, Rouen', 49.4426, 1.0879),
+  L("L'aître Saint-Maclou", 'Ancien cimetière des pestiférés, cour à pans de bois ornés de sculptures macabres.', '186 rue Martainville, Rouen', 49.4405, 1.0997),
+  L('Le Palais de justice', 'Le plus grand édifice gothique civil de France, ancien parlement de Normandie.', 'Rue aux Juifs, Rouen', 49.4429, 1.0921),
+  L('Le musée des Beaux-Arts', "L'une des plus belles collections de France, gratuite pour tous.", 'Esplanade Marcel-Duchamp, Rouen', 49.4446, 1.0947),
+  L("L'Historial Jeanne d'Arc", "Le procès de Jeanne d'Arc raconté dans l'ancien palais des archevêques.", '7 rue Saint-Romain, Rouen', 49.4398, 1.0960),
+  L('Les quais de Seine', 'Promenade aménagée, aires de jeux, terrasses et animations sur les deux rives.', 'Quai de Boisguilbert, Rouen', 49.4378, 1.0838),
+  L('La côte Sainte-Catherine', 'Le plus beau panorama sur Rouen et la Seine, accessible à pied.', 'Côte Sainte-Catherine, Rouen', 49.4362, 1.1125),
+  L('Le Jardin des Plantes', 'Grand parc arboré rive gauche, avec ses serres et ses allées.', '114 ter avenue des Martyrs de la Résistance, Rouen', 49.4227, 1.0794),
+  L('Le pont Gustave-Flaubert', "Le plus haut pont levant d'Europe, qui laisse passer les grands voiliers.", 'Pont Gustave-Flaubert, Rouen', 49.4446, 1.0636),
+  L('La basilique de Bonsecours', 'Basilique néo-gothique et belvédère sur toute la vallée de la Seine.', 'Place de la Basilique, Bonsecours', 49.4283, 1.1306),
+  L('La forêt Verte', 'Grande forêt domaniale au nord de Rouen, idéale pour les balades.', 'Forêt Verte, Houppeville', 49.4925, 1.0921),
+  L('Le musée de la Corderie Vallois', 'Ancienne filature au bord de l’eau, avec ses machines en marche.', '185 route de Dieppe, Notre-Dame-de-Bondeville', 49.4755, 1.0482),
+  L("L'abbaye Saint-Georges de Boscherville", 'Abbatiale romane et jardins monastiques, dans une boucle de la Seine.', '12 route de l’Abbaye, Saint-Martin-de-Boscherville', 49.4434, 0.9404),
+];
+
+const ref = () => db().collection(COLLECTIONS.parametres).doc('carte');
+
+export function cleLieu(texte: string): string {
+  const norme = texte.toLowerCase().normalize('NFC').replace(/\s+/g, ' ').trim();
+  return createHash('sha1').update(norme).digest('hex').slice(0, 16);
+}
+
+function lireLieux(d: Record<string, unknown>): LieuCarte[] {
+  if (!Array.isArray(d.lieux)) return LIEUX_DEFAUT;
+  return d.lieux
+    .filter(
+      (x: unknown): x is LieuCarte =>
+        !!x && typeof (x as LieuCarte).nom === 'string' && Number.isFinite((x as LieuCarte).lat) && Number.isFinite((x as LieuCarte).lng),
+    )
+    .map((x) => ({
+      type: (['emblematique', 'association', 'bonplan'] as const).includes(x.type) ? x.type : 'emblematique',
+      nom: x.nom,
+      description: typeof x.description === 'string' ? x.description : '',
+      adresse: typeof x.adresse === 'string' ? x.adresse : '',
+      lat: x.lat,
+      lng: x.lng,
+      jours: typeof x.jours === 'string' ? x.jours : '',
+      lien: typeof x.lien === 'string' ? x.lien : '',
+    }))
+    .slice(0, MAX_LIEUX);
+}
+
+function lirePositions(d: Record<string, unknown>): Record<string, PositionLieu> {
+  const p = d.positions;
+  return p && typeof p === 'object' ? (p as Record<string, PositionLieu>) : {};
+}
+
+export async function lireCarte() {
+  const d = (await ref().get()).data() ?? {};
+  return { lieux: lireLieux(d), positions: lirePositions(d) };
+}
+
+export async function modifierLieux(lieux: LieuCarte[], uid: string) {
+  await ref().set({ lieux, modifieLe: Timestamp.now(), modifiePar: uid }, { merge: true });
+  await journaliser(uid, 'modification_carte', 'parametres/carte', { nombre: lieux.length });
+}
+
+/* ------------------------------------------------------------------ */
+/* Recherche d'une adresse (Nominatim, OpenStreetMap)                  */
+/* Règles d'usage : 1 demande par seconde au plus, un nom d'application */
+/* identifiable, et garder les résultats en mémoire (positions).       */
+/* ------------------------------------------------------------------ */
+export type ResultatRecherche = { lat: number; lng: number; adresse: string } | null;
+
+let derniereDemande = 0;
+async function attendreTour() {
+  const attente = derniereDemande + 1100 - Date.now();
+  if (attente > 0) await new Promise((r) => setTimeout(r, attente));
+  derniereDemande = Date.now();
+}
+
+async function demanderNominatim(q: string): Promise<ResultatRecherche> {
+  await attendreTour();
+  const url = new URL('https://nominatim.openstreetmap.org/search');
+  url.searchParams.set('format', 'jsonv2');
+  url.searchParams.set('limit', '1');
+  url.searchParams.set('countrycodes', 'fr');
+  url.searchParams.set('accept-language', 'fr');
+  url.searchParams.set('viewbox', `${ZONE.ouest},${ZONE.nord},${ZONE.est},${ZONE.sud}`);
+  url.searchParams.set('bounded', '1');
+  url.searchParams.set('q', q);
+  const r = await fetch(url, {
+    headers: { 'User-Agent': 'ANA-Accueil-des-Nouveaux-Arrivants/1.0 (https://www.asso-ana.fr; assoana76@gmail.com)' },
+    signal: AbortSignal.timeout(8000),
+    cache: 'no-store',
+  });
+  if (!r.ok) throw new Error(`Service de cartes indisponible (${r.status})`);
+  const t = (await r.json()) as { lat: string; lon: string; display_name: string }[];
+  if (!t.length) return null;
+  const lat = Number(t[0].lat);
+  const lng = Number(t[0].lon);
+  return Number.isFinite(lat) && Number.isFinite(lng) && dansLaZone(lat, lng) ? { lat, lng, adresse: t[0].display_name } : null;
+}
+
+/** Cherche une adresse ; si rien n'est trouvé, réessaie en précisant « Rouen » */
+export async function chercherAdresse(texte: string): Promise<ResultatRecherche> {
+  const q = texte.replace(/\s+/g, ' ').trim();
+  if (!q) return null;
+  const r = await demanderNominatim(q);
+  if (r || /rouen/i.test(q)) return r;
+  return demanderNominatim(`${q}, Rouen`);
+}
+
+/** Position corrigée à la main pour le lieu d'une sortie (lat/lng null = « ne pas afficher ») */
+export async function corrigerPosition(texte: string, lat: number | null, lng: number | null, uid: string) {
+  const pos: PositionLieu = { texte, lat, lng, trouve: lat !== null, manuel: true };
+  await ref().set({ positions: { [cleLieu(texte)]: pos } }, { merge: true });
+  await journaliser(uid, 'position_carte', 'parametres/carte', { texte, lat, lng });
+}
+
+/** Revenir à la recherche automatique pour ce lieu */
+export async function oublierPosition(texte: string) {
+  await ref().set({ positions: { [cleLieu(texte)]: FieldValue.delete() } }, { merge: true });
+}
+
+/**
+ * Place automatiquement les lieux des sorties passées qui ne le sont pas encore.
+ * Appelé par les tâches automatiques (toutes les 15 minutes), quelques lieux à la fois.
+ */
+export async function placerSortiesManquantes(max = 4): Promise<number> {
+  const [sorties, { positions }] = await Promise.all([listerSortiesPassees(500), lireCarte()]);
+  const aFaire = [...new Set(sorties.map((s) => s.lieu.trim()).filter(Boolean))].filter((t) => !positions[cleLieu(t)]).slice(0, max);
+  let n = 0;
+  for (const texte of aFaire) {
+    try {
+      const r = await chercherAdresse(texte);
+      const pos: PositionLieu = { texte, lat: r?.lat ?? null, lng: r?.lng ?? null, trouve: !!r, manuel: false };
+      await ref().set({ positions: { [cleLieu(texte)]: pos } }, { merge: true });
+      n++;
+    } catch (e) {
+      console.error('[carte] recherche impossible pour', texte, e);
+      break; // service indisponible : on réessaiera au prochain passage
+    }
+  }
+  return n;
+}
+
+/** Sorties passées et leur position, pour la carte publique et l'espace organisateurs */
+export async function sortiesSurLaCarte() {
+  const [sorties, { positions }] = await Promise.all([listerSortiesPassees(500), lireCarte()]);
+  return sorties.map((s) => {
+    const p = positions[cleLieu(s.lieu.trim())];
+    return {
+      id: s.id,
+      titre: s.titre,
+      dateTexte: s.dateTexte,
+      debut: s.debut,
+      lieu: s.lieu,
+      lat: p?.trouve ? p.lat : null,
+      lng: p?.trouve ? p.lng : null,
+      etat: !p ? 'en_attente' : p.trouve ? (p.manuel ? 'corrige' : 'trouve') : p.manuel ? 'masque' : 'introuvable',
+    };
+  });
+}

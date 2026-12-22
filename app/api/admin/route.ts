@@ -31,6 +31,7 @@ import { MAX_ALBUM } from '@/lib/sorties';
 import { ErreurSauvegarde, exporterDonnees, exporterPhotos, restaurerLot } from '@/lib/sauvegarde';
 import { ErreurDiscussion, LONGUEUR_MAX, lireDiscussionAdmin, modererMessage, publierOrganisateur } from '@/lib/discussions';
 import { lireReglagesSite, modifierReglagesSite, MAX_PARTENAIRES, MAX_PHOTOS_ACCUEIL } from '@/lib/site';
+import { chercherAdresse, corrigerPosition, dansLaZone, lireCarte, MAX_LIEUX, modifierLieux, oublierPosition, placerSortiesManquantes, sortiesSurLaCarte } from '@/lib/carte';
 import { ipClient, verifierLimite } from '@/lib/securite';
 import {
   creerSortie,
@@ -710,6 +711,95 @@ const routes: Route[] = [
       );
       await modifierReglagesSite(d, c.org.uid);
       return json({ ok: true, site: await lireReglagesSite() });
+    },
+  },
+
+  // --- Carte de la page « Les bons plans » ---
+  {
+    methode: 'GET',
+    motif: 'carte',
+    f: async () => {
+      const [{ lieux }, sorties] = await Promise.all([lireCarte(), sortiesSurLaCarte()]);
+      return json({ lieux, sorties });
+    },
+  },
+  {
+    methode: 'PUT',
+    motif: 'carte',
+    f: async (c) => {
+      const coord = z.number().finite();
+      const d = await lireCorps(
+        c,
+        z.object({
+          lieux: z
+            .array(
+              z
+                .object({
+                  type: z.enum(['emblematique', 'association', 'bonplan']),
+                  nom: texte(80).min(1, 'Nom du lieu manquant'),
+                  description: texte(300).default(''),
+                  adresse: texte(200).default(''),
+                  lat: coord,
+                  lng: coord,
+                  jours: texte(120).default(''),
+                  lien: z
+                    .string()
+                    .trim()
+                    .max(500)
+                    .refine((u) => !u || u.startsWith('https://') || u.startsWith('http://'), 'Lien invalide : il doit commencer par https://')
+                    .default(''),
+                })
+                .refine((x) => dansLaZone(x.lat, x.lng), { message: "Un lieu est placé en dehors de Rouen et de son agglomération : vérifiez sa position." }),
+            )
+            .max(MAX_LIEUX, `${MAX_LIEUX} lieux au maximum`),
+        }),
+      );
+      await modifierLieux(d.lieux, c.org.uid);
+      return json({ ok: true, lieux: (await lireCarte()).lieux });
+    },
+  },
+  {
+    methode: 'POST',
+    motif: 'carte/recherche',
+    f: async (c) => {
+      const d = await lireCorps(c, z.object({ texte: texte(200).min(2, 'Adresse trop courte') }));
+      try {
+        const r = await chercherAdresse(d.texte);
+        return json({ resultat: r });
+      } catch {
+        return json({ erreur: 'Le service de cartes ne répond pas. Réessayez dans un instant.' }, 503);
+      }
+    },
+  },
+  {
+    methode: 'PUT',
+    motif: 'carte/position',
+    f: async (c) => {
+      const d = await lireCorps(
+        c,
+        z.object({
+          texte: z.string().trim().min(1).max(300),
+          lat: z.number().finite().nullable(),
+          lng: z.number().finite().nullable(),
+          automatique: z.boolean().default(false),
+        }),
+      );
+      if (d.automatique) await oublierPosition(d.texte);
+      else {
+        if ((d.lat === null) !== (d.lng === null)) return json({ erreur: 'Position incomplète.' }, 400);
+        if (d.lat !== null && d.lng !== null && !dansLaZone(d.lat, d.lng))
+          return json({ erreur: 'Cette position est en dehors de Rouen et de son agglomération.' }, 400);
+        await corrigerPosition(d.texte, d.lat, d.lng, c.org.uid);
+      }
+      return json({ ok: true });
+    },
+  },
+  {
+    methode: 'POST',
+    motif: 'carte/placer',
+    f: async () => {
+      const n = await placerSortiesManquantes(8).catch(() => 0);
+      return json({ places: n, sorties: await sortiesSurLaCarte() });
     },
   },
 

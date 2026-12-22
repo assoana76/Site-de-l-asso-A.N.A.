@@ -1,5 +1,6 @@
 import 'server-only';
 import { purgerDiscussions } from './discussions';
+import { placerSortiesManquantes } from './carte';
 import { envoyerRappelsReunions } from './reunions';
 import { Timestamp } from 'firebase-admin/firestore';
 import { texteParis } from './dates';
@@ -25,6 +26,7 @@ import { formaterDate, normaliserSortie } from './sorties';
  *  - SMS aux absents non signalés                   : le lendemain, entre 10 h et 19 h
  *  - « Autres sorties » aux personnes restées en attente : après le début, entre 9 h et 21 h
  *  - Purge RGPD                                     : une fois par jour
+ *  - Carte des bons plans                           : place quelques lieux de sorties passées à chaque passage
  */
 
 const H = 3_600_000;
@@ -92,6 +94,8 @@ export async function executerTaches() {
   const reunions = await envoyerRappelsReunions(ctx.maintenant);
   bilan.rappelsReunions = reunions.rappels;
   bilan.purge = await purgeQuotidienne(ctx.p.conservationMois);
+  // Carte des bons plans : place les lieux des sorties passées qui ne le sont pas encore
+  bilan.lieuxPlaces = await placerSortiesManquantes().catch(() => 0);
   return { sortiesExaminees: sortiesSnap.size, ...bilan };
 }
 

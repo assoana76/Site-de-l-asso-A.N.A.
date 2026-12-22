@@ -128,6 +128,7 @@ body.membre .org-seul{display:none!important}
     <button data-vue="idees">Boîte à idées</button>
     <button data-vue="articles">Articles</button>
     <button data-vue="photos">Photos</button>
+    <button data-vue="carte">Carte</button>
     <button data-vue="evaluations">Évaluations</button>
     <button data-vue="rgpd">RGPD</button>
     <button data-vue="parametres">Paramètres</button>
@@ -796,6 +797,106 @@ async function gererPartenaires(zone){
   };
   dessiner();
 }
+/* ===== Carte de la page « Les bons plans » ===== */
+const TYPES_LIEU=[
+  ['emblematique','Lieux emblématiques','Les grands lieux à découvrir à Rouen et autour. Ils sont numérotés sur la carte dans cet ordre.','+ Ajouter un lieu emblématique'],
+  ['association','Lieux pour associations','Salles, parcs, bases de loisirs… où une association peut organiser une sortie de groupe.','+ Ajouter un lieu pour associations'],
+  ['bonplan','Bons plans','Restaurants, bars, lieux qui proposent une offre certains jours (dégustation, formule…). Pensez à vérifier régulièrement que l\u2019offre existe toujours.','+ Ajouter un bon plan']];
+const lireCoord=t=>{const m=String(t||'').replace(/[()]/g,'').match(/(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)/);if(!m)return null;const lat=+m[1].replace(',','.'),lng=+m[2].replace(',','.');return Number.isFinite(lat)&&Number.isFinite(lng)?{lat,lng}:null};
+const txtCoord=(lat,lng)=>Number.isFinite(lat)&&Number.isFinite(lng)?`${(+lat).toFixed(5)}, ${(+lng).toFixed(5)}`:'';
+const lienOsm=(lat,lng)=>`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
+VUES.carte=async m=>{
+  m.innerHTML=`<h1>Carte des bons plans</h1><p class="muet">La carte de la page <a href="/bons-plans" target="_blank" rel="noopener">Les bons plans</a> montre les lieux ci-dessous et, automatiquement, le lieu de chaque sortie passée publiée.</p><div id="zLieux"><p class="muet">Chargement…</p></div><div id="zSortiesCarte"></div>`;
+  let d;try{d=await api('carte')}catch(e){return msg($('#zLieux'),e.message)}
+  let lieux=d.lieux.map(x=>({...x,coord:txtCoord(x.lat,x.lng)}));
+  const zl=$('#zLieux');
+  const dessiner=(texte,type)=>{
+    zl.innerHTML=`<div class="carte"><h2>Lieux affichés sur la carte</h2>
+      <p class="muet">Pour placer un lieu : écrivez son adresse puis cliquez sur « Trouver la position ». Vous pouvez aussi coller une position copiée depuis Google Maps (clic droit sur le lieu, puis cliquer sur les chiffres), par exemple <em>49.44020, 1.09510</em>. N'oubliez pas d'enregistrer.</p>
+      ${TYPES_LIEU.map(([g,titre,aide,ajout])=>{
+        const idx=lieux.map((x,k)=>x.type===g?k:-1).filter(k=>k>=0);
+        return `<h3 style="margin-top:18px">${titre} (${idx.length})</h3><p class="muet" style="margin-top:-6px">${aide}</p>
+        ${idx.map((k,pos)=>{const x=lieux[k];const c=lireCoord(x.coord);return `<div class="carte" style="background:var(--lav);margin:8px 0;padding:12px 14px">
+          <div class="form2">
+            <label>${g==='emblematique'?`N° ${pos+1} – `:''}Nom<input type="text" data-k="${k}" data-champ="nom" maxlength="80" value="${esc(x.nom)}"></label>
+            <label>Catégorie<select data-ktype="${k}">${TYPES_LIEU.map(([v,t])=>`<option value="${v}" ${x.type===v?'selected':''}>${t}</option>`).join('')}</select></label>
+            <label class="w">Description (une ou deux phrases)<input type="text" data-k="${k}" data-champ="description" maxlength="300" value="${esc(x.description)}"></label>
+            <label>Adresse<input type="text" data-k="${k}" data-champ="adresse" maxlength="200" value="${esc(x.adresse)}" placeholder="12 rue…, Rouen"></label>
+            <label>Position sur la carte<input type="text" data-k="${k}" data-champ="coord" value="${esc(x.coord)}" placeholder="49.44020, 1.09510"></label>
+            ${g==='bonplan'?`<label>Jours et horaires de l'offre<input type="text" data-k="${k}" data-champ="jours" maxlength="120" value="${esc(x.jours)}" placeholder="Le jeudi soir, de 18 h à 20 h"></label>`:''}
+            <label>Site internet (facultatif)<input type="text" data-k="${k}" data-champ="lien" maxlength="500" value="${esc(x.lien)}" placeholder="https://"></label>
+          </div>
+          <div class="ligne"><button type="button" class="btn p l" data-chercher="${k}">Trouver la position</button>${c?`<a class="btn p l" href="${lienOsm(c.lat,c.lng)}" target="_blank" rel="noopener">Vérifier sur la carte ↗</a>`:'<span class="badge ko">Pas encore placé</span>'}
+            <span style="flex:1"></span><button type="button" class="btn p l" data-mv="${k}" data-vers="${idx[pos-1]??''}" ${pos===0?'disabled':''} title="Monter">▲</button><button type="button" class="btn p l" data-mv="${k}" data-vers="${idx[pos+1]??''}" ${pos===idx.length-1?'disabled':''} title="Descendre">▼</button><button type="button" class="btn p r" data-rt="${k}">Retirer</button></div>
+          <div data-mk="${k}"></div></div>`}).join('')||'<p class="muet">Aucun lieu pour le moment.</p>'}
+        <button type="button" class="btn p l" data-ajout="${g}">${ajout}</button>`}).join('')}
+      <div class="ligne" style="margin-top:18px"><button type="button" class="btn j" id="lEnr">Enregistrer les lieux</button></div><div id="mLieux"></div></div>`;
+    if(texte)msg($('#mLieux'),texte,type||'ok');
+    zl.querySelectorAll('[data-champ]').forEach(i=>i.oninput=()=>{lieux[+i.dataset.k][i.dataset.champ]=i.value});
+    zl.querySelectorAll('[data-ktype]').forEach(s=>s.onchange=()=>{lieux[+s.dataset.ktype].type=s.value;dessiner('Catégorie changée : pensez à enregistrer.','info')});
+    zl.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.mv,n=+b.dataset.vers;[lieux[k],lieux[n]]=[lieux[n],lieux[k]];dessiner('Ordre modifié : pensez à enregistrer.','info')});
+    zl.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{const x=lieux[+b.dataset.rt];lieux.splice(+b.dataset.rt,1);dessiner(`« ${x.nom||'Lieu'} » retiré : cliquez sur « Enregistrer les lieux » pour confirmer.`,'info')});
+    zl.querySelectorAll('[data-ajout]').forEach(b=>b.onclick=()=>{lieux.push({type:b.dataset.ajout,nom:'',description:'',adresse:'',coord:'',jours:'',lien:''});dessiner();const i=zl.querySelector(`[data-k="${lieux.length-1}"][data-champ=nom]`);if(i){i.focus();i.scrollIntoView({block:'center'})}});
+    zl.querySelectorAll('[data-chercher]').forEach(b=>b.onclick=async()=>{
+      const k=+b.dataset.chercher,x=lieux[k],zm=zl.querySelector(`[data-mk="${k}"]`);
+      const q=(x.adresse||'').trim()||(x.nom||'').trim();if(!q)return msg(zm,"Écrivez d'abord l'adresse ou le nom du lieu.");
+      b.disabled=true;msg(zm,'Recherche en cours…','info');
+      try{const r=await api('carte/recherche',{method:'POST',body:{texte:q}});
+        if(!r.resultat){b.disabled=false;return msg(zm,"Adresse introuvable dans Rouen et son agglomération. Précisez-la (numéro, rue, commune) ou collez la position depuis Google Maps.")}
+        x.coord=txtCoord(r.resultat.lat,r.resultat.lng);dessiner();msg(zl.querySelector(`[data-mk="${k}"]`),`Position trouvée : ${r.resultat.adresse}. Vérifiez-la, puis enregistrez.`,'ok')}
+      catch(e){b.disabled=false;msg(zm,e.message)}});
+    $('#lEnr').onclick=async()=>{
+      const propre=[];
+      for(const x of lieux){
+        if(!x.nom.trim()&&!x.adresse.trim()&&!x.coord.trim())continue;
+        const c=lireCoord(x.coord);
+        if(!x.nom.trim())return msg($('#mLieux'),'Un lieu n\u2019a pas de nom.');
+        if(!c)return msg($('#mLieux'),`« ${x.nom} » n'est pas encore placé : cliquez sur « Trouver la position » ou collez sa position.`);
+        propre.push({type:x.type,nom:x.nom.trim(),description:x.description.trim(),adresse:x.adresse.trim(),lat:c.lat,lng:c.lng,jours:(x.type==='bonplan'?x.jours:'').trim(),lien:(x.lien||'').trim().replace(/^https?:\/\/$/,'')});
+      }
+      try{const r=await api('carte',{method:'PUT',body:{lieux:propre}});lieux=r.lieux.map(x=>({...x,coord:txtCoord(x.lat,x.lng)}));dessiner('Enregistré ✓ — visible sur la page Les bons plans dans 5 minutes environ.')}
+      catch(e){msg($('#mLieux'),e.message)}};
+  };
+  dessiner();
+  /* --- Sorties passées --- */
+  const ETAT={trouve:['Placée automatiquement','ok'],corrige:['Position corrigée','ok'],en_attente:['En attente (placée dans les 15 minutes)','att'],introuvable:['Adresse introuvable','ko'],masque:['Masquée de la carte','gris']};
+  const zs=$('#zSortiesCarte');
+  const dessinerSorties=(sorties,texte,type)=>{
+    const groupes=new Map();for(const s of sorties){const k=s.lieu.trim();if(!k)continue;if(!groupes.has(k))groupes.set(k,{lieu:k,etat:s.etat,lat:s.lat,lng:s.lng,sorties:[]});groupes.get(k).sorties.push(s)}
+    const liste=[...groupes.values()].sort((a,b)=>(a.etat==='introuvable'?-1:0)-(b.etat==='introuvable'?-1:0));
+    const attente=liste.filter(g=>g.etat==='en_attente').length;
+    zs.innerHTML=`<div class="carte"><h2>Nos sorties passées sur la carte</h2>
+      <p class="muet">Chaque sortie passée publiée apparaît sur la carte, quelle que soit son année. Sa position est trouvée automatiquement à partir du champ « Lieu » de la sortie. Si un point est mal placé ou introuvable, corrigez-le ici.</p>
+      ${attente?`<div class="ligne"><button type="button" class="btn p l" id="sPlacer">Placer maintenant les ${attente} lieu(x) en attente</button></div>`:''}<div id="mSc"></div>
+      <div class="tab-scroll"><table><tr><th>Lieu (tel qu'écrit dans la sortie)</th><th>Sorties</th><th>Sur la carte</th><th></th></tr>
+      ${liste.map((g,i)=>`<tr><td>${esc(g.lieu)}</td><td>${g.sorties.map(s=>esc(s.titre)+' <span class="muet">('+esc(s.dateTexte)+')</span>').join('<br>')}</td>
+        <td><span class="badge ${ETAT[g.etat][1]}">${ETAT[g.etat][0]}</span>${g.lat!=null?`<br><a href="${lienOsm(g.lat,g.lng)}" target="_blank" rel="noopener">Vérifier ↗</a>`:''}</td>
+        <td class="ligne" style="flex-wrap:nowrap"><button type="button" class="btn p l" data-corr="${i}">Corriger</button></td></tr>`).join('')||'<tr><td colspan="4" class="muet">Aucune sortie passée pour le moment.</td></tr>'}</table></div></div>`;
+    if(texte)msg($('#mSc'),texte,type||'ok');
+    const bp=$('#sPlacer');if(bp)bp.onclick=async()=>{bp.disabled=true;msg($('#mSc'),'Recherche des positions… (environ une seconde par lieu)','info');
+      try{const r=await api('carte/placer',{method:'POST'});dessinerSorties(r.sorties,`${r.places} lieu(x) traité(s) ✓`)}catch(e){bp.disabled=false;msg($('#mSc'),e.message)}};
+    zs.querySelectorAll('[data-corr]').forEach(b=>b.onclick=()=>{
+      const g=liste[+b.dataset.corr];
+      fenetre(`<h2>Position de « ${esc(g.lieu)} »</h2>
+        <p class="muet">Écrivez une adresse plus précise et cliquez sur « Chercher », ou collez une position copiée depuis Google Maps.</p>
+        <label>Adresse<input type="text" id="cAdr" maxlength="200" value="${esc(g.lieu)}"></label>
+        <div class="ligne"><button type="button" class="btn p l" id="cCh">Chercher</button></div>
+        <label>Position sur la carte<input type="text" id="cPos" value="${esc(txtCoord(g.lat,g.lng))}" placeholder="49.44020, 1.09510"></label>
+        <div id="cMsg"></div>
+        <div class="ligne" style="margin-top:12px"><button type="button" class="btn j" id="cOk">Enregistrer cette position</button><button type="button" class="btn p l" id="cMasq">Ne pas afficher sur la carte</button><button type="button" class="btn p l" id="cAuto">Revenir au placement automatique</button><button type="button" class="btn p l" id="cAnn">Annuler</button></div>`);
+      $("#cAnn").onclick=fermer;
+      const envoyer=async corps=>{try{await api('carte/position',{method:'PUT',body:{texte:g.lieu,...corps}});fermer();const r=await api('carte');dessinerSorties(r.sorties,'Enregistré ✓ — visible sur la page Les bons plans dans 5 minutes environ.')}catch(e){msg($('#cMsg'),e.message)}};
+      $('#cCh').onclick=async()=>{const q=$('#cAdr').value.trim();if(!q)return;$('#cCh').disabled=true;msg($('#cMsg'),'Recherche en cours…','info');
+        try{const r=await api('carte/recherche',{method:'POST',body:{texte:q}});$('#cCh').disabled=false;
+          if(!r.resultat)return msg($('#cMsg'),'Adresse introuvable dans Rouen et son agglomération.');
+          $('#cPos').value=txtCoord(r.resultat.lat,r.resultat.lng);msg($('#cMsg'),'Trouvé : '+r.resultat.adresse,'ok')}catch(e){$('#cCh').disabled=false;msg($('#cMsg'),e.message)}};
+      $('#cOk').onclick=()=>{const c=lireCoord($('#cPos').value);if(!c)return msg($('#cMsg'),'Position manquante ou mal écrite (exemple : 49.44020, 1.09510).');envoyer({lat:c.lat,lng:c.lng})};
+      $('#cMasq').onclick=()=>envoyer({lat:null,lng:null});
+      $('#cAuto').onclick=()=>envoyer({lat:null,lng:null,automatique:true});
+    });
+  };
+  dessinerSorties(d.sorties);
+};
 VUES.evaluations=async m=>{
   if(!sortiesCache.length)await chargerSorties();
   m.innerHTML=`<h1>Évaluations et statistiques</h1><div class="carte"><label>Sortie<select id="choixE">${optionsSorties(null,'Toutes les sorties')}</select></label></div><div id="zoneE"></div>`;

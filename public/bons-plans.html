@@ -72,6 +72,41 @@ ul.puces{margin:8px 0 0;padding-left:20px}ul.puces li{margin:4px 0}
 .carte.article h3,.carte.article p,.carte.article .lire{padding:0 18px}.carte.article h3{padding-top:14px}
 .carte.article p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
 .carte.article .lire{display:block;font-weight:800;color:var(--violet2);padding-bottom:16px;padding-top:8px}
+/* ===== Carte des bons plans ===== */
+.pl-sec h2{margin-bottom:6px}
+.pl-sous{color:var(--muted);margin:0 0 14px}
+.pl-filtres{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.pl-filtres button{--c:var(--violet);border:2px solid var(--c);background:var(--c);color:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:14.5px;font-weight:800;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.pl-filtres button[aria-pressed=false]{background:#fff;color:var(--c)}
+.pl-filtres button b{background:rgba(255,255,255,.28);border-radius:999px;padding:0 8px;font-size:12.5px}
+.pl-filtres button[aria-pressed=false] b{background:var(--lav)}
+.pl-filtres button:focus-visible,.pl-vues button:focus-visible,.pl-liste button:focus-visible{outline:3px solid var(--magenta);outline-offset:2px}
+.pl-grille{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:stretch}
+.pl-boite{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 4px 14px rgba(75,19,111,.1);background:#e9eef3;min-height:520px}
+#plCarte{position:absolute;inset:0}
+.pl-vues{position:absolute;z-index:500;left:12px;bottom:12px;display:flex;gap:6px}
+.pl-vues button{border:0;background:#fff;color:var(--violet);font:inherit;font-size:13px;font-weight:800;border-radius:999px;padding:6px 12px;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer}
+.pl-attente{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-weight:700;padding:20px;text-align:center}
+.pl-liste{background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 4px 14px rgba(75,19,111,.08);max-height:520px;overflow:auto}
+.pl-liste h3{margin:10px 0 6px;font-size:16px;color:var(--violet);font-style:italic;font-weight:900}
+.pl-liste h3:first-child{margin-top:0}
+.pl-liste ol{list-style:none;margin:0 0 6px;padding:0}
+.pl-liste button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 2px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.pl-liste button:hover{background:var(--lav)}
+.pl-liste small{display:block;color:var(--muted);font-size:12.5px}
+.pl-num{flex:none;width:22px;height:22px;border-radius:50%;color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center}
+.pl-vide{color:var(--muted);font-size:14px}
+.pl-pin{background:none;border:0}
+.pl-pop{font:14px/1.5 Nunito,system-ui,sans-serif;color:var(--ink);min-width:200px}
+.pl-pop strong{display:block;color:var(--violet);font-style:italic;font-weight:900;font-size:15.5px;line-height:1.25}
+.pl-pop .pl-type{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.pl-pop p{margin:4px 0}
+.pl-pop .pl-jours{font-weight:800;color:#a3137e}
+.pl-pop .pl-adr{color:var(--muted);font-size:13px}
+.pl-pop ul{margin:4px 0;padding-left:18px}
+.pl-pop a{font-weight:800;color:#a3137e}
+.leaflet-container a.leaflet-popup-close-button{color:var(--violet)}
+@media (max-width:760px){.pl-grille{grid-template-columns:1fr}.pl-boite{min-height:400px}.pl-liste{max-height:none}}
 </style>
 </head>
 <body>
@@ -80,6 +115,19 @@ ul.puces{margin:8px 0 0;padding-left:20px}ul.puces li{margin:4px 0}
   <a class="retour" href="/">← Retour à l'accueil</a>
   <h1>Les bons plans</h1>
   <p class="chapo">Nos astuces pour profiter de Rouen et de son agglomération, souvent gratuitement, quand on vient d'arriver.</p>
+  <section class="pl-sec" aria-labelledby="t-carte">
+    <h2 id="t-carte">La carte de Rouen et de son agglomération</h2>
+    <p class="pl-sous">Choisissez ce que vous voulez voir, puis cliquez sur un point ou sur un nom de la liste pour en savoir plus.</p>
+    <div class="pl-filtres" id="plFiltres" role="group" aria-label="Ce qui est affiché sur la carte"></div>
+    <div class="pl-grille">
+      <div class="pl-boite">
+        <div id="plCarte" role="region" aria-label="Carte interactive"></div>
+        <div class="pl-attente" id="plAttente">Chargement de la carte…</div>
+        <div class="pl-vues"><button type="button" id="plCentre">Centre-ville</button><button type="button" id="plTout">Toute l'agglomération</button></div>
+      </div>
+      <div class="pl-liste" id="plListe" aria-live="polite"></div>
+    </div>
+  </section>
   <section id="articles" hidden aria-labelledby="t-articles">
     <h2 id="t-articles">À la une</h2>
     <div class="grille" id="listeArticles"></div>
@@ -139,5 +187,86 @@ ul.puces{margin:8px 0 0;padding-left:20px}ul.puces li{margin:4px 0}
   <p class="note-maj">Informations données à titre indicatif : horaires, tarifs et conditions peuvent évoluer. Vérifiez sur les sites officiels avant de vous déplacer.</p>
 </main>
 <footer><a href="/">Accueil</a> · <a href="/respect">Respect et bienveillance</a> · <a href="/agglomeration-rouen">L'agglomération de Rouen</a> · <a href="/bons-plans">Les bons plans</a> · <a href="/presse">L'ANA dans la presse</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a></footer>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="" defer></script>
+<script>
+/* ===== Carte des bons plans : lieux (espace organisateurs, onglet « Carte ») + sorties passées ===== */
+(()=>{
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TYPES=[
+    {cle:'emblematique',nom:'Lieux emblématiques',court:'Lieu emblématique',c:'#6a1b9a',actif:true},
+    {cle:'sortie',nom:'Nos sorties passées',court:'Sortie passée',c:'#1f8a5b',actif:true},
+    {cle:'association',nom:'Lieux pour associations',court:'Lieu pour associations',c:'#b88a00',actif:false},
+    {cle:'bonplan',nom:'Bons plans',court:'Bon plan',c:'#c81f9e',actif:false}];
+  const actifs=new Set(TYPES.filter(t=>t.actif).map(t=>t.cle));
+  const CENTRE=[[49.4365,1.0820],[49.4470,1.1030]], AGGLO=[[49.355,0.93],[49.50,1.16]];
+  let points=[],carte=null,calque=null;
+  const itineraire=(lat,lng)=>`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+  const fiche=p=>{
+    const t=TYPES.find(x=>x.cle===p.type);
+    let h=`<div class="pl-pop"><span class="pl-type" style="color:${t.c}">${esc(t.court)}</span><strong>${esc(p.nom)}</strong>`;
+    if(p.type==='sortie'){
+      h+=`<ul>${p.sorties.map(s=>`<li><a href="/sortie?id=${encodeURIComponent(s.id)}">${esc(s.titre)}</a><br><span class="pl-adr">${esc(s.dateTexte)}</span></li>`).join('')}</ul>`;
+    }else{
+      if(p.jours)h+=`<p class="pl-jours">${esc(p.jours)}</p>`;
+      if(p.description)h+=`<p>${esc(p.description)}</p>`;
+      if(p.adresse)h+=`<p class="pl-adr">${esc(p.adresse)}</p>`;
+    }
+    h+=`<p><a href="${itineraire(p.lat,p.lng)}" target="_blank" rel="noopener">Itinéraire →</a>${p.lien&&/^https?:\/\//.test(p.lien)?` · <a href="${esc(p.lien)}" target="_blank" rel="noopener">Site internet</a>`:''}</p></div>`;
+    return h;
+  };
+  const icone=(c,n)=>window.L.divIcon({className:'pl-pin',iconSize:[30,40],iconAnchor:[15,40],popupAnchor:[0,-36],
+    html:`<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 39C6 27 2 21 2 14a13 13 0 0 1 26 0c0 7-4 13-13 25z" fill="${c}" stroke="#fff" stroke-width="2.5"/>${n?`<text x="15" y="19" text-anchor="middle" font-size="${n>9?11:12}" font-weight="900" fill="#fff" font-family="Arial">${n}</text>`:'<circle cx="15" cy="14" r="5" fill="#fff"/>'}</svg>`});
+  const visibles=()=>points.filter(p=>actifs.has(p.type));
+  function dessinerFiltres(){
+    const z=document.getElementById('plFiltres');
+    z.innerHTML=TYPES.map(t=>{const n=points.filter(p=>p.type===t.cle).reduce((a,p)=>a+(p.sorties?p.sorties.length:1),0);
+      return `<button type="button" data-type="${t.cle}" aria-pressed="${actifs.has(t.cle)}" style="--c:${t.c}">● ${esc(t.nom)} <b>${n}</b></button>`}).join('');
+    z.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.type;actifs.has(k)?actifs.delete(k):actifs.add(k);dessinerFiltres();dessinerPoints();dessinerListe()});
+  }
+  function dessinerListe(){
+    const z=document.getElementById('plListe');
+    const blocs=TYPES.filter(t=>actifs.has(t.cle)).map(t=>{
+      const lst=points.filter(p=>p.type===t.cle);
+      return `<h3 style="color:${t.c}">${esc(t.nom)}</h3>`+(lst.length?`<ol>${lst.map(p=>`<li><button type="button" data-i="${p.i}"><span class="pl-num" style="background:${t.c}">${p.num}</span><span>${esc(p.nom)}${p.type==='sortie'?`<small>${p.sorties.length>1?p.sorties.length+' sorties':esc(p.sorties[0].dateTexte)}</small>`:p.jours?`<small>${esc(p.jours)}</small>`:''}</span></button></li>`).join('')}</ol>`:'<p class="pl-vide">Bientôt sur la carte.</p>');
+    });
+    z.innerHTML=blocs.join('')||'<p class="pl-vide">Choisissez au moins une catégorie au-dessus de la carte.</p>';
+    z.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const p=points[+b.dataset.i];if(!carte||!p.marque)return;
+      carte.flyTo([p.lat,p.lng],Math.max(carte.getZoom(),15),{duration:.6});setTimeout(()=>p.marque.openPopup(),650);
+      if(window.innerWidth<761)document.getElementById('plCarte').scrollIntoView({behavior:'smooth',block:'center'})});
+  }
+  function dessinerPoints(){
+    if(!carte)return;calque.clearLayers();
+    visibles().forEach(p=>{const t=TYPES.find(x=>x.cle===p.type);
+      p.marque=window.L.marker([p.lat,p.lng],{icon:icone(t.c,p.num),title:p.nom,riseOnHover:true}).bindPopup(fiche(p),{maxWidth:280}).addTo(calque)});
+  }
+  async function demarrer(){
+    let d={lieux:[],sorties:[]};
+    try{const r=await fetch('/api/carte');if(r.ok)d=await r.json()}catch(e){}
+    // Lieux saisis par les organisateurs
+    const parType={};
+    for(const l of d.lieux||[]){parType[l.type]=(parType[l.type]||0)+1;points.push({...l,num:parType[l.type]})}
+    // Sorties passées : regroupées quand elles ont eu lieu au même endroit
+    const groupes=new Map();
+    for(const s of d.sorties||[]){const k=s.lat.toFixed(5)+','+s.lng.toFixed(5);
+      if(!groupes.has(k))groupes.set(k,{type:'sortie',nom:s.lieu,lat:s.lat,lng:s.lng,sorties:[]});groupes.get(k).sorties.push(s)}
+    let n=0;for(const g of groupes.values()){g.num=++n;points.push(g)}
+    points.forEach((p,i)=>p.i=i);
+    dessinerFiltres();dessinerListe();
+    const att=document.getElementById('plAttente');
+    for(let k=0;k<50&&!window.L;k++)await new Promise(r=>setTimeout(r,100));
+    if(!window.L){att.textContent="La carte n'a pas pu s'afficher. La liste des lieux reste disponible.";document.querySelector('.pl-vues').hidden=true;return}
+    att.remove();
+    carte=window.L.map('plCarte',{scrollWheelZoom:false,tap:true}).fitBounds(AGGLO);
+    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(carte);
+    calque=window.L.layerGroup().addTo(carte);
+    carte.on('focus',()=>carte.scrollWheelZoom.enable());carte.on('blur',()=>carte.scrollWheelZoom.disable());
+    document.getElementById('plCentre').onclick=()=>carte.flyToBounds(CENTRE,{duration:.6});
+    document.getElementById('plTout').onclick=()=>carte.flyToBounds(AGGLO,{duration:.6});
+    dessinerPoints();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',demarrer);else demarrer();
+})();
+</script>
 </body>
 </html>
