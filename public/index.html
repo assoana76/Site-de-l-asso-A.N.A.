@@ -216,7 +216,9 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
 /* Sections ajoutées : association, équipe, Rouen, contact, avis, parcours */
 .lav{background:var(--lav)}
 .sec h2.t{font-size:clamp(26px,3vw,36px);margin-bottom:14px}
-.intro{font-size:18px;max-width:70ch;color:var(--muted);margin:0 0 22px}
+.intro{font-size:18px;color:var(--muted);margin:0 0 22px}
+/* Textes justifiés sur ordinateur et tablette ; alignés à gauche sur téléphone (évite les grands blancs) */
+@media (min-width:761px){.intro,.texte-rouen p{text-align:justify;-webkit-hyphens:auto;hyphens:auto}}
 .grille{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .tuile{background:#fff;border-radius:18px;padding:18px;box-shadow:0 4px 14px rgba(75,19,111,.08)}
 .tuile h3{margin:0 0 6px;color:var(--violet);font-style:italic;font-weight:900}
@@ -239,7 +241,7 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
 .liens-ft{position:relative;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;padding-bottom:10px}
 .liens-ft a{color:#fff}
 .sous-titre{font-size:clamp(19px,2.2vw,23px);font-weight:800;font-style:italic;color:var(--magenta);margin:0 0 14px}
-.texte-rouen{max-width:75ch;font-size:17px;line-height:1.65}
+.texte-rouen{font-size:17px;line-height:1.65}
 .texte-rouen p{margin:0 0 12px}
 .titre-rouen{font-size:24px;margin:30px 0 10px}
 .encadres-rouen{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:30px}
