@@ -873,8 +873,8 @@ VUES.carte=async m=>{
         <td><span class="badge ${ETAT[g.etat][1]}">${ETAT[g.etat][0]}</span>${g.lat!=null?`<br><a href="${lienOsm(g.lat,g.lng)}" target="_blank" rel="noopener">Vérifier ↗</a>`:''}</td>
         <td class="ligne" style="flex-wrap:nowrap"><button type="button" class="btn p l" data-corr="${i}">Corriger</button></td></tr>`).join('')||'<tr><td colspan="4" class="muet">Aucune sortie passée pour le moment.</td></tr>'}</table></div></div>`;
     if(texte)msg($('#mSc'),texte,type||'ok');
-    const bp=$('#sPlacer');if(bp)bp.onclick=async()=>{bp.disabled=true;msg($('#mSc'),'Recherche des positions… (environ une seconde par lieu)','info');
-      try{const r=await api('carte/placer',{method:'POST'});dessinerSorties(r.sorties,`${r.places} lieu(x) traité(s) ✓`)}catch(e){bp.disabled=false;msg($('#mSc'),e.message)}};
+    const bp=$('#sPlacer');if(bp)bp.onclick=async()=>{bp.disabled=true;msg($('#mSc'),'Recherche des positions… (quelques secondes)','info');
+      try{const r=await api('carte/placer',{method:'POST'});dessinerSorties(r.sorties,r.erreur?`${r.places} lieu(x) traité(s). Le service de cartes a répondu : ${r.erreur}. Réessayez dans quelques minutes.`:`${r.places} lieu(x) traité(s) ✓`,r.erreur?'err':'ok')}catch(e){bp.disabled=false;msg($('#mSc'),e.message)}};
     zs.querySelectorAll('[data-corr]').forEach(b=>b.onclick=()=>{
       const g=liste[+b.dataset.corr];
       fenetre(`<h2>Position de « ${esc(g.lieu)} »</h2>

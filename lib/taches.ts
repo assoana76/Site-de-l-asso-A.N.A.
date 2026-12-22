@@ -95,7 +95,7 @@ export async function executerTaches() {
   bilan.rappelsReunions = reunions.rappels;
   bilan.purge = await purgeQuotidienne(ctx.p.conservationMois);
   // Carte des bons plans : place les lieux des sorties passées qui ne le sont pas encore
-  bilan.lieuxPlaces = await placerSortiesManquantes().catch(() => 0);
+  bilan.lieuxPlaces = (await placerSortiesManquantes().catch(() => ({ places: 0 }))).places;
   return { sortiesExaminees: sortiesSnap.size, ...bilan };
 }
 

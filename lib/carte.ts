@@ -30,7 +30,9 @@ export type LieuCarte = {
   jours: string; // bons plans : « Le jeudi soir », « Du lundi au vendredi midi »…
   lien: string; // site internet (facultatif)
 };
-export type PositionLieu = { texte: string; lat: number | null; lng: number | null; trouve: boolean; manuel: boolean };
+export type PositionLieu = { texte: string; lat: number | null; lng: number | null; trouve: boolean; manuel: boolean; v?: number };
+/** Version de la recherche : les lieux introuvables avec une ancienne version sont recherchés à nouveau */
+const VERSION_RECHERCHE = 3;
 
 export const MAX_LIEUX = 150;
 
@@ -148,13 +150,71 @@ async function demanderNominatim(q: string): Promise<ResultatRecherche> {
   return Number.isFinite(lat) && Number.isFinite(lng) && dansLaZone(lat, lng) ? { lat, lng, adresse: t[0].display_name } : null;
 }
 
-/** Cherche une adresse ; si rien n'est trouvé, réessaie en précisant « Rouen » */
+/**
+ * Service officiel et gratuit de l'État (Géoplateforme de l'IGN, Base Adresse Nationale) :
+ * fait pour les adresses françaises, utilisable depuis un serveur, 50 demandes/seconde au plus.
+ */
+async function demanderGeoplateforme(q: string, index: 'address' | 'poi' = 'address'): Promise<ResultatRecherche> {
+  const url = new URL('https://data.geopf.fr/geocodage/search');
+  url.searchParams.set('q', q.slice(0, 200));
+  url.searchParams.set('index', index);
+  url.searchParams.set('limit', '1');
+  url.searchParams.set('lat', '49.4431');
+  url.searchParams.set('lon', '1.0993');
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000), cache: 'no-store' });
+  if (!r.ok) throw new Error(`Géoplateforme indisponible (${r.status})`);
+  const j = (await r.json()) as { features?: { geometry?: { coordinates?: number[] }; properties?: { label?: string; score?: number } }[] };
+  const f = j.features?.[0];
+  const c = f?.geometry?.coordinates;
+  if (!f || !c || c.length < 2) return null;
+  const [lng, lat] = c;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !dansLaZone(lat, lng)) return null;
+  if ((f.properties?.score ?? 0) < 0.35) return null;
+  return { lat, lng, adresse: f.properties?.label || q };
+}
+
+/**
+ * Texte « lieu » nettoyé pour la recherche :
+ *  « Place de la Cathédrale, à Rouen »        → « Place de la Cathédrale, Rouen »
+ *  « Devant le bar de l'O'Kallaghan's »        → « O'Kallaghan's »
+ *  « Pont Flaubert – rive droite »             → « Pont Flaubert »
+ *  « Devant la chapelle Saint-Julien, à Petit-Quevilly » → « chapelle Saint-Julien, Petit-Quevilly »
+ */
+const nettoyer = (t: string) =>
+  t
+    .replace(/\s+/g, ' ')
+    .replace(/\s+[–—-]\s+(rive (droite|gauche)|entrée.*|côté.*|parking.*)$/i, '')
+    .replace(/^(rendez-vous|rdv|départ|depart)\s*:?\s*/i, '')
+    .replace(/^(devant|sous|sur|près de|pres de|à côté de|a cote de|en face de|au pied de|à l'entrée de|à l’entrée de)\s+/i, '')
+    .replace(/^(le |la |les |l'|l’)?(bar|café|cafe|restaurant|brasserie|pub)\s+(de |du |des |d'|d’)?(l'|l’|la |le )?/i, '')
+    .replace(/,\s*(à|a)\s+/gi, ', ')
+    .replace(/\(([^)]*)\)/g, ' $1 ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * Cherche une adresse : d'abord la Géoplateforme (adresses françaises), puis OpenStreetMap
+ * (noms de lieux : parcs, monuments…), en précisant « Rouen » si besoin.
+ */
 export async function chercherAdresse(texte: string): Promise<ResultatRecherche> {
-  const q = texte.replace(/\s+/g, ' ').trim();
+  const q = nettoyer(texte);
   if (!q) return null;
-  const r = await demanderNominatim(q);
-  if (r || /rouen/i.test(q)) return r;
-  return demanderNominatim(`${q}, Rouen`);
+  let panne: unknown = null;
+  const avecVille = /rouen|quevilly|sotteville|bonsecours|canteleu|darnétal|darnetal|déville|deville|maromme|bondeville|mont-saint-aignan|bois-guillaume|saint-étienne|oissel|elbeuf|boscherville|bihorel/i.test(q) ? q : `${q}, Rouen`;
+  // Adresse précise (avec un numéro) : d'abord la Base Adresse ; nom de lieu : d'abord OpenStreetMap
+  const essais: (() => Promise<ResultatRecherche>)[] = /^\d/.test(q)
+    ? [() => demanderGeoplateforme(avecVille), () => demanderNominatim(avecVille)]
+    : [() => demanderNominatim(avecVille), () => demanderGeoplateforme(avecVille, 'poi'), () => demanderGeoplateforme(avecVille)];
+  for (const essai of essais) {
+    try {
+      const r = await essai();
+      if (r) return r;
+    } catch (e) {
+      panne = e;
+    }
+  }
+  if (panne) throw panne instanceof Error ? panne : new Error('Service de cartes indisponible');
+  return null;
 }
 
 /** Position corrigée à la main pour le lieu d'une sortie (lat/lng null = « ne pas afficher ») */
@@ -173,22 +233,25 @@ export async function oublierPosition(texte: string) {
  * Place automatiquement les lieux des sorties passées qui ne le sont pas encore.
  * Appelé par les tâches automatiques (toutes les 15 minutes), quelques lieux à la fois.
  */
-export async function placerSortiesManquantes(max = 4): Promise<number> {
+export async function placerSortiesManquantes(max = 4): Promise<{ places: number; erreur: string | null }> {
   const [sorties, { positions }] = await Promise.all([listerSortiesPassees(500), lireCarte()]);
-  const aFaire = [...new Set(sorties.map((s) => s.lieu.trim()).filter(Boolean))].filter((t) => !positions[cleLieu(t)]).slice(0, max);
+  const aRefaire = (p: PositionLieu | undefined) => !p || (!p.trouve && !p.manuel && (p.v ?? 1) < VERSION_RECHERCHE);
+  const aFaire = [...new Set(sorties.map((s) => s.lieu.trim()).filter(Boolean))].filter((t) => aRefaire(positions[cleLieu(t)])).slice(0, max);
   let n = 0;
+  let erreur: string | null = null;
   for (const texte of aFaire) {
     try {
       const r = await chercherAdresse(texte);
-      const pos: PositionLieu = { texte, lat: r?.lat ?? null, lng: r?.lng ?? null, trouve: !!r, manuel: false };
+      const pos: PositionLieu = { texte, lat: r?.lat ?? null, lng: r?.lng ?? null, trouve: !!r, manuel: false, v: VERSION_RECHERCHE };
       await ref().set({ positions: { [cleLieu(texte)]: pos } }, { merge: true });
       n++;
     } catch (e) {
       console.error('[carte] recherche impossible pour', texte, e);
+      erreur = e instanceof Error ? e.message : 'Service de cartes indisponible';
       break; // service indisponible : on réessaiera au prochain passage
     }
   }
-  return n;
+  return { places: n, erreur };
 }
 
 /** Sorties passées et leur position, pour la carte publique et l'espace organisateurs */
@@ -204,7 +267,7 @@ export async function sortiesSurLaCarte() {
       lieu: s.lieu,
       lat: p?.trouve ? p.lat : null,
       lng: p?.trouve ? p.lng : null,
-      etat: !p ? 'en_attente' : p.trouve ? (p.manuel ? 'corrige' : 'trouve') : p.manuel ? 'masque' : 'introuvable',
+      etat: !p || (!p.trouve && !p.manuel && (p.v ?? 1) < VERSION_RECHERCHE) ? 'en_attente' : p.trouve ? (p.manuel ? 'corrige' : 'trouve') : p.manuel ? 'masque' : 'introuvable',
     };
   });
 }

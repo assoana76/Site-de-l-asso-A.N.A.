@@ -798,8 +798,8 @@ const routes: Route[] = [
     methode: 'POST',
     motif: 'carte/placer',
     f: async () => {
-      const n = await placerSortiesManquantes(8).catch(() => 0);
-      return json({ places: n, sorties: await sortiesSurLaCarte() });
+      const r = await placerSortiesManquantes(10).catch((e) => ({ places: 0, erreur: e instanceof Error ? e.message : 'Erreur' }));
+      return json({ places: r.places, erreur: r.erreur, sorties: await sortiesSurLaCarte() });
     },
   },
 
