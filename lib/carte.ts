@@ -19,7 +19,9 @@ import { listerSortiesPassees } from './sorties';
  * Toute sortie passée publiée apparaît donc sur la carte, quelle que soit son année.
  */
 
-export type TypeLieu = 'emblematique' | 'association' | 'bonplan';
+/** « emblematique » (liste fixe numérotée) ou l'identifiant d'une rubrique créée par les organisateurs */
+export type TypeLieu = string;
+export type RubriqueCarte = { id: string; nom: string; description: string; couleur: string };
 export type LieuCarte = {
   type: TypeLieu;
   nom: string;
@@ -35,6 +37,17 @@ export type PositionLieu = { texte: string; lat: number | null; lng: number | nu
 const VERSION_RECHERCHE = 3;
 
 export const MAX_LIEUX = 150;
+export const MAX_RUBRIQUES = 10;
+/** Couleurs proposées pour les rubriques (le violet et le vert sont pris par les lieux emblématiques et les sorties) */
+export const COULEURS_RUBRIQUES = ['#c81f9e', '#e06d10', '#1f6fb8', '#0f8b8d', '#c0392b', '#b88a00', '#8d5a2b', '#4a5a7a'];
+export const RUBRIQUES_DEFAUT: RubriqueCarte[] = [
+  {
+    id: 'bonplan',
+    nom: 'Bons plans',
+    description: 'Restaurants, bars, lieux qui proposent une offre certains jours (dégustation, formule…).',
+    couleur: '#c81f9e',
+  },
+];
 
 /** Zone de recherche : Rouen et son agglomération, au sens large */
 const ZONE = { ouest: 0.7, est: 1.45, nord: 49.62, sud: 49.22 };
@@ -78,15 +91,30 @@ export function cleLieu(texte: string): string {
   return createHash('sha1').update(norme).digest('hex').slice(0, 16);
 }
 
-function lireLieux(d: Record<string, unknown>): LieuCarte[] {
+function lireRubriques(d: Record<string, unknown>): RubriqueCarte[] {
+  if (!Array.isArray(d.rubriques)) return RUBRIQUES_DEFAUT;
+  return d.rubriques
+    .filter((x: unknown): x is RubriqueCarte => !!x && typeof (x as RubriqueCarte).id === 'string' && typeof (x as RubriqueCarte).nom === 'string')
+    .map((x) => ({
+      id: x.id,
+      nom: x.nom,
+      description: typeof x.description === 'string' ? x.description : '',
+      couleur: COULEURS_RUBRIQUES.includes(x.couleur) ? x.couleur : COULEURS_RUBRIQUES[0],
+    }))
+    .slice(0, MAX_RUBRIQUES);
+}
+
+function lireLieux(d: Record<string, unknown>, rubriques: RubriqueCarte[]): LieuCarte[] {
   if (!Array.isArray(d.lieux)) return LIEUX_DEFAUT;
+  const types = new Set(['emblematique', ...rubriques.map((r) => r.id)]);
   return d.lieux
     .filter(
       (x: unknown): x is LieuCarte =>
         !!x && typeof (x as LieuCarte).nom === 'string' && Number.isFinite((x as LieuCarte).lat) && Number.isFinite((x as LieuCarte).lng),
     )
+    .filter((x) => types.has(x.type)) // lieux d'une rubrique supprimée : plus affichés
     .map((x) => ({
-      type: (['emblematique', 'association', 'bonplan'] as const).includes(x.type) ? x.type : 'emblematique',
+      type: x.type,
       nom: x.nom,
       description: typeof x.description === 'string' ? x.description : '',
       adresse: typeof x.adresse === 'string' ? x.adresse : '',
@@ -105,12 +133,15 @@ function lirePositions(d: Record<string, unknown>): Record<string, PositionLieu>
 
 export async function lireCarte() {
   const d = (await ref().get()).data() ?? {};
-  return { lieux: lireLieux(d), positions: lirePositions(d) };
+  const rubriques = lireRubriques(d);
+  return { rubriques, lieux: lireLieux(d, rubriques), positions: lirePositions(d) };
 }
 
-export async function modifierLieux(lieux: LieuCarte[], uid: string) {
-  await ref().set({ lieux, modifieLe: Timestamp.now(), modifiePar: uid }, { merge: true });
-  await journaliser(uid, 'modification_carte', 'parametres/carte', { nombre: lieux.length });
+export async function modifierLieux(rubriques: RubriqueCarte[], lieux: LieuCarte[], uid: string) {
+  const types = new Set(['emblematique', ...rubriques.map((r) => r.id)]);
+  const gardes = lieux.filter((l) => types.has(l.type));
+  await ref().set({ rubriques, lieux: gardes, modifieLe: Timestamp.now(), modifiePar: uid }, { merge: true });
+  await journaliser(uid, 'modification_carte', 'parametres/carte', { rubriques: rubriques.length, lieux: gardes.length });
 }
 
 /* ------------------------------------------------------------------ */

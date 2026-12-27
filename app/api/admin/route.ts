@@ -31,7 +31,7 @@ import { MAX_ALBUM } from '@/lib/sorties';
 import { ErreurSauvegarde, exporterDonnees, exporterPhotos, restaurerLot } from '@/lib/sauvegarde';
 import { ErreurDiscussion, LONGUEUR_MAX, lireDiscussionAdmin, modererMessage, publierOrganisateur } from '@/lib/discussions';
 import { lireReglagesSite, modifierReglagesSite, MAX_PARTENAIRES, MAX_PHOTOS_ACCUEIL } from '@/lib/site';
-import { chercherAdresse, corrigerPosition, dansLaZone, lireCarte, MAX_LIEUX, modifierLieux, oublierPosition, placerSortiesManquantes, sortiesSurLaCarte } from '@/lib/carte';
+import { chercherAdresse, COULEURS_RUBRIQUES, corrigerPosition, dansLaZone, lireCarte, MAX_LIEUX, MAX_RUBRIQUES, modifierLieux, oublierPosition, placerSortiesManquantes, sortiesSurLaCarte } from '@/lib/carte';
 import { ipClient, verifierLimite } from '@/lib/securite';
 import {
   creerSortie,
@@ -719,8 +719,8 @@ const routes: Route[] = [
     methode: 'GET',
     motif: 'carte',
     f: async () => {
-      const [{ lieux }, sorties] = await Promise.all([lireCarte(), sortiesSurLaCarte()]);
-      return json({ lieux, sorties });
+      const [{ rubriques, lieux }, sorties] = await Promise.all([lireCarte(), sortiesSurLaCarte()]);
+      return json({ rubriques, lieux, sorties, couleurs: COULEURS_RUBRIQUES });
     },
   },
   {
@@ -731,11 +731,22 @@ const routes: Route[] = [
       const d = await lireCorps(
         c,
         z.object({
+          rubriques: z
+            .array(
+              z.object({
+                id: z.string().regex(/^[a-z0-9-]{2,40}$/, 'Identifiant de rubrique invalide').refine((x) => x !== 'emblematique' && x !== 'sortie'),
+                nom: texte(50).min(1, 'Nom de rubrique manquant'),
+                description: texte(300).default(''),
+                couleur: z.enum(COULEURS_RUBRIQUES as [string, ...string[]]),
+              }),
+            )
+            .max(MAX_RUBRIQUES, `${MAX_RUBRIQUES} rubriques au maximum`)
+            .refine((r) => new Set(r.map((x) => x.id)).size === r.length, 'Deux rubriques ont le même identifiant'),
           lieux: z
             .array(
               z
                 .object({
-                  type: z.enum(['emblematique', 'association', 'bonplan']),
+                  type: z.string().regex(/^[a-z0-9-]{2,40}$/),
                   nom: texte(80).min(1, 'Nom du lieu manquant'),
                   description: texte(300).default(''),
                   adresse: texte(200).default(''),
@@ -754,8 +765,9 @@ const routes: Route[] = [
             .max(MAX_LIEUX, `${MAX_LIEUX} lieux au maximum`),
         }),
       );
-      await modifierLieux(d.lieux, c.org.uid);
-      return json({ ok: true, lieux: (await lireCarte()).lieux });
+      await modifierLieux(d.rubriques, d.lieux, c.org.uid);
+      const n = await lireCarte();
+      return json({ ok: true, rubriques: n.rubriques, lieux: n.lieux });
     },
   },
   {

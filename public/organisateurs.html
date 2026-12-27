@@ -798,45 +798,61 @@ async function gererPartenaires(zone){
   dessiner();
 }
 /* ===== Carte de la page « Les bons plans » ===== */
-const TYPES_LIEU=[
-  ['emblematique','Lieux emblématiques','Les grands lieux à découvrir à Rouen et autour. Ils sont numérotés sur la carte dans cet ordre.','+ Ajouter un lieu emblématique'],
-  ['association','Lieux pour associations','Salles, parcs, bases de loisirs… où une association peut organiser une sortie de groupe.','+ Ajouter un lieu pour associations'],
-  ['bonplan','Bons plans','Restaurants, bars, lieux qui proposent une offre certains jours (dégustation, formule…). Pensez à vérifier régulièrement que l\u2019offre existe toujours.','+ Ajouter un bon plan']];
+const EMBL=['emblematique','Lieux emblématiques','Les grands lieux à découvrir à Rouen et autour. Ils sont numérotés sur la carte dans cet ordre.','+ Ajouter un lieu emblématique','#6a1b9a'];
+const NOMS_COULEURS={'#c81f9e':'Rose','#e06d10':'Orange','#1f6fb8':'Bleu','#0f8b8d':'Turquoise','#c0392b':'Rouge','#b88a00':'Ocre','#8d5a2b':'Marron','#4a5a7a':'Gris-bleu'};
 const lireCoord=t=>{const m=String(t||'').replace(/[()]/g,'').match(/(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)/);if(!m)return null;const lat=+m[1].replace(',','.'),lng=+m[2].replace(',','.');return Number.isFinite(lat)&&Number.isFinite(lng)?{lat,lng}:null};
 const txtCoord=(lat,lng)=>Number.isFinite(lat)&&Number.isFinite(lng)?`${(+lat).toFixed(5)}, ${(+lng).toFixed(5)}`:'';
 const lienOsm=(lat,lng)=>`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
 VUES.carte=async m=>{
-  m.innerHTML=`<h1>Carte des bons plans</h1><p class="muet">La carte de la page <a href="/bons-plans" target="_blank" rel="noopener">Les bons plans</a> montre les lieux ci-dessous et, automatiquement, le lieu de chaque sortie passée publiée.</p><div id="zLieux"><p class="muet">Chargement…</p></div><div id="zSortiesCarte"></div>`;
+  m.innerHTML=`<h1>Carte des bons plans</h1><p class="muet">La carte de la page <a href="/bons-plans" target="_blank" rel="noopener">Les bons plans</a> montre les lieux emblématiques, vos rubriques (bons plans…) et, automatiquement, le lieu de chaque sortie passée publiée.</p><div id="zLieux"><p class="muet">Chargement…</p></div><div id="zSortiesCarte"></div>`;
   let d;try{d=await api('carte')}catch(e){return msg($('#zLieux'),e.message)}
+  const COULEURS=d.couleurs||Object.keys(NOMS_COULEURS);
+  let rubriques=d.rubriques.map(r=>({...r}));
   let lieux=d.lieux.map(x=>({...x,coord:txtCoord(x.lat,x.lng)}));
   const zl=$('#zLieux');
+  const groupes=()=>[EMBL,...rubriques.map((r,ri)=>[r.id,r.nom||'Nouvelle rubrique',r.description,'+ Ajouter un lieu dans « '+(r.nom||'cette rubrique')+' »',r.couleur,ri])];
   const dessiner=(texte,type)=>{
+    const G=groupes();
     zl.innerHTML=`<div class="carte"><h2>Lieux affichés sur la carte</h2>
-      <p class="muet">Pour placer un lieu : écrivez son adresse puis cliquez sur « Trouver la position ». Vous pouvez aussi coller une position copiée depuis Google Maps (clic droit sur le lieu, puis cliquer sur les chiffres), par exemple <em>49.44020, 1.09510</em>. N'oubliez pas d'enregistrer.</p>
-      ${TYPES_LIEU.map(([g,titre,aide,ajout])=>{
+      <p class="muet">Pour placer un lieu : écrivez son adresse puis cliquez sur « Trouver la position ». Vous pouvez aussi coller une position copiée depuis Google Maps (clic droit sur le lieu, puis cliquer sur les chiffres), par exemple <em>49.44020, 1.09510</em>. N'oubliez pas d'enregistrer en bas.</p>
+      ${G.map(([g,titre,aide,ajout,coul,ri])=>{
         const idx=lieux.map((x,k)=>x.type===g?k:-1).filter(k=>k>=0);
-        return `<h3 style="margin-top:18px">${titre} (${idx.length})</h3><p class="muet" style="margin-top:-6px">${aide}</p>
-        ${idx.map((k,pos)=>{const x=lieux[k];const c=lireCoord(x.coord);return `<div class="carte" style="background:var(--lav);margin:8px 0;padding:12px 14px">
+        const entete=ri===undefined?`<h3 style="margin-top:18px;color:${coul}">● ${esc(titre)} (${idx.length})</h3><p class="muet" style="margin-top:-6px">${esc(aide)}</p>`
+        :`<div class="carte" style="margin:22px 0 8px;padding:12px 14px;border:2px solid ${coul}"><h3 style="margin:0 0 8px;color:${coul}">● Rubrique : ${esc(titre)} (${idx.length} lieu${idx.length>1?'x':''})</h3>
+          <div class="form2"><label>Nom de la rubrique (bouton sur la carte)<input type="text" data-ri="${ri}" data-rchamp="nom" maxlength="50" value="${esc(rubriques[ri].nom)}" placeholder="Ex. : Bons plans, Sport, Marchés…"></label>
+          <label>Couleur<select data-ri="${ri}" data-rchamp="couleur">${COULEURS.map(c=>`<option value="${c}" ${c===coul?'selected':''}>${NOMS_COULEURS[c]||c}</option>`).join('')}</select></label>
+          <label class="w">Description (affichée sur la carte, au-dessus de la liste)<input type="text" data-ri="${ri}" data-rchamp="description" maxlength="300" value="${esc(rubriques[ri].description)}" placeholder="Ex. : Restaurants, bars, lieux qui proposent une offre certains jours (dégustation, formule…)."></label></div>
+          <div class="ligne"><span class="muet" style="flex:1">${idx.length?'':'Une rubrique sans lieu n\u2019apparaît pas sur le site.'}</span><button type="button" class="btn p l" data-rmv="${ri}" data-vers="${ri-1}" ${ri===0?'disabled':''} title="Monter la rubrique">▲</button><button type="button" class="btn p l" data-rmv="${ri}" data-vers="${ri+1}" ${ri===rubriques.length-1?'disabled':''} title="Descendre la rubrique">▼</button><button type="button" class="btn p r" data-rsup="${ri}">Supprimer la rubrique</button></div></div>`;
+        return entete+`${idx.map((k,pos)=>{const x=lieux[k];const c=lireCoord(x.coord);return `<div class="carte" style="background:var(--lav);margin:8px 0;padding:12px 14px">
           <div class="form2">
-            <label>${g==='emblematique'?`N° ${pos+1} – `:''}Nom<input type="text" data-k="${k}" data-champ="nom" maxlength="80" value="${esc(x.nom)}"></label>
-            <label>Catégorie<select data-ktype="${k}">${TYPES_LIEU.map(([v,t])=>`<option value="${v}" ${x.type===v?'selected':''}>${t}</option>`).join('')}</select></label>
+            <label>${g==='emblematique'?`N° ${pos+1} – `:''}Nom du lieu<input type="text" data-k="${k}" data-champ="nom" maxlength="80" value="${esc(x.nom)}"></label>
+            <label>Rubrique<select data-ktype="${k}">${G.map(([v,t])=>`<option value="${v}" ${x.type===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
             <label class="w">Description (une ou deux phrases)<input type="text" data-k="${k}" data-champ="description" maxlength="300" value="${esc(x.description)}"></label>
             <label>Adresse<input type="text" data-k="${k}" data-champ="adresse" maxlength="200" value="${esc(x.adresse)}" placeholder="12 rue…, Rouen"></label>
             <label>Position sur la carte<input type="text" data-k="${k}" data-champ="coord" value="${esc(x.coord)}" placeholder="49.44020, 1.09510"></label>
-            ${g==='bonplan'?`<label>Jours et horaires de l'offre<input type="text" data-k="${k}" data-champ="jours" maxlength="120" value="${esc(x.jours)}" placeholder="Le jeudi soir, de 18 h à 20 h"></label>`:''}
+            ${g!=='emblematique'?`<label>Jours et horaires (facultatif)<input type="text" data-k="${k}" data-champ="jours" maxlength="120" value="${esc(x.jours)}" placeholder="Ex. : le jeudi soir, de 18 h à 20 h"></label>`:''}
             <label>Site internet (facultatif)<input type="text" data-k="${k}" data-champ="lien" maxlength="500" value="${esc(x.lien)}" placeholder="https://"></label>
           </div>
           <div class="ligne"><button type="button" class="btn p l" data-chercher="${k}">Trouver la position</button>${c?`<a class="btn p l" href="${lienOsm(c.lat,c.lng)}" target="_blank" rel="noopener">Vérifier sur la carte ↗</a>`:'<span class="badge ko">Pas encore placé</span>'}
             <span style="flex:1"></span><button type="button" class="btn p l" data-mv="${k}" data-vers="${idx[pos-1]??''}" ${pos===0?'disabled':''} title="Monter">▲</button><button type="button" class="btn p l" data-mv="${k}" data-vers="${idx[pos+1]??''}" ${pos===idx.length-1?'disabled':''} title="Descendre">▼</button><button type="button" class="btn p r" data-rt="${k}">Retirer</button></div>
-          <div data-mk="${k}"></div></div>`}).join('')||'<p class="muet">Aucun lieu pour le moment.</p>'}
-        <button type="button" class="btn p l" data-ajout="${g}">${ajout}</button>`}).join('')}
-      <div class="ligne" style="margin-top:18px"><button type="button" class="btn j" id="lEnr">Enregistrer les lieux</button></div><div id="mLieux"></div></div>`;
+          <div data-mk="${k}"></div></div>`}).join('')||(ri===undefined?'<p class="muet">Aucun lieu pour le moment.</p>':'')}
+        <button type="button" class="btn p l" data-ajout="${g}">${esc(ajout)}</button>`}).join('')}
+      <div class="ligne" style="margin-top:22px">${rubriques.length<10?'<button type="button" class="btn p l" id="rAjout">+ Créer une rubrique</button>':''}</div>
+      <div class="ligne" style="margin-top:14px"><button type="button" class="btn j" id="lEnr">Enregistrer les rubriques et les lieux</button></div><div id="mLieux"></div></div>`;
     if(texte)msg($('#mLieux'),texte,type||'ok');
     zl.querySelectorAll('[data-champ]').forEach(i=>i.oninput=()=>{lieux[+i.dataset.k][i.dataset.champ]=i.value});
-    zl.querySelectorAll('[data-ktype]').forEach(s=>s.onchange=()=>{lieux[+s.dataset.ktype].type=s.value;dessiner('Catégorie changée : pensez à enregistrer.','info')});
+    zl.querySelectorAll('input[data-rchamp]').forEach(i=>i.oninput=()=>{rubriques[+i.dataset.ri][i.dataset.rchamp]=i.value});
+    zl.querySelectorAll('select[data-rchamp]').forEach(i=>i.onchange=()=>{rubriques[+i.dataset.ri].couleur=i.value;dessiner('Couleur changée : pensez à enregistrer.','info')});
+    zl.querySelectorAll('[data-ktype]').forEach(s=>s.onchange=()=>{lieux[+s.dataset.ktype].type=s.value;dessiner('Rubrique changée : pensez à enregistrer.','info')});
     zl.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.mv,n=+b.dataset.vers;[lieux[k],lieux[n]]=[lieux[n],lieux[k]];dessiner('Ordre modifié : pensez à enregistrer.','info')});
-    zl.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{const x=lieux[+b.dataset.rt];lieux.splice(+b.dataset.rt,1);dessiner(`« ${x.nom||'Lieu'} » retiré : cliquez sur « Enregistrer les lieux » pour confirmer.`,'info')});
-    zl.querySelectorAll('[data-ajout]').forEach(b=>b.onclick=()=>{lieux.push({type:b.dataset.ajout,nom:'',description:'',adresse:'',coord:'',jours:'',lien:''});dessiner();const i=zl.querySelector(`[data-k="${lieux.length-1}"][data-champ=nom]`);if(i){i.focus();i.scrollIntoView({block:'center'})}});
+    zl.querySelectorAll('[data-rmv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.rmv,n=+b.dataset.vers;[rubriques[k],rubriques[n]]=[rubriques[n],rubriques[k]];dessiner('Ordre des rubriques modifié : pensez à enregistrer.','info')});
+    zl.querySelectorAll('[data-rsup]').forEach(b=>b.onclick=()=>{const r=rubriques[+b.dataset.rsup];const n=lieux.filter(x=>x.type===r.id).length;
+      if(n&&!confirm(`Supprimer la rubrique « ${r.nom} » et ses ${n} lieu(x) ?`))return;
+      rubriques.splice(+b.dataset.rsup,1);lieux=lieux.filter(x=>x.type!==r.id);dessiner(`Rubrique « ${r.nom||'sans nom'} » supprimée : cliquez sur « Enregistrer » pour confirmer.`,'info')});
+    const ra=$('#rAjout');if(ra)ra.onclick=()=>{const libre=COULEURS.find(c=>!rubriques.some(r=>r.couleur===c))||COULEURS[0];rubriques.push({id:'r-'+Date.now().toString(36),nom:'',description:'',couleur:libre});dessiner();const i=zl.querySelector(`[data-ri="${rubriques.length-1}"][data-rchamp=nom]`);if(i){i.focus();i.scrollIntoView({block:'center'})}};
+    zl.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{const x=lieux[+b.dataset.rt];lieux.splice(+b.dataset.rt,1);dessiner(`« ${x.nom||'Lieu'} » retiré : cliquez sur « Enregistrer » pour confirmer.`,'info')});
+    zl.querySelectorAll('[data-ajout]').forEach(b=>b.onclick=()=>{
+      lieux.push({type:b.dataset.ajout,nom:'',description:'',adresse:'',coord:'',jours:'',lien:''});dessiner();const i=zl.querySelector(`[data-k="${lieux.length-1}"][data-champ=nom]`);if(i){i.focus();i.scrollIntoView({block:'center'})}});
     zl.querySelectorAll('[data-chercher]').forEach(b=>b.onclick=async()=>{
       const k=+b.dataset.chercher,x=lieux[k],zm=zl.querySelector(`[data-mk="${k}"]`);
       const q=(x.adresse||'').trim()||(x.nom||'').trim();if(!q)return msg(zm,"Écrivez d'abord l'adresse ou le nom du lieu.");
@@ -846,15 +862,17 @@ VUES.carte=async m=>{
         x.coord=txtCoord(r.resultat.lat,r.resultat.lng);dessiner();msg(zl.querySelector(`[data-mk="${k}"]`),`Position trouvée : ${r.resultat.adresse}. Vérifiez-la, puis enregistrez.`,'ok')}
       catch(e){b.disabled=false;msg(zm,e.message)}});
     $('#lEnr').onclick=async()=>{
+      for(const r of rubriques)if(!String(r.nom).trim())return msg($('#mLieux'),'Une rubrique n\u2019a pas de nom.');
       const propre=[];
       for(const x of lieux){
         if(!x.nom.trim()&&!x.adresse.trim()&&!x.coord.trim())continue;
         const c=lireCoord(x.coord);
         if(!x.nom.trim())return msg($('#mLieux'),'Un lieu n\u2019a pas de nom.');
         if(!c)return msg($('#mLieux'),`« ${x.nom} » n'est pas encore placé : cliquez sur « Trouver la position » ou collez sa position.`);
-        propre.push({type:x.type,nom:x.nom.trim(),description:x.description.trim(),adresse:x.adresse.trim(),lat:c.lat,lng:c.lng,jours:(x.type==='bonplan'?x.jours:'').trim(),lien:(x.lien||'').trim().replace(/^https?:\/\/$/,'')});
+        propre.push({type:x.type,nom:x.nom.trim(),description:x.description.trim(),adresse:x.adresse.trim(),lat:c.lat,lng:c.lng,jours:(x.type!=='emblematique'?x.jours||'':'').trim(),lien:(x.lien||'').trim().replace(/^https?:\/\/$/,'')});
       }
-      try{const r=await api('carte',{method:'PUT',body:{lieux:propre}});lieux=r.lieux.map(x=>({...x,coord:txtCoord(x.lat,x.lng)}));dessiner('Enregistré ✓ — visible sur la page Les bons plans dans 5 minutes environ.')}
+      try{const r=await api('carte',{method:'PUT',body:{rubriques:rubriques.map(({id,nom,description,couleur})=>({id,nom:nom.trim(),description:(description||'').trim(),couleur})),lieux:propre}});
+        rubriques=r.rubriques.map(x=>({...x}));lieux=r.lieux.map(x=>({...x,coord:txtCoord(x.lat,x.lng)}));dessiner('Enregistré ✓ — visible sur la page Les bons plans dans 5 minutes environ.')}
       catch(e){msg($('#mLieux'),e.message)}};
   };
   dessiner();

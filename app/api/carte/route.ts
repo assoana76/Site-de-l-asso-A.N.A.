@@ -1,5 +1,5 @@
 import { NextResponse, after } from 'next/server';
-import { LIEUX_DEFAUT, lireCarte, placerSortiesManquantes, sortiesSurLaCarte } from '@/lib/carte';
+import { LIEUX_DEFAUT, RUBRIQUES_DEFAUT, lireCarte, placerSortiesManquantes, sortiesSurLaCarte } from '@/lib/carte';
 
 // GET /api/carte : lieux de la carte « Les bons plans » et sorties passées placées sur la carte.
 // Mis en cache 5 minutes (1 minute tant que des sorties restent à placer).
@@ -8,13 +8,14 @@ export const maxDuration = 60;
 
 export async function GET() {
   try {
-    const [{ lieux }, sorties] = await Promise.all([lireCarte(), sortiesSurLaCarte()]);
+    const [{ rubriques, lieux }, sorties] = await Promise.all([lireCarte(), sortiesSurLaCarte()]);
     const enAttente = sorties.some((s) => s.etat === 'en_attente');
     // Des sorties ne sont pas encore placées : on cherche leur position juste après la réponse,
     // sans attendre les tâches automatiques
     if (enAttente) after(() => placerSortiesManquantes(6).catch((e) => console.error('[carte] placement', e)));
     return NextResponse.json(
       {
+        rubriques,
         lieux,
         sorties: sorties
           .filter((s) => s.lat !== null && s.lng !== null)
@@ -24,6 +25,6 @@ export async function GET() {
     );
   } catch (e) {
     console.error('[carte]', e);
-    return NextResponse.json({ lieux: LIEUX_DEFAUT, sorties: [] });
+    return NextResponse.json({ rubriques: RUBRIQUES_DEFAUT, lieux: LIEUX_DEFAUT, sorties: [] });
   }
 }

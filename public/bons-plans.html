@@ -96,6 +96,7 @@ ul.puces{margin:8px 0 0;padding-left:20px}ul.puces li{margin:4px 0}
 .pl-liste small{display:block;color:var(--muted);font-size:12.5px}
 .pl-num{flex:none;width:22px;height:22px;border-radius:50%;color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center}
 .pl-vide{color:var(--muted);font-size:14px}
+.pl-desc{margin:-2px 0 6px;color:var(--muted);font-size:13px;line-height:1.45}
 .pl-pin{background:none;border:0}
 .pl-pop{font:14px/1.5 Nunito,system-ui,sans-serif;color:var(--ink);min-width:200px}
 .pl-pop strong{display:block;color:var(--violet);font-style:italic;font-weight:900;font-size:15.5px;line-height:1.25}
@@ -193,12 +194,11 @@ ul.puces{margin:8px 0 0;padding-left:20px}ul.puces li{margin:4px 0}
 /* ===== Carte des bons plans : lieux (espace organisateurs, onglet « Carte ») + sorties passées ===== */
 (()=>{
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // Lieux emblématiques et sorties passées, puis les rubriques créées par les organisateurs (onglet « Carte »)
   const TYPES=[
-    {cle:'emblematique',nom:'Lieux emblématiques',court:'Lieu emblématique',c:'#6a1b9a',actif:true},
-    {cle:'sortie',nom:'Nos sorties passées',court:'Sortie passée',c:'#1f8a5b',actif:true},
-    {cle:'association',nom:'Lieux pour associations',court:'Lieu pour associations',c:'#b88a00',actif:false},
-    {cle:'bonplan',nom:'Bons plans',court:'Bon plan',c:'#c81f9e',actif:false}];
-  const actifs=new Set(TYPES.filter(t=>t.actif).map(t=>t.cle));
+    {cle:'emblematique',nom:'Lieux emblématiques',court:'Lieu emblématique',c:'#6a1b9a'},
+    {cle:'sortie',nom:'Nos sorties passées',court:'Sortie passée',c:'#1f8a5b'}];
+  const actifs=new Set(['emblematique','sortie']);
   const CENTRE=[[49.4365,1.0820],[49.4470,1.1030]], AGGLO=[[49.355,0.93],[49.50,1.16]];
   let points=[],carte=null,calque=null;
   const itineraire=(lat,lng)=>`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
@@ -228,7 +228,7 @@ ul.puces{margin:8px 0 0;padding-left:20px}ul.puces li{margin:4px 0}
     const z=document.getElementById('plListe');
     const blocs=TYPES.filter(t=>actifs.has(t.cle)).map(t=>{
       const lst=points.filter(p=>p.type===t.cle);
-      return `<h3 style="color:${t.c}">${esc(t.nom)}</h3>`+(lst.length?`<ol>${lst.map(p=>`<li><button type="button" data-i="${p.i}"><span class="pl-num" style="background:${t.c}">${p.num}</span><span>${esc(p.nom)}${p.type==='sortie'?`<small>${p.sorties.length>1?p.sorties.length+' sorties':esc(p.sorties[0].dateTexte)}</small>`:p.jours?`<small>${esc(p.jours)}</small>`:''}</span></button></li>`).join('')}</ol>`:'<p class="pl-vide">Bientôt sur la carte.</p>');
+      return `<h3 style="color:${t.c}">${esc(t.nom)}</h3>`+(t.description?`<p class="pl-desc">${esc(t.description)}</p>`:'')+(lst.length?`<ol>${lst.map(p=>`<li><button type="button" data-i="${p.i}"><span class="pl-num" style="background:${t.c}">${p.num}</span><span>${esc(p.nom)}${p.type==='sortie'?`<small>${p.sorties.length>1?p.sorties.length+' sorties':esc(p.sorties[0].dateTexte)}</small>`:p.jours?`<small>${esc(p.jours)}</small>`:''}</span></button></li>`).join('')}</ol>`:'<p class="pl-vide">Bientôt sur la carte.</p>');
     });
     z.innerHTML=blocs.join('')||'<p class="pl-vide">Choisissez au moins une catégorie au-dessus de la carte.</p>';
     z.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const p=points[+b.dataset.i];if(!carte||!p.marque)return;
@@ -243,9 +243,11 @@ ul.puces{margin:8px 0 0;padding-left:20px}ul.puces li{margin:4px 0}
   async function demarrer(){
     let d={lieux:[],sorties:[]};
     try{const r=await fetch('/api/carte');if(r.ok)d=await r.json()}catch(e){}
-    // Lieux saisis par les organisateurs
+    // Lieux saisis par les organisateurs ; une rubrique sans lieu n'est pas affichée
     const parType={};
     for(const l of d.lieux||[]){parType[l.type]=(parType[l.type]||0)+1;points.push({...l,num:parType[l.type]})}
+    for(const r of d.rubriques||[])if(parType[r.id])TYPES.push({cle:r.id,nom:r.nom,court:r.nom,description:r.description,c:r.couleur});
+    points=points.filter(p=>TYPES.some(t=>t.cle===p.type));
     // Sorties passées : regroupées quand elles ont eu lieu au même endroit
     const groupes=new Map();
     for(const s of d.sorties||[]){const k=s.lat.toFixed(5)+','+s.lng.toFixed(5);
