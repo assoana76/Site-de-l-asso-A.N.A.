@@ -115,6 +115,8 @@ export type Evaluation = {
   aAmeliorer: string; // privé
   facultatif: Record<string, string | number | string[]>; // questions 10 à 15
   creeLe: Timestamp;
+  /** Avis écarté par un organisateur (avis malveillant, hors sujet…) : il ne compte plus dans les notes */
+  ecartee?: { le: Timestamp; par: string; motif: string } | null;
 };
 
 /* ------------------------------------------------------------------ */

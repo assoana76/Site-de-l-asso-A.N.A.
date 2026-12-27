@@ -3,6 +3,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { db } from './firebase-admin';
 import { COLLECTIONS, type Evaluation, type Inscription } from './modele';
 import { empreinte } from './securite';
+import { journaliser } from './journal';
 import { normaliserSortie, versPublic } from './sorties';
 
 /**
@@ -121,6 +122,7 @@ export async function notesPubliques() {
   const parSortie = new Map<string, number[]>();
   for (const d of snap.docs) {
     const e = d.data() as Evaluation;
+    if (e.ecartee) continue; // avis écarté par un organisateur
     if (!parSortie.has(e.sortieId)) parSortie.set(e.sortieId, []);
     parSortie.get(e.sortieId)!.push(e.notes.globale);
   }
@@ -144,7 +146,9 @@ export async function notesPubliques() {
 export async function statistiques(sortieId: string | null) {
   const requete = sortieId ? col('evaluations').where('sortieId', '==', sortieId) : col('evaluations').orderBy('creeLe', 'desc').limit(3000);
   const snap = await requete.get();
-  const evals = snap.docs.map((d) => d.data() as Evaluation);
+  const tous = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Evaluation) }));
+  // Les avis écartés restent visibles dans les commentaires, mais ne comptent plus dans les notes
+  const evals = tous.filter((e) => !e.ecartee);
 
   const notes: Record<string, number | null> = {};
   for (const q of [...NOTES_OBLIGATOIRES.map((n) => n.id), 'qualitePrix']) {
@@ -204,8 +208,11 @@ export async function statistiques(sortieId: string | null) {
     presence,
     evolution,
     // Textes PRIVÉS : jamais renvoyés par une route publique
-    commentaires: evals
+    ecartes: tous.length - evals.length,
+    commentaires: tous
       .map((e) => ({
+        id: e.id,
+        ecartee: e.ecartee ? { le: e.ecartee.le.toDate().toISOString(), motif: e.ecartee.motif } : null,
         sortieId: e.sortieId,
         date: e.creeLe.toDate().toISOString(),
         note: e.notes.globale,
@@ -227,6 +234,7 @@ export async function notesParSortie(ids: string[]): Promise<Record<string, { mo
     const notes = new Map<string, number[]>();
     for (const d of snap.docs) {
       const e = d.data() as Evaluation;
+      if (e.ecartee) continue;
       if (!notes.has(e.sortieId)) notes.set(e.sortieId, []);
       notes.get(e.sortieId)!.push(e.notes.globale);
     }
@@ -236,4 +244,33 @@ export async function notesParSortie(ids: string[]): Promise<Record<string, { mo
     }
   }
   return r;
+}
+
+/* ------------------------------------------------------------------ */
+/* Modération des avis                                                  */
+/* Écarter : l'avis ne compte plus dans les notes publiques (réversible). */
+/* Supprimer : effacé définitivement (administrateurs). La personne ne  */
+/* peut pas répondre une deuxième fois au questionnaire.               */
+/* ------------------------------------------------------------------ */
+export async function ecarterAvis(id: string, motif: string, uid: string) {
+  const ref = col('evaluations').doc(id);
+  if (!(await ref.get()).exists) throw new ErreurEvaluation('Avis introuvable.');
+  await ref.update({ ecartee: { le: Timestamp.now(), par: uid, motif } });
+  await journaliser(uid, 'avis_ecarte', `evaluations/${id}`, { motif });
+}
+
+export async function retablirAvis(id: string, uid: string) {
+  const ref = col('evaluations').doc(id);
+  if (!(await ref.get()).exists) throw new ErreurEvaluation('Avis introuvable.');
+  await ref.update({ ecartee: null });
+  await journaliser(uid, 'avis_retabli', `evaluations/${id}`, {});
+}
+
+export async function supprimerAvis(id: string, motif: string, uid: string) {
+  const ref = col('evaluations').doc(id);
+  const d = await ref.get();
+  if (!d.exists) throw new ErreurEvaluation('Avis introuvable.');
+  const e = d.data() as Evaluation;
+  await ref.delete();
+  await journaliser(uid, 'avis_supprime', `evaluations/${id}`, { motif, sortieId: e.sortieId, note: e.notes?.globale ?? null });
 }

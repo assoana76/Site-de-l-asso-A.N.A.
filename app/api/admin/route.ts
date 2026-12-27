@@ -17,7 +17,7 @@ import {
 import { depuisSaisieParis } from '@/lib/dates';
 import { oublierEnvoi } from '@/lib/envois';
 import { creerArticle, modifierArticle, supprimerArticle, tousLesArticles } from '@/lib/articles';
-import { statistiques } from '@/lib/evaluations';
+import { ecarterAvis, ErreurEvaluation, retablirAvis, statistiques, supprimerAvis } from '@/lib/evaluations';
 import { envoyerQuestionnairesMaintenant } from '@/lib/taches';
 import { creerReunion, envoyerConvocations, listerReunions, lireReunion, modifierReunion, repondreReunion, annulerEtSupprimerReunion } from '@/lib/reunions';
 import { db } from '@/lib/firebase-admin';
@@ -683,6 +683,34 @@ const routes: Route[] = [
 
   // --- Évaluations ---
   { methode: 'GET', motif: 'evaluations', f: async ({ url }) => json(await statistiques(url.searchParams.get('sortieId') || null)) },
+  // Modération des avis : écarter (organisateurs et administrateurs), supprimer (administrateurs)
+  {
+    methode: 'POST',
+    motif: 'evaluations/:id/ecarter',
+    f: async (c) => {
+      const d = await lireCorps(c, z.object({ motif: texte(300).min(3, 'Indiquez le motif (3 caractères au moins).') }));
+      await ecarterAvis(c.p[0], d.motif, c.org.uid);
+      return json({ ok: true });
+    },
+  },
+  {
+    methode: 'POST',
+    motif: 'evaluations/:id/retablir',
+    f: async ({ p, org }) => {
+      await retablirAvis(p[0], org.uid);
+      return json({ ok: true });
+    },
+  },
+  {
+    methode: 'DELETE',
+    motif: 'evaluations/:id',
+    f: async (c) => {
+      if (c.org.role !== 'admin') return json({ erreur: 'Seul un administrateur peut supprimer définitivement un avis.' }, 403);
+      const d = await lireCorps(c, z.object({ motif: texte(300).min(3, 'Indiquez le motif (3 caractères au moins).') }));
+      await supprimerAvis(c.p[0], d.motif, c.org.uid);
+      return json({ ok: true });
+    },
+  },
 
   // --- Photos ---
   {
@@ -1114,7 +1142,7 @@ async function traiter(req: Request) {
     if (e instanceof ErreurAcces) return json({ erreur: e.message }, e.status);
     if (e instanceof ErreurDiscussion) return json({ erreur: e.message }, e.status);
     if (e instanceof ErreurSauvegarde) return json({ erreur: e.message }, 400);
-    if (e instanceof ErreurSortie || e instanceof ErreurSuivi || e instanceof ErreurAnnulation || e instanceof ErreurPhoto) {
+    if (e instanceof ErreurSortie || e instanceof ErreurSuivi || e instanceof ErreurAnnulation || e instanceof ErreurPhoto || e instanceof ErreurEvaluation) {
       return json({ erreur: e.message }, 400);
     }
     console.error(`[admin ${req.method} ${chemin}]`, e);

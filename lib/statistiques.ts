@@ -80,6 +80,7 @@ export async function statistiquesActivite() {
   const notes = new Map<string, number[]>();
   for (const d of evalSnap.docs) {
     const e = d.data() as Evaluation;
+    if (e.ecartee) continue;
     if (!sorties.has(e.sortieId) || !Number.isFinite(e.notes?.globale)) continue;
     notes.set(e.sortieId, [...(notes.get(e.sortieId) ?? []), e.notes.globale]);
   }
