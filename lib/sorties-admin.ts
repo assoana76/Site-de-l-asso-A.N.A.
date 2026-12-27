@@ -364,3 +364,58 @@ export async function vueEnsemble() {
     seuils: { alerte: p.seuilAlerteAbsences, listeRouge: p.seuilListeRouge },
   };
 }
+
+/**
+ * « Écrire aux inscrits » : un e-mail envoyé à toutes les personnes inscrites à une sortie
+ * (changement d'heure, de lieu, information pratique…). {prenom} est remplacé par le prénom.
+ */
+export async function ecrireAuxInscrits(
+  id: string,
+  d: { objet: string; texte: string; destinataires: 'confirmes' | 'tous' },
+  uid: string,
+): Promise<{ envoyes: number; echecs: number; sansEmail: number }> {
+  const sSnap = await col('sorties').doc(id).get();
+  if (!sSnap.exists) throw new ErreurSortie('Sortie introuvable.');
+  const sortie = sSnap.data() as Sortie;
+  const insSnap = await col('inscriptions').where('sortieId', '==', id).get();
+  const cibles = insSnap.docs
+    .map((x) => x.data() as Inscription)
+    .filter((i) => (d.destinataires === 'tous' ? i.statut !== 'annulee' : i.statut === 'confirmee'));
+  if (!cibles.length) throw new ErreurSortie('Personne à prévenir : aucune inscription pour cette sortie.');
+  const site = process.env.SITE_URL || 'https://www.asso-ana.fr';
+  let envoyes = 0;
+  let echecs = 0;
+  let sansEmail = 0;
+  const dejaVus = new Set<string>();
+  for (const ins of cibles) {
+    if (dejaVus.has(ins.participantId)) continue;
+    dejaVus.add(ins.participantId);
+    const part = (await col('participants').doc(ins.participantId).get()).data() as Participant | undefined;
+    if (!part?.email) {
+      sansEmail++;
+      continue;
+    }
+    const texte = d.texte.replace(/\{prenom\}/g, part.prenom || '');
+    const paragraphes = texte
+      .split(/\n{2,}/)
+      .map((p) => `<p>${h(p).replace(/\n/g, '<br>')}</p>`)
+      .join('\n');
+    const corps = `${paragraphes}
+<p style="color:#666;font-size:14px">Ce message concerne la sortie <strong>« ${h(sortie.titre)} »</strong>. <a href="${h(site)}/sortie?id=${encodeURIComponent(id)}">Voir la sortie</a></p>`;
+    try {
+      await envoyerEmail({
+        a: part.email,
+        nom: `${part.prenom || ''} ${part.nom || ''}`.trim(),
+        sujet: d.objet,
+        html: mise_en_page(d.objet, corps),
+        texte: `${texte}\n\nCe message concerne la sortie « ${sortie.titre} » : ${site}/sortie?id=${encodeURIComponent(id)}`,
+      });
+      envoyes++;
+    } catch (e) {
+      echecs++;
+      console.error('[écrire aux inscrits]', e instanceof Error ? e.message : e);
+    }
+  }
+  await journaliser(uid, 'message_inscrits', `sorties/${id}`, { objet: d.objet, destinataires: d.destinataires, envoyes, echecs });
+  return { envoyes, echecs, sansEmail };
+}

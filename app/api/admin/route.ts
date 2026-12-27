@@ -30,9 +30,10 @@ import { enregistrerPhoto, ErreurPhoto } from '@/lib/photos';
 import { MAX_ALBUM } from '@/lib/sorties';
 import { ErreurSauvegarde, exporterDonnees, exporterPhotos, restaurerLot } from '@/lib/sauvegarde';
 import { ErreurDiscussion, LONGUEUR_MAX, lireDiscussionAdmin, modererMessage, publierOrganisateur } from '@/lib/discussions';
-import { lireReglagesSite, modifierReglagesSite, MAX_PARTENAIRES, MAX_PHOTOS_ACCUEIL } from '@/lib/site';
+import { lireReglagesSite, modifierReglagesSite, MAX_FAQ, MAX_PARTENAIRES, MAX_PHOTOS_ACCUEIL } from '@/lib/site';
 import { chercherAdresse, COULEURS_RUBRIQUES, corrigerPosition, dansLaZone, lireCarte, MAX_LIEUX, MAX_RUBRIQUES, modifierLieux, oublierPosition, placerSortiesManquantes, sortiesSurLaCarte } from '@/lib/carte';
 import { ipClient, verifierLimite } from '@/lib/securite';
+import { statistiquesActivite } from '@/lib/statistiques';
 import {
   creerSortie,
   ErreurSortie,
@@ -44,6 +45,7 @@ import {
   supprimerSortie,
   vueEnsemble,
   modifierAlbum,
+  ecrireAuxInscrits,
 } from '@/lib/sorties-admin';
 import {
   ajouterCommentaire,
@@ -433,6 +435,22 @@ const routes: Route[] = [
     },
   },
 
+  {
+    methode: 'POST',
+    motif: 'sorties/:id/message',
+    f: async (c) => {
+      const d = await lireCorps(
+        c,
+        z.object({
+          objet: texte(150).min(3, 'Objet trop court'),
+          texte: texte(5000).min(10, 'Message trop court'),
+          destinataires: z.enum(['confirmes', 'tous']).default('confirmes'),
+        }),
+      );
+      return json(await ecrireAuxInscrits(c.p[0], d, c.org.uid));
+    },
+  },
+
   // --- Inscriptions ---
   {
     methode: 'POST',
@@ -707,12 +725,19 @@ const routes: Route[] = [
             )
             .max(MAX_PARTENAIRES)
             .optional(),
+          faq: z
+            .array(z.object({ question: texte(200).min(1, 'Question manquante'), reponse: texte(1500).default('') }))
+            .max(MAX_FAQ, `${MAX_FAQ} questions au maximum`)
+            .optional(),
         }),
       );
       await modifierReglagesSite(d, c.org.uid);
       return json({ ok: true, site: await lireReglagesSite() });
     },
   },
+
+  // --- Statistiques et « à faire » (Vue d'ensemble) ---
+  { methode: 'GET', motif: 'statistiques', f: async () => json(await statistiquesActivite()) },
 
   // --- Carte de la page « Les bons plans » ---
   {

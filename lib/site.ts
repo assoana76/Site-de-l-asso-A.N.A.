@@ -16,12 +16,24 @@ export type ReglagesSite = {
   dureeDiaporama: number; // secondes d'affichage de chaque photo
   photoAccueilTexte: string; // description (lue par les logiciels pour personnes malvoyantes)
   partenaires: Partenaire[]; // plateformes où nous retrouver + partenaires (page d'accueil), dans l'ordre
+  faq: QuestionFaq[]; // « Questions fréquentes » de la page d'accueil (seules les questions avec une réponse s'affichent)
   /** @deprecated ancienne photo unique, conservée pour compatibilité */
   photoAccueil: string | null;
 };
 
 /** plateforme : site où les participants nous retrouvent ; partenaire : structure avec qui l'ANA a un partenariat */
 export type Partenaire = { nom: string; url: string; type: 'plateforme' | 'partenaire' };
+export type QuestionFaq = { question: string; reponse: string };
+export const MAX_FAQ = 15;
+/** Questions proposées au départ : les réponses sont à écrire par l'équipe (une question sans réponse n'apparaît pas) */
+export const FAQ_DEFAUT: QuestionFaq[] = [
+  { question: 'Faut-il être adhérent, et y a-t-il une cotisation ?', reponse: '' },
+  { question: 'Faut-il être nouveau à Rouen pour participer ?', reponse: '' },
+  { question: 'Peut-on venir seul, en couple ou avec des enfants ?', reponse: '' },
+  { question: 'Les sorties sont-elles payantes ?', reponse: '' },
+  { question: 'Que faire si je ne peux plus venir ?', reponse: '' },
+  { question: 'Comment reconnaître le groupe au point de rendez-vous ?', reponse: '' },
+];
 export const MAX_PHOTOS_ACCUEIL = 12;
 export const MAX_PARTENAIRES = 20;
 
@@ -38,6 +50,7 @@ export const SITE_DEFAUT: ReglagesSite = {
   dureeDiaporama: 5,
   photoAccueilTexte: "Des membres de l'ANA lors de nos sorties dans l'agglomération de Rouen",
   partenaires: PARTENAIRES_DEFAUT,
+  faq: FAQ_DEFAUT,
   photoAccueil: null,
 };
 
@@ -63,12 +76,18 @@ export async function lireReglagesSite(): Promise<ReglagesSite> {
           .map((x: Partenaire): Partenaire => ({ nom: x.nom, url: x.url, type: x.type === 'partenaire' ? 'partenaire' : 'plateforme' }))
           .slice(0, MAX_PARTENAIRES)
       : PARTENAIRES_DEFAUT,
+    faq: Array.isArray(d.faq)
+      ? d.faq
+          .filter((x: unknown): x is QuestionFaq => !!x && typeof (x as QuestionFaq).question === 'string')
+          .map((x: QuestionFaq): QuestionFaq => ({ question: x.question, reponse: typeof x.reponse === 'string' ? x.reponse : '' }))
+          .slice(0, MAX_FAQ)
+      : FAQ_DEFAUT,
     photoAccueil: photos[0] ?? null,
   };
 }
 
 export async function modifierReglagesSite(
-  d: Partial<Pick<ReglagesSite, 'photosAccueil' | 'dureeDiaporama' | 'photoAccueilTexte' | 'partenaires'>>,
+  d: Partial<Pick<ReglagesSite, 'photosAccueil' | 'dureeDiaporama' | 'photoAccueilTexte' | 'partenaires' | 'faq'>>,
   uid: string,
 ) {
   const maj: Record<string, unknown> = { ...d, modifieLe: Timestamp.now(), modifiePar: uid };

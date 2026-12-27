@@ -20,7 +20,13 @@ header{background:var(--degrade);box-shadow:inset 0 -4px 0 var(--jaune);color:#f
 header img{height:36px;background:#fff;border-radius:8px;padding:2px}
 header strong{font-style:italic;font-weight:900;font-size:19px;flex:1}
 header button{background:var(--jaune);color:var(--violet-f);border:0;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:800;box-shadow:0 4px 12px rgba(247,181,0,.35)}
-nav{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;background:#fff;box-shadow:0 2px 14px rgba(75,19,111,.08);position:sticky;top:56px;z-index:4}
+.navs{position:sticky;top:56px;z-index:4;background:#fff;box-shadow:0 2px 14px rgba(75,19,111,.08)}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;background:#fff}
+nav#menu{background:var(--lav);padding:6px 12px}
+nav[hidden]{display:none}
+nav#menu button{font-size:15px;padding:6px 12px}
+nav#menu button.on{background:#fff;color:var(--violet-f);box-shadow:0 2px 8px rgba(75,19,111,.15);font-weight:800}
+
 nav button{border:0;background:transparent;padding:8px 14px;border-radius:999px;white-space:nowrap;cursor:pointer;color:var(--violet-f);font-weight:400;font-size:16px}
 nav button:hover{color:var(--magenta)}
 nav button.on{background:var(--jaune);color:var(--violet-f);box-shadow:0 4px 12px rgba(247,181,0,.35)}
@@ -118,7 +124,15 @@ body.membre .org-seul{display:none!important}
     <span id="quiSuisJe"></span>
     <button type="button" id="btnDeconnexion">Se déconnecter</button>
   </header>
-  <nav id="menu" aria-label="Rubriques">
+  <div class="navs">
+  <nav id="groupes" aria-label="Menus">
+    <button data-groupe="accueil" class="on">Vue d'ensemble</button>
+    <button data-groupe="sorties">Sorties</button>
+    <button data-groupe="participants">Participants</button>
+    <button data-groupe="contenu">Contenu du site</button>
+    <button data-groupe="equipe">Équipe</button>
+  </nav>
+  <nav id="menu" aria-label="Rubriques du menu">
     <button data-vue="accueil" class="on">Vue d'ensemble</button>
     <button data-vue="reunions">Réunions d'équipe</button>
     <button data-vue="sorties">Sorties</button>
@@ -133,6 +147,7 @@ body.membre .org-seul{display:none!important}
     <button data-vue="rgpd">RGPD</button>
     <button data-vue="parametres">Paramètres</button>
   </nav>
+  </div>
   <main id="vue" tabindex="-1"></main>
 </section>
 
@@ -210,7 +225,6 @@ async function demarrer(){
   $('#ecranConnexion').classList.add('cache');$('#ecranApp').classList.remove('cache');
   $('#quiSuisJe').textContent=`${moi.prenom} · ${(ROLES[moi.role]||'').toLowerCase()}`;
   document.body.classList.toggle('membre',estMembre());
-  document.querySelectorAll('#menu button').forEach(b=>b.hidden=estMembre()&&!VUES_MEMBRE.includes(b.dataset.vue));
   aller(location.hash.slice(1)||'accueil');
 }
 
@@ -220,9 +234,20 @@ const ROLES={admin:'Administrateur',organisateur:'Organisateur',membre:'Membre a
 /* Membre actif : organisation des sorties uniquement */
 const VUES_MEMBRE=['accueil','reunions','sorties','inscrits','idees','photos'];
 const estMembre=()=>moi&&moi.role==='membre';
+/* Les onglets sont rangés en 5 menus ; le menu choisi affiche ses onglets sur la deuxième ligne */
+const GROUPES={accueil:['accueil'],sorties:['sorties','inscrits','evaluations'],participants:['participants','listeRouge','rgpd'],contenu:['articles','photos','carte'],equipe:['reunions','idees','parametres']};
+const vueAutorisee=v=>!!VUES[v]&&(!estMembre()||VUES_MEMBRE.includes(v));
+const groupeDe=v=>Object.keys(GROUPES).find(g=>GROUPES[g].includes(v))||'accueil';
+function majMenus(vue){
+  const g=groupeDe(vue);
+  document.querySelectorAll('#groupes button').forEach(b=>{b.hidden=!GROUPES[b.dataset.groupe].some(vueAutorisee);b.classList.toggle('on',b.dataset.groupe===g)});
+  document.querySelectorAll('#menu button').forEach(b=>{b.hidden=!vueAutorisee(b.dataset.vue)||!GROUPES[g].includes(b.dataset.vue);b.classList.toggle('on',b.dataset.vue===vue)});
+  $('#menu').hidden=[...document.querySelectorAll('#menu button')].filter(b=>!b.hidden).length<2;
+}
+$('#groupes').addEventListener('click',e=>{const b=e.target.closest('button[data-groupe]');if(b)aller(GROUPES[b.dataset.groupe].find(vueAutorisee)||'accueil')});
 function aller(vue,arg){
-  if(!VUES[vue]||(estMembre()&&!VUES_MEMBRE.includes(vue)))vue='accueil';
-  document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('on',b.dataset.vue===vue));
+  if(!vueAutorisee(vue))vue='accueil';
+  majMenus(vue);
   history.replaceState(null,'','#'+vue);
   const m=$('#vue');m.innerHTML='<p class="muet">Chargement…</p>';
   VUES[vue](m,arg).catch(e=>{m.innerHTML=`<div class="msg err">${esc(e.message)}</div>`});
@@ -250,7 +275,31 @@ VUES.accueil=async m=>{
   m.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>aller('inscrits',b.dataset.ins));
   m.querySelectorAll('[data-part]').forEach(a=>a.onclick=e=>{e.preventDefault();ficheParticipant(a.dataset.part)});
   m.querySelectorAll('[data-disc]').forEach(b=>b.onclick=()=>gererDiscussion({id:b.dataset.disc,titre:b.dataset.titre},()=>VUES.accueil(m)));
+  if(!estMembre())afficherStatistiques(m);
 };
+/* À faire + statistiques des 12 derniers mois (administrateurs et organisateurs) */
+async function afficherStatistiques(m){
+  const z=document.createElement('div');z.innerHTML='<div class="carte"><p class="muet">Calcul des statistiques…</p></div>';m.appendChild(z);
+  let st;try{st=await api('statistiques')}catch(e){z.innerHTML=`<div class="carte"><h2>Statistiques</h2><div class="msg err">${esc(e.message)}</div></div>`;return}
+  const nomMois=k=>new Date(k+'-15T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  const T=st.totaux,max=Math.max(1,...st.mois.map(x=>x.presents));
+  z.innerHTML=`${st.aPointer.length?`<div class="carte"><h2>À faire : présences à pointer</h2><p class="muet">Sorties des deux derniers mois dont des inscrits confirmés n'ont pas été pointés. Le pointage sert à la liste rouge et aux statistiques.</p>
+    ${st.aPointer.map(x=>`<div class="ligne" style="margin:6px 0"><span class="badge att">${x.nonPointes} à pointer</span> <strong>${esc(x.titre)}</strong> <span class="muet">${esc(dateH(x.debut))}</span> <button class="btn p" data-pt="${esc(x.id)}">Pointer</button></div>`).join('')}</div>`:''}
+  <div class="carte"><h2>Statistiques des 12 derniers mois</h2>
+    <div class="grille">
+      <div><div class="muet">Sorties réalisées</div><div class="kpi">${T.sorties}</div></div>
+      <div><div class="muet">Présences</div><div class="kpi">${T.presences}</div></div>
+      <div><div class="muet">Participants différents</div><div class="kpi">${T.participants}</div><div class="muet">dont ${T.nouveaux} venus pour la première fois</div></div>
+      <div><div class="muet">Taux de présence</div><div class="kpi">${T.tauxPresence===null?'–':T.tauxPresence+' %'}</div><div class="muet">parmi les inscrits pointés</div></div>
+      <div><div class="muet">Note moyenne</div><div class="kpi">${T.noteMoyenne===null?'–':String(T.noteMoyenne).replace('.',',')+' / 5'}</div><div class="muet">${T.avis} avis</div></div>
+    </div>
+    <h3 style="margin-top:18px">Mois par mois</h3>
+    <div class="tab-scroll"><table><tr><th>Mois</th><th>Sorties</th><th>Présences</th><th>Participants différents</th><th>Nouveaux</th></tr>
+    ${[...st.mois].reverse().map(x=>`<tr><td>${esc(nomMois(x.mois))}</td><td>${x.sorties}</td><td><span style="display:inline-block;height:10px;border-radius:5px;background:var(--magenta);width:${Math.round(x.presents/max*120)}px;margin-right:8px;vertical-align:middle"></span>${x.presents}</td><td>${x.participants}</td><td>${x.nouveaux}</td></tr>`).join('')}</table></div>
+    ${st.mieuxNotees.length?`<h3 style="margin-top:18px">Sorties les mieux notées</h3><ol>${st.mieuxNotees.map(x=>`<li><strong>${esc(x.titre)}</strong> : ${String(x.moyenne).replace('.',',')} / 5 <span class="muet">(${x.avis} avis)</span></li>`).join('')}</ol><p class="muet">Sorties avec au moins 3 avis.</p>`:''}
+  </div>`;
+  z.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>aller('inscrits',b.dataset.pt));
+}
 
 /* ================= Sorties ================= */
 VUES.sorties=async m=>{
@@ -259,19 +308,53 @@ VUES.sorties=async m=>{
   <div class="carte tab-scroll"><table><tr><th>Date</th><th>Titre</th><th class="mob">Lieu</th><th>Inscrits</th><th>État</th><th></th></tr>
   ${j.sorties.map(s=>`<tr><td>${esc(dateH(s.debut))}</td><td><strong>${esc(s.titre)}</strong><div class="muet">${esc(s.categorie)}</div></td><td class="mob">${esc(s.lieu)}</td><td>${s.nbConfirmes}/${s.places}<div class="muet">attente ${s.nbAttente}/${s.attenteMax}</div></td>
   <td>${s.publiee?'<span class="badge ok">Publiée</span>':'<span class="badge gris">Brouillon</span>'}${new Date(s.debut)<new Date()?' <span class="badge">Passée</span>':''}</td>
-  <td class="ligne"><button class="btn p" data-edit="${esc(s.id)}">Modifier</button><button class="btn p l" data-ins="${esc(s.id)}">Inscrits</button><button class="btn p l" data-alb="${esc(s.id)}" title="Album photos">🖼️ ${(s.album||[]).length}</button><button class="btn p r" data-sup="${esc(s.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6" class="muet">Aucune sortie pour le moment.</td></tr>'}</table></div><div id="msgListe"></div>`;
+  <td class="ligne"><button class="btn p" data-edit="${esc(s.id)}">Modifier</button><button class="btn p l" data-dup="${esc(s.id)}" title="Créer une nouvelle sortie à partir de celle-ci">Dupliquer</button><button class="btn p l" data-ins="${esc(s.id)}">Inscrits</button>${s.nbConfirmes+s.nbAttente>0&&new Date(s.debut)>new Date()?`<button class="btn p l" data-ecr="${esc(s.id)}" title="Envoyer un e-mail aux inscrits">✉️ Écrire</button>`:''}<button class="btn p l" data-alb="${esc(s.id)}" title="Album photos">🖼️ ${(s.album||[]).length}</button><button class="btn p r" data-sup="${esc(s.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6" class="muet">Aucune sortie pour le moment.</td></tr>'}</table></div><div id="msgListe"></div>`;
   $('#nouv').onclick=()=>formSortie(null,j.parametres);
   m.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>formSortie(j.sorties.find(s=>s.id===b.dataset.edit),j.parametres));
+  m.querySelectorAll('[data-dup]').forEach(b=>b.onclick=()=>formSortie(null,j.parametres,j.sorties.find(s=>s.id===b.dataset.dup)));
+  m.querySelectorAll('[data-ecr]').forEach(b=>b.onclick=()=>ecrireAuxInscritsUI(j.sorties.find(s=>s.id===b.dataset.ecr)));
   m.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>aller('inscrits',b.dataset.ins));
   m.querySelectorAll('[data-alb]').forEach(b=>b.onclick=()=>gererAlbum(j.sorties.find(s=>s.id===b.dataset.alb),()=>aller('sorties')));
   m.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>supprimerSortieUI(j.sorties.find(s=>s.id===b.dataset.sup),$('#msgListe')));
 };
-function formSortie(s,p){
-  const m=$('#vue');const v=s||{titre:'',categorie:'',description:'',lieu:'',debutSaisie:'',photoUrl:'',consignes:'',prix:'',places:p.placesParDefaut,attenteMax:p.attenteParDefaut,publiee:false,questionsFacultatives:[]};
+function ecrireAuxInscritsUI(s){
+  if(!s)return;
+  const quand=new Date(s.debut).toLocaleString('fr-FR',{timeZone:'Europe/Paris',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+  fenetre(`<h2>Écrire aux inscrits</h2>
+    <p class="muet">Sortie « ${esc(s.titre)} », ${esc(quand)}. Un e-mail est envoyé à chaque personne. Écrivez {prenom} pour mettre le prénom de chacun.</p>
+    <form id="fe">
+      <label>Destinataires<select name="destinataires"><option value="confirmes">Les inscrits confirmés (${s.nbConfirmes})</option><option value="tous">Les inscrits confirmés et la liste d'attente (${s.nbConfirmes+s.nbAttente})</option></select></label>
+      <label>Objet de l'e-mail<input type="text" name="objet" maxlength="150" required value="${esc('Information : '+s.titre)}"></label>
+      <label>Message<textarea name="texte" rows="8" maxlength="5000" required>Bonjour {prenom},
+
+
+
+À très bientôt,
+L'équipe de l'ANA</textarea></label>
+      <div id="mEcr"></div>
+      <div class="ligne" style="margin-top:10px"><button class="btn j" type="submit">Envoyer</button><button class="btn p l" type="button" id="eAnn">Annuler</button></div>
+    </form>`);
+  $('#eAnn').onclick=fermer;
+  $('#fe').onsubmit=async e=>{
+    e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');
+    const n=f.destinataires.value==='tous'?s.nbConfirmes+s.nbAttente:s.nbConfirmes;
+    if(!confirm(`Envoyer cet e-mail à ${n} personne(s) ?`))return;
+    b.disabled=true;msg($('#mEcr'),'Envoi en cours… (quelques secondes)','info');
+    try{const r=await api('sorties/'+encodeURIComponent(s.id)+'/message',{method:'POST',body:{objet:f.objet.value,texte:f.texte.value,destinataires:f.destinataires.value}});
+      msg($('#mEcr'),`${r.envoyes} e-mail(s) envoyé(s) ✓${r.echecs?` · ${r.echecs} échec(s)`:''}${r.sansEmail?` · ${r.sansEmail} personne(s) sans adresse e-mail`:''}`,r.echecs?'err':'ok');
+      b.textContent='Envoyé';f.querySelectorAll('input,textarea,select').forEach(x=>x.disabled=true)}
+    catch(err){b.disabled=false;msg($('#mEcr'),err.message)}};
+}
+function formSortie(s,p,modele){
+  const m=$('#vue');
+  // Dupliquer : on reprend tout sauf la date ; la copie part en brouillon
+  const v=s||(modele?{titre:modele.titre,categorie:modele.categorie||'',description:modele.description||'',lieu:modele.lieu||'',debutSaisie:'',photoUrl:modele.photoUrl||'',consignes:modele.consignes||'',prix:modele.prix||'',places:modele.places,attenteMax:modele.attenteMax,publiee:false,questionsFacultatives:[...(modele.questionsFacultatives||[])]}
+    :{titre:'',categorie:'',description:'',lieu:'',debutSaisie:'',photoUrl:'',consignes:'',prix:'',places:p.placesParDefaut,attenteMax:p.attenteParDefaut,publiee:false,questionsFacultatives:[]});
   m.innerHTML=`<p><button class="btn l p" id="retour">← Retour aux sorties</button></p>
-  <div class="carte"><h1>${s?'Modifier la sortie':'Nouvelle sortie'}</h1>
+  <div class="carte"><h1>${s?'Modifier la sortie':modele?'Nouvelle sortie (copie)':'Nouvelle sortie'}</h1>
+  ${modele?`<div class="msg info">Copie de « ${esc(modele.titre)} » : choisissez la nouvelle date, vérifiez le reste, puis enregistrez. La copie est créée en brouillon ; les inscrits, photos de l'album et avis ne sont pas repris.</div>`:''}
   <form id="fs" class="form2">
-    <label class="w">Titre *<input type="text" name="titre" maxlength="120" required value="${esc(v.titre)}"></label>
+    <label class="w">Titre *<input type="text" name="titre" maxlength="120" required value="${esc(v.titre)}" placeholder="Ex. : Visite du Gros-Horloge"><span class="muet" style="font-weight:400;font-size:13px">Pour une liste lisible : une majuscule au début seulement, sans émoji ni point d'exclamation.</span></label>
     <label>Catégorie<input type="text" name="categorie" maxlength="60" list="cats" value="${esc(v.categorie)}" placeholder="Sortie conviviale, Visite culturelle…"></label>
     <datalist id="cats"><option>Sortie conviviale</option><option>Visite culturelle</option><option>Découverte</option><option>Balade</option><option>Soirée</option></datalist>
     <label>Date et heure de début (heure de Paris) *<input type="datetime-local" name="debut" required value="${esc(v.debutSaisie)}"></label>
@@ -797,6 +880,33 @@ async function gererPartenaires(zone){
   };
   dessiner();
 }
+/* ===== Questions fréquentes de la page d'accueil (Paramètres) ===== */
+async function gererFaq(zone){
+  if(!zone)return;
+  let liste=(await api('site')).site.faq.map(x=>({...x}));
+  const dessiner=(texte,type)=>{
+    zone.innerHTML=`<div class="carte"><h2>Questions fréquentes</h2>
+      <p class="muet">Affichées sur la page d'accueil, juste avant « Contact ». <strong>Une question sans réponse n'apparaît pas sur le site</strong> : vous pouvez donc les préparer tranquillement. Réponses courtes : deux ou trois phrases.</p>
+      ${liste.map((x,k)=>`<div class="carte" style="background:var(--lav);margin:8px 0;padding:12px 14px">
+        <label>Question<input type="text" data-k="${k}" data-champ="question" maxlength="200" value="${esc(x.question)}"></label>
+        <label>Réponse<textarea data-k="${k}" data-champ="reponse" maxlength="1500" rows="3" placeholder="Pas encore de réponse : la question reste cachée sur le site.">${esc(x.reponse)}</textarea></label>
+        <div class="ligne">${x.reponse.trim()?'<span class="badge ok">Visible sur le site</span>':'<span class="badge gris">Cachée (sans réponse)</span>'}<span style="flex:1"></span>
+          <button type="button" class="btn p l" data-fmv="${k}" data-vers="${k-1}" ${k===0?'disabled':''} title="Monter">▲</button><button type="button" class="btn p l" data-fmv="${k}" data-vers="${k+1}" ${k===liste.length-1?'disabled':''} title="Descendre">▼</button><button type="button" class="btn p r" data-frt="${k}">Retirer</button></div></div>`).join('')||'<p class="muet">Aucune question pour le moment.</p>'}
+      ${liste.length<15?'<button type="button" class="btn p l" id="fAjout">+ Ajouter une question</button>':''}
+      <div class="ligne" style="margin-top:16px"><button type="button" class="btn j" id="fEnr">Enregistrer les questions</button></div><div id="mFaq"></div></div>`;
+    if(texte)msg($('#mFaq'),texte,type||'ok');
+    zone.querySelectorAll('[data-champ]').forEach(i=>i.oninput=()=>{liste[+i.dataset.k][i.dataset.champ]=i.value});
+    zone.querySelectorAll('[data-fmv]').forEach(b=>b.onclick=()=>{const k=+b.dataset.fmv,n=+b.dataset.vers;[liste[k],liste[n]]=[liste[n],liste[k]];dessiner('Ordre modifié : pensez à enregistrer.','info')});
+    zone.querySelectorAll('[data-frt]').forEach(b=>b.onclick=()=>{liste.splice(+b.dataset.frt,1);dessiner('Question retirée : cliquez sur « Enregistrer les questions » pour confirmer.','info')});
+    const a=$('#fAjout');if(a)a.onclick=()=>{liste.push({question:'',reponse:''});dessiner();const i=zone.querySelector(`[data-k="${liste.length-1}"][data-champ=question]`);if(i)i.focus()};
+    $('#fEnr').onclick=async()=>{
+      const propre=liste.map(x=>({question:x.question.trim(),reponse:x.reponse.trim()})).filter(x=>x.question||x.reponse);
+      if(propre.some(x=>!x.question))return msg($('#mFaq'),'Une réponse n\u2019a pas de question.');
+      try{const r=await api('site',{method:'PUT',body:{faq:propre}});liste=r.site.faq.map(x=>({...x}));dessiner('Enregistré ✓ — visible sur la page d\'accueil en une minute environ.')}
+      catch(err){msg($('#mFaq'),err.message)}};
+  };
+  dessiner();
+}
 /* ===== Carte de la page « Les bons plans » ===== */
 const EMBL=['emblematique','Lieux emblématiques','Les grands lieux à découvrir à Rouen et autour. Ils sont numérotés sur la carte dans cet ordre.','+ Ajouter un lieu emblématique','#6a1b9a'];
 const NOMS_COULEURS={'#c81f9e':'Rose','#e06d10':'Orange','#1f6fb8':'Bleu','#0f8b8d':'Turquoise','#c0392b':'Rouge','#b88a00':'Ocre','#8d5a2b':'Marron','#4a5a7a':'Gris-bleu'};
@@ -1065,7 +1175,7 @@ VUES.parametres=async m=>{
   const admin=moi.role==='admin';
   const [{parametres:p},{modeles},{organisateurs},{envois}]=await Promise.all([api('parametres'),api('modeles'),api('organisateurs'),api('envois')]);
   const dis=admin?'':'disabled';
-  m.innerHTML=`<h1>Paramètres</h1><div id="cartePart"></div>${admin?'':'<div class="msg info">Seuls les administrateurs peuvent modifier les réglages ci-dessous.</div>'}
+  m.innerHTML=`<h1>Paramètres</h1><div id="cartePart"></div><div id="carteFaq"></div>${admin?'':'<div class="msg info">Seuls les administrateurs peuvent modifier les réglages ci-dessous.</div>'}
   <div class="carte"><h2>Règles de fonctionnement</h2><form id="fp" class="form2">
     <label>Délai d'annulation en ligne (heures avant le début)<input type="number" name="delaiAnnulationHeures" min="0" max="72" value="${p.delaiAnnulationHeures}" ${dis}></label>
     <label>Place libérée à moins de ce délai<select name="modePromotionTardive" ${dis}><option value="automatique" ${p.modePromotionTardive==='automatique'?'selected':''}>Promotion automatique jusqu'au début</option><option value="arret_h4" ${p.modePromotionTardive==='arret_h4'?'selected':''}>Pas de promotion automatique après le délai</option><option value="manuel" ${p.modePromotionTardive==='manuel'?'selected':''}>Toujours manuelle (les organisateurs choisissent)</option></select></label>
@@ -1111,6 +1221,7 @@ VUES.parametres=async m=>{
         fermer();aller('parametres')}catch(err){msg($('#mfmo'),err.message)}};
   });
   gererPartenaires($('#cartePart')).catch(e=>msg($('#cartePart'),e.message));
+  gererFaq($('#carteFaq')).catch(e=>msg($('#carteFaq'),e.message));
   if(!admin)return;
   const bi=$('#bIgnorer');if(bi)bi.onclick=async()=>{if(!await confirmer("Effacer les échecs d'envoi du compteur ? Les messages concernés ne seront pas renvoyés.",'Effacer',false))return;
     try{const r=await api('envois/ignorer-echecs',{method:'POST'});msg($('#me'),`${r.nombre} échec(s) effacé(s) du compteur ✓`,'ok');setTimeout(()=>aller('parametres'),900)}catch(e){msg($('#me'),e.message)}};

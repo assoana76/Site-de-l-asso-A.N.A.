@@ -223,8 +223,6 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
 .tuile{background:#fff;border-radius:18px;padding:18px;box-shadow:0 4px 14px rgba(75,19,111,.08)}
 .tuile h3{margin:0 0 6px;color:var(--violet);font-style:italic;font-weight:900}
 .tuile p{margin:0;color:var(--muted)}
-.membre{text-align:center}
-.membre .av{width:72px;height:72px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-size:30px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--violet2),var(--magenta))}
 .part{display:flex;flex-wrap:wrap;gap:12px}
 .part a{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:#fff;border:2px solid var(--line);font-weight:800;color:var(--violet);text-decoration:none}
 .part a:hover{border-color:var(--magenta)}
@@ -256,18 +254,26 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
 .passee .txt{padding:12px 14px 14px}
 .passee h3{margin:0 0 4px;font-size:17px;line-height:1.2;color:var(--violet);font-weight:800}
 .passee small{display:block;color:var(--muted);font-weight:700}
-.une-presse{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 14px 40px rgba(75,19,111,.16);border:3px solid #FFF34C}
-.une-presse .img{background:#efe9f6;padding:18px;display:flex;align-items:center;justify-content:center}
-.une-presse .img button{border:0;background:none;padding:0;cursor:zoom-in;display:block;width:100%}
-.une-presse .img img{display:block;width:100%;max-height:560px;object-fit:contain;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.18);background:#fff}
-.une-presse .txt{padding:28px clamp(18px,3vw,36px);display:flex;flex-direction:column;gap:12px;justify-content:center}
-.une-presse .med{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;color:var(--muted)}
-.une-presse .med b{background:var(--violet);color:#fff;border-radius:999px;padding:4px 12px;font-size:14px}
-.une-presse .kick{font-weight:900;color:var(--magenta,#CD4AC1);letter-spacing:.03em;text-transform:uppercase;font-size:13px}
-.une-presse h3{margin:0;font-style:italic;font-weight:900;color:var(--violet);font-size:clamp(22px,2.6vw,32px);line-height:1.2}
-.une-presse p{margin:0;font-size:17px}
-.une-presse .act{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
-@media (max-width:760px){.une-presse{grid-template-columns:1fr}.une-presse .img{padding:12px}}
+/* Comment ça marche ? */
+.etapes{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.etape{background:#fff;border-radius:18px;padding:20px;box-shadow:0 4px 14px rgba(75,19,111,.08);display:flex;gap:14px;align-items:flex-start}
+.etape .num{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px;background:linear-gradient(135deg,var(--violet2),var(--magenta))}
+.etape h3{margin:2px 0 6px;color:var(--violet);font-size:19px}
+.etape p{margin:0;color:var(--muted)}
+@media (max-width:760px){.etapes{grid-template-columns:1fr}}
+/* Équipe en une ligne, presse en une ligne */
+.equipe-ligne{display:flex;flex-wrap:wrap;gap:10px}
+.equipe-ligne span{display:inline-flex;align-items:center;gap:9px;background:#fff;border-radius:999px;padding:6px 16px 6px 6px;font-weight:800;font-style:italic;color:var(--violet);box-shadow:0 3px 10px rgba(75,19,111,.08)}
+.equipe-ligne i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:15px;background:linear-gradient(135deg,var(--violet2),var(--magenta))}
+.vu-presse{margin:22px 0 0;background:#fff;border-radius:16px;padding:14px 18px;box-shadow:0 3px 10px rgba(75,19,111,.08);line-height:1.6}
+.vu-presse a{font-weight:800;color:var(--violet)}
+/* Découvrir Rouen */
+.decouvrir{background:linear-gradient(135deg,#fff,var(--lav));padding:26px clamp(18px,3vw,34px)}
+.decouvrir .boutons{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}
+/* Questions fréquentes */
+.faq details{background:#fff;border-radius:14px;padding:14px 18px;margin:0 0 10px;box-shadow:0 3px 10px rgba(75,19,111,.08)}
+.faq summary{cursor:pointer;font-weight:800;color:var(--violet);font-size:17px}
+.faq details p{margin:10px 0 0;white-space:pre-line}
 .passee .nb-photos{display:inline-block;margin-top:6px;background:#f1e9fb;color:var(--violet);font-weight:800;font-size:13px;border-radius:999px;padding:2px 10px}
 .passee .etoiles-p{display:block;color:#b07d00;font-weight:800;font-size:14px;margin-top:4px}
 </style>
@@ -296,23 +302,28 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
     </a>
     <span class="sep"></span>
     <nav class="main" aria-label="Menu principal">
-      <a href="#accueil" class="on">Accueil</a>
+      <div class="dd" id="dd0">
+        <button type="button" aria-expanded="false" aria-controls="ddm0">Sorties</button>
+        <ul id="ddm0">
+          <li><a href="#inscription">Nos prochaines sorties</a></li>
+          <li><a href="#comment">Comment ça marche ?</a></li>
+          <li><a href="/sorties-passees">Nos sorties passées</a></li>
+        </ul>
+      </div>
       <div class="dd" id="dd">
         <button type="button" aria-expanded="false" aria-controls="ddm">L'association</button>
         <ul id="ddm">
           <li><a href="#association">Qui sommes-nous ?</a></li>
           <li><a href="#valeurs">Nos valeurs</a></li>
-          <li><a href="#equipe">L'équipe</a></li>
-          <li><a href="#partenaires">Plateformes et partenaires</a></li>
-          <li><a href="/sorties-passees">Nos sorties passées</a></li>
           <li><a href="/presse">L'ANA dans la presse</a></li>
+          <li><a href="#faq">Questions fréquentes</a></li>
         </ul>
       </div>
       <div class="dd" id="dd2">
-        <button type="button" aria-expanded="false" aria-controls="ddm2">Découvrir</button>
+        <button type="button" aria-expanded="false" aria-controls="ddm2">Découvrir Rouen</button>
         <ul id="ddm2">
           <li><a href="/agglomeration-rouen">L'agglomération de Rouen</a></li>
-          <li><a href="/bons-plans">Les bons plans</a></li>
+          <li><a href="/bons-plans">Les bons plans et la carte</a></li>
         </ul>
       </div>
       <a href="#contact">Contact</a>
@@ -321,16 +332,18 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
     <button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
   </div>
   <div class="wrap drawer" id="drawer">
-    <a href="#accueil">Accueil</a>
+    <a href="#inscription">Sorties</a>
+    <a class="sub" href="#inscription">Nos prochaines sorties</a>
+    <a class="sub" href="#comment">Comment ça marche ?</a>
+    <a class="sub" href="/sorties-passees">Nos sorties passées</a>
     <a href="#association">L'association</a>
     <a class="sub" href="#association">Qui sommes-nous ?</a>
     <a class="sub" href="#valeurs">Nos valeurs</a>
-    <a class="sub" href="#equipe">L'équipe</a>
-    <a class="sub" href="/sorties-passees">Nos sorties passées</a>
     <a class="sub" href="/presse">L'ANA dans la presse</a>
-    <a href="#rouen">Découvrir</a>
+    <a class="sub" href="#faq">Questions fréquentes</a>
+    <a href="/agglomeration-rouen">Découvrir Rouen</a>
     <a class="sub" href="/agglomeration-rouen">L'agglomération de Rouen</a>
-    <a class="sub" href="/bons-plans">Les bons plans</a>
+    <a class="sub" href="/bons-plans">Les bons plans et la carte</a>
     <a href="#contact">Contact</a>
     <a class="btn btn-y" href="#inscription"><svg><use href="#i-cal"/></svg>Inscription</a>
   </div>
@@ -367,7 +380,18 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
     </div>
   </section>
 
-  <section class="sec lav" id="passees" aria-labelledby="t-passees" hidden>
+  <section class="sec lav" id="comment" aria-labelledby="t-comment">
+    <div class="wrap">
+      <h2 class="t" id="t-comment">Comment ça marche ?</h2>
+      <ol class="etapes">
+        <li class="etape"><span class="num" aria-hidden="true">1</span><div><h3>Je choisis une sortie</h3><p>Visites, balades, ateliers, moments conviviaux : chaque sortie indique la date, le lieu, le prix et les places restantes.</p></div></li>
+        <li class="etape"><span class="num" aria-hidden="true">2</span><div><h3>Je m'inscris en ligne</h3><p>Quelques informations suffisent. Vous recevez une confirmation par e-mail, avec un lien pour annuler si besoin.</p></div></li>
+        <li class="etape"><span class="num" aria-hidden="true">3</span><div><h3>Je rejoins le groupe</h3><p>Rendez-vous au lieu indiqué. Avant la sortie, vous pouvez échanger avec les autres inscrits dans la discussion de la sortie.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="passees" aria-labelledby="t-passees" hidden>
     <div class="wrap">
       <div class="sh">
         <h2 id="t-passees">Nos trois dernières sorties passées</h2>
@@ -375,16 +399,6 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
       </div>
       <p class="intro">Envie de vous faire une idée ? Voici les trois dernières sorties que nous avons partagées.</p>
       <div class="passees" id="listePassees"></div>
-    </div>
-  </section>
-
-  <section class="sec" id="presse" aria-labelledby="t-presse" hidden>
-    <div class="wrap">
-      <div class="sh">
-        <h2 id="t-presse">Ils parlent de nous</h2>
-        <a class="link" href="/presse">Tous les articles de presse <svg width="20" height="20"><use href="#i-arr"/></svg></a>
-      </div>
-      <div id="unePresse"></div>
     </div>
   </section>
 
@@ -404,14 +418,15 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
     <div class="wrap">
       <h2 class="t" id="t-asso">Qui sommes-nous ?</h2>
       <p class="intro">L'ANA – Accueil des Nouveaux Arrivants accueille les habitants de l'agglomération de Rouen, nouveaux venus ou non, autour de sorties conviviales, culturelles et de découverte. Notre mission : faciliter les rencontres, créer du lien et faire aimer Rouen et sa région.</p>
-      <h3 class="it" id="equipe" style="font-size:24px;margin:26px 0 14px">L'équipe active</h3>
-      <div class="grille">
-        <div class="tuile membre"><div class="av" aria-hidden="true">L</div><h3>Laura</h3></div>
-        <div class="tuile membre"><div class="av" aria-hidden="true">R</div><h3>Raphaël</h3></div>
-        <div class="tuile membre"><div class="av" aria-hidden="true">N</div><h3>Nelson</h3></div>
-        <div class="tuile membre"><div class="av" aria-hidden="true">N</div><h3>Nicolas</h3></div>
-        <div class="tuile membre"><div class="av" aria-hidden="true">H</div><h3>Hervé</h3></div>
+      <h3 class="it" id="equipe" style="font-size:22px;margin:24px 0 12px">L'équipe active</h3>
+      <div class="equipe-ligne">
+        <span><i aria-hidden="true">L</i>Laura</span>
+        <span><i aria-hidden="true">R</i>Raphaël</span>
+        <span><i aria-hidden="true">N</i>Nelson</span>
+        <span><i aria-hidden="true">N</i>Nicolas</span>
+        <span><i aria-hidden="true">H</i>Hervé</span>
       </div>
+      <p class="vu-presse" id="presse" hidden></p>
       <div id="partenaires">
         <div id="blocPlateformes">
           <h3 class="it" style="font-size:24px;margin:30px 0 6px">Retrouvez-nous sur</h3>
@@ -433,47 +448,22 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
 
   <section class="sec" id="rouen" aria-labelledby="t-rouen">
     <div class="wrap">
-      <h2 class="t" id="t-rouen">Bienvenue à Rouen : découvrez votre nouvelle ville !</h2>
-      <p class="intro">Vous venez de vous installer à Rouen ou dans ses environs ? Vous avez choisi de vivre dans une ville au patrimoine exceptionnel, où histoire, culture, gastronomie et convivialité se rencontrent.</p>
-      <p class="intro">Surnommée la <strong>Ville aux cent clochers</strong>, Rouen possède un charme unique. Son centre historique, ses rues pavées, ses maisons à colombages et ses monuments emblématiques vous invitent à voyager à travers les siècles.</p>
-
-      <h3 class="it" style="font-size:24px;margin:28px 0 14px">Une ville riche en découvertes</h3>
-      <p class="intro" style="margin-bottom:16px">Prenez le temps de découvrir les incontournables de Rouen :</p>
-      <div class="grille">
-        <div class="tuile"><h3>La cathédrale Notre-Dame</h3><p>Un chef-d'œuvre de l'architecture gothique, emblématique de la ville.</p></div>
-        <div class="tuile"><h3>Le Gros-Horloge</h3><p>L'un des monuments les plus célèbres de Rouen, au cœur du centre historique.</p></div>
-        <div class="tuile"><h3>La place du Vieux-Marché</h3><p>Un lieu chargé d'histoire, notamment lié à Jeanne d'Arc.</p></div>
-        <div class="tuile"><h3>Le quartier Saint-Maclou</h3><p>Appréciez ses ruelles pittoresques et son architecture médiévale.</p></div>
-        <div class="tuile"><h3>Les quais de Seine</h3><p>Profitez de promenades, d'espaces de détente et de nombreuses animations.</p></div>
-        <div class="tuile"><h3>Les musées rouennais</h3><p>Découvrez les collections artistiques, historiques et culturelles qui font la richesse du territoire.</p></div>
-      </div>
-
-      <div class="grille" style="margin-top:28px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-        <div class="tuile">
-          <h3>Une ville vivante à explorer toute l'année</h3>
-          <p>Rouen ne se résume pas à son patrimoine historique ! La ville et son agglomération proposent de nombreuses activités : expositions, festivals, marchés, spectacles, restaurants, espaces naturels, activités sportives et événements culturels.</p>
-          <p style="margin-top:10px">Que vous soyez amateur d'histoire, passionné de nature, curieux de gastronomie ou simplement à la recherche de nouvelles expériences, vous trouverez de nombreuses occasions de profiter de votre nouvelle région.</p>
-        </div>
-        <div class="tuile">
-          <h3>Préparez vos découvertes avec l'Office de Tourisme</h3>
-          <p>Pour organiser vos visites, connaître les événements à venir, découvrir les bonnes adresses et trouver des idées de sorties, nous vous invitons à consulter le site officiel de l'Office de Tourisme de Rouen :</p>
-          <p style="margin-top:10px"><a href="https://www.visiterouen.com" rel="noopener" target="_blank"><strong>www.visiterouen.com</strong></a></p>
-          <p style="margin-top:10px">Vous y trouverez de nombreuses informations pratiques pour explorer Rouen et ses alentours.</p>
-        </div>
-      </div>
-
-      <div class="tuile" style="margin-top:28px;background:linear-gradient(135deg,#fff,var(--lav))">
-        <h3 style="font-size:22px">Et si nous découvrions Rouen ensemble ?</h3>
-        <p>À l'ANA – Accueil des Nouveaux Arrivants, nous sommes convaincus que découvrir une ville, c'est aussi rencontrer ceux qui y vivent.</p>
-        <p style="margin-top:10px">C'est pourquoi nous organisons régulièrement des sorties conviviales, culturelles et de découverte afin de favoriser les rencontres, créer des liens et permettre à chacun de s'approprier progressivement son nouveau territoire.</p>
-        <p style="margin-top:10px">Rejoignez-nous pour découvrir Rouen autrement, faire de nouvelles connaissances et partager de bons moments !</p>
-        <p style="margin-top:14px;font-weight:900;font-style:italic;color:var(--violet);font-size:18px">Bienvenue chez vous, bienvenue à Rouen et bienvenue à l'ANA !</p>
-        <p style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px"><a class="btn btn-y" href="#inscription">Voir nos prochaines sorties</a><a class="btn btn-y" href="/agglomeration-rouen">L'agglomération de Rouen</a><a class="btn btn-y" href="/bons-plans">Les bons plans</a></p>
+      <div class="tuile decouvrir">
+        <h2 class="t" id="t-rouen">Découvrir Rouen et son agglomération</h2>
+        <p class="intro">Vous venez de vous installer ? La « Ville aux cent clochers » et ses 71 communes ont beaucoup à offrir : patrimoine, nature, marchés et grands rendez-vous. Nous avons rassemblé l'essentiel pour vous aider à découvrir votre nouvelle région.</p>
+        <p class="boutons"><a class="btn btn-y" href="/agglomeration-rouen">L'agglomération de Rouen</a><a class="btn btn-y" href="/bons-plans">Les bons plans et la carte</a><a class="btn btn-v" href="https://www.visiterouen.com" rel="noopener" target="_blank">Office de Tourisme ↗</a></p>
       </div>
     </div>
   </section>
 
-  <section class="sec lav" id="contact" aria-labelledby="t-contact">
+  <section class="sec lav" id="faq" aria-labelledby="t-faq" hidden>
+    <div class="wrap">
+      <h2 class="t" id="t-faq">Questions fréquentes</h2>
+      <div class="faq" id="listeFaq"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="contact" aria-labelledby="t-contact">
     <div class="wrap">
       <h2 class="t" id="t-contact">Contact</h2>
       <div class="grille">
@@ -772,15 +762,9 @@ async function chargerPresse(){
   try{
     const r=await fetch('/api/articles?rubrique=presse');const a=((await r.json()).articles||[])[0];if(!a)return;
     const dp=a.dateParution?new Date(a.dateParution+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
-    const alt=`Article ${a.media?'de '+a.media:''} : ${a.titre}`;
-    document.getElementById('unePresse').innerHTML=`<article class="une-presse">
-      ${a.photoUrl?`<div class="img"><button type="button" data-loupe="${esc(a.photoUrl)}" data-loupe-alt="${esc(alt)}" aria-label="Agrandir l'article pour le lire"><img src="${esc(a.photoUrl)}" alt="${esc(alt)}" loading="lazy"></button></div>`:''}
-      <div class="txt" ${a.photoUrl?'':'style="grid-column:1/-1"'}><span class="kick">📰 L'ANA dans la presse</span>
-        <div class="med">${a.media?`<b>${esc(a.media)}</b>`:''}${dp?`<span>${esc(dp)}</span>`:''}</div>
-        <h3>${esc(a.titre)}</h3>${a.resume?`<p>${esc(a.resume)}</p>`:''}
-        <div class="act">${a.lien?`<a class="btn btn-y" href="${esc(a.lien)}" rel="noopener" target="_blank">Lire l'article ↗</a>`:''}${a.photoUrl?`<button type="button" class="btn btn-v" data-loupe="${esc(a.photoUrl)}" data-loupe-alt="${esc(alt)}">🔍 Agrandir</button>`:''}<a class="link" href="/presse">Tous les articles</a></div>
-      </div></article>`;
-    document.getElementById('presse').hidden=false;
+    const z=document.getElementById('presse');
+    z.innerHTML=`📰 <strong>Vu dans la presse</strong>${a.media?` : ${esc(a.media)}`:''}${dp?` (${esc(dp)})`:''}, « ${esc(a.titre)} ». ${a.lien?`<a href="${esc(a.lien)}" rel="noopener" target="_blank">Lire l'article ↗</a> · `:''}<a href="/presse">Tous les articles</a>`;
+    z.hidden=false;
   }catch(e){}
 }
 async function chargerPassees(){
@@ -819,6 +803,16 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
         d.partenaires.forEach(function(x){if((x.type||'plateforme')!==c[0]||!/^https?:\/\//.test(x.url))return;var a=document.createElement('a');a.href=x.url;a.rel='noopener';a.target='_blank';a.textContent=x.nom;zone.appendChild(a)});
         bloc.hidden=!zone.children.length;
       });
+    }
+    // Questions fréquentes, gérées dans l'espace organisateurs (Paramètres) : seules celles qui ont une réponse
+    if(d&&Array.isArray(d.faq)){
+      var faq=d.faq.filter(function(x){return x&&x.question&&x.reponse&&String(x.reponse).trim()});
+      var zf=document.getElementById('listeFaq');
+      if(zf&&faq.length){
+        zf.innerHTML='';
+        faq.forEach(function(x){var det=document.createElement('details');var su=document.createElement('summary');su.textContent=x.question;var pr=document.createElement('p');pr.textContent=x.reponse;det.appendChild(su);det.appendChild(pr);zf.appendChild(det)});
+        document.getElementById('faq').hidden=false;
+      }
     }
     if(d&&d.photoAccueilTexte)img.alt=d.photoAccueilTexte;
     var photos=(d&&d.photosAccueil)||[];
@@ -873,6 +867,5 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
   }).catch(fini);
 })();
 </script>
-<script src="/loupe.js"></script>
 </body>
 </html>
