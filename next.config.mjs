@@ -4,6 +4,14 @@
 const PAGES = ['organisateurs', 'evaluation', 'sortie', 'sorties-passees', 'agglomeration-rouen', 'bons-plans', 'article', 'mentions-legales', 'cgu', 'confidentialite', 'installer', 'presse', 'respect'];
 
 const nextConfig = {
+  // Images réduites (vignettes) servies par Vercel à partir des photos du site et de la base
+  images: {
+    localPatterns: [{ pathname: '/api/photos/**' }, { pathname: '/img/**' }],
+    deviceSizes: [640, 828, 1080, 1600],
+    imageSizes: [384],
+    formats: ['image/webp'],
+    minimumCacheTTL: 2678400, // 31 jours : une photo ne change jamais
+  },
   async rewrites() {
     return {
       beforeFiles: [

@@ -92,12 +92,16 @@ const dateP=d=>d?new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeri
 const liste=document.getElementById('liste');
 (async()=>{
   let articles=[];
+/* Images réduites par Vercel (Next.js) : beaucoup plus légères que la photo d'origine.
+   Si la version réduite ne vient pas, on retombe sur la photo d'origine. */
+const vignette=(u,w)=>{u=String(u||'');if(u.startsWith('img/'))u='/'+u;return /^\/(api\/photos|img)\//.test(u)?`/_next/image?url=${encodeURIComponent(u)}&w=${w}&q=72`:u};
+const imgReduite=(u,w,attrs='')=>`<img src="${esc(vignette(u,w))}" data-orig="${esc(u)}" onerror="if(this.dataset.orig&&this.src.indexOf('/_next/image')>-1){this.src=this.dataset.orig}" decoding="async" ${attrs}>`;
   try{const r=await fetch('/api/articles?rubrique=presse');articles=(await r.json()).articles||[]}catch(e){}
   if(!articles.length){liste.innerHTML='<div class="vide">Aucun article de presse pour le moment.</div>';return}
   liste.innerHTML=articles.map((a,i)=>{
     const alt=`Article ${a.media?'de '+a.media:''} : ${a.titre}`;
     return `<article class="coupure ${i===0?'une':''}" id="a-${esc(a.id)}">
-      ${a.photoUrl?`<div class="image"><button type="button" data-loupe="${esc(a.photoUrl)}" data-loupe-alt="${esc(alt)}" aria-label="Agrandir l'article pour le lire"><img src="${esc(a.photoUrl)}" alt="${esc(alt)}" ${i>1?'loading="lazy"':''}></button><button type="button" class="agrandir" data-loupe="${esc(a.photoUrl)}" data-loupe-alt="${esc(alt)}">🔍 Agrandir</button></div>`:''}
+      ${a.photoUrl?`<div class="image"><button type="button" data-loupe="${esc(a.photoUrl)}" data-loupe-alt="${esc(alt)}" aria-label="Agrandir l'article pour le lire">${imgReduite(a.photoUrl,i===0?1080:828,`alt="${esc(alt)}" ${i>1?'loading="lazy"':''}`)}</button><button type="button" class="agrandir" data-loupe="${esc(a.photoUrl)}" data-loupe-alt="${esc(alt)}">🔍 Agrandir</button></div>`:''}
       <div class="texte" ${a.photoUrl?'':'style="grid-column:1/-1"'}>
         ${i===0?'<span class="badge">📰 Dernière parution</span>':''}
         <div class="media">${a.media?`<b>${esc(a.media)}</b>`:''}${a.dateParution?`<span>${esc(dateP(a.dateParution))}</span>`:''}</div>

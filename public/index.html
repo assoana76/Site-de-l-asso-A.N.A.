@@ -586,7 +586,7 @@ function render(){
   const list=sorties;
   $('#cards').innerHTML=list.length?list.map(s=>{const e=etat(s);return `
   <article class="card" id="c-${esc(s.id)}">
-    <div class="im"><img src="${esc(s.img)}" alt="${esc(s.titre)}"><span class="tag"><svg><use href="#${s.icone}"/></svg>${esc(s.type)}</span></div>
+    <div class="im">${imgReduite(s.img,828,`alt="${esc(s.titre)}"`)}<span class="tag"><svg><use href="#${s.icone}"/></svg>${esc(s.type)}</span></div>
     <div class="bd">
       <h3>${esc(s.titre)}</h3>
       <div class="meta"><svg><use href="#i-cal"/></svg>${esc(s.dateTexte)} · ${esc(s.heureTexte)}</div>
@@ -761,6 +761,10 @@ window.addEventListener('hashchange',lienDirect);
     if(s){document.getElementById('c-'+s.id)?.scrollIntoView({block:'center'});mes[s.id]?gerer(s):s.etat!=='complete'&&formulaire(s)}}
 })();
 /* Dernier article de presse, mis en avant sur l'accueil */
+/* Images réduites par Vercel (Next.js) : beaucoup plus légères que la photo d'origine.
+   Si la version réduite ne vient pas, on retombe sur la photo d'origine. */
+const vignette=(u,w)=>{u=String(u||'');if(u.startsWith('img/'))u='/'+u;return /^\/(api\/photos|img)\//.test(u)?`/_next/image?url=${encodeURIComponent(u)}&w=${w}&q=72`:u};
+const imgReduite=(u,w,attrs='')=>`<img src="${esc(vignette(u,w))}" data-orig="${esc(u)}" onerror="if(this.dataset.orig&&this.src.indexOf('/_next/image')>-1){this.src=this.dataset.orig}" decoding="async" ${attrs}>`;
 async function chargerPresse(){
   try{
     const r=await fetch('/api/articles?rubrique=presse');const a=((await r.json()).articles||[])[0];if(!a)return;
@@ -774,7 +778,7 @@ async function chargerPassees(){
   try{
     const {sorties:ps}=await api(API+'/sorties/passees');if(!ps.length)return;
     $('#listePassees').innerHTML=ps.slice(0,3).map(s=>`<a class="passee" href="/sortie?id=${encodeURIComponent(s.id)}">
-      <img src="${esc(s.photoUrl||'img/hero.jpg')}" alt="" loading="lazy"><div class="txt"><h3>${esc(s.titre)}</h3><small>${esc(s.dateTexte)} · ${esc(s.lieu)}</small>
+      ${imgReduite(s.photoUrl||'/img/hero.jpg',640,'alt="" loading="lazy"')}<div class="txt"><h3>${esc(s.titre)}</h3><small>${esc(s.dateTexte)} · ${esc(s.lieu)}</small>
       ${s.avis.nombre?`<span class="etoiles-p">★ ${String(s.avis.moyenne).replace('.',',')} / 5 <span style="color:var(--muted);font-weight:600">(${s.avis.nombre} avis)</span></span>`:''}${(s.album||[]).length?`<span class="nb-photos">📷 ${s.album.length} photo${s.album.length>1?'s':''}</span>`:''}</div></a>`).join('');
     $('#passees').hidden=false;
   }catch(e){}
