@@ -316,7 +316,55 @@ VUES.sorties=async m=>{
   m.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>aller('inscrits',b.dataset.ins));
   m.querySelectorAll('[data-alb]').forEach(b=>b.onclick=()=>gererAlbum(j.sorties.find(s=>s.id===b.dataset.alb),()=>aller('sorties')));
   m.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>supprimerSortieUI(j.sorties.find(s=>s.id===b.dataset.sup),$('#msgListe')));
+  const zp=document.createElement('div');m.appendChild(zp);listeProjets(zp,j.parametres);
 };
+/* ===== Sorties en projet : pas encore de date ; « Transformer en sortie » quand la date est fixée ===== */
+async function listeProjets(z,param){
+  z.innerHTML='<div class="carte"><p class="muet">Chargement des sorties en projet…</p></div>';
+  let projets;try{projets=(await api('projets')).projets}catch(e){z.innerHTML=`<div class="carte"><div class="msg err">${esc(e.message)}</div></div>`;return}
+  z.innerHTML=`<div class="carte"><div class="ligne esp"><h2 style="margin:0">Sorties en projet <span class="muet" style="font-size:15px">(pas encore de date)</span></h2><button class="btn p" id="nouvProjet">+ Nouvelle sortie en projet</button></div>
+    <p class="muet">Une sortie en projet publiée apparaît sur la page d'accueil, dans « Bientôt à l'ANA », sans inscription possible. Quand la date est fixée, cliquez sur « Transformer en sortie » : le formulaire de sortie s'ouvre déjà rempli, il ne reste qu'à ajouter la date et les détails.</p>
+    ${projets.length?`<div class="tab-scroll"><table><tr><th>Projet</th><th>Période envisagée</th><th>État</th><th></th></tr>
+    ${projets.map((x,k)=>`<tr><td>${x.photoUrl?`<img src="${esc(x.photoUrl)}" alt="" style="width:56px;height:40px;object-fit:cover;border-radius:6px;float:left;margin-right:10px">`:''}<strong>${esc(x.titre)}</strong><div class="muet">${esc(x.categorie)}${x.lieu?' · '+esc(x.lieu):''}</div></td><td>${esc(x.periode||'–')}</td>
+      <td>${x.publie?'<span class="badge ok">Publiée</span>':'<span class="badge gris">Brouillon</span>'}</td>
+      <td class="ligne"><button class="btn j" data-transf="${esc(x.id)}">Transformer en sortie</button><button class="btn p" data-modp="${esc(x.id)}">Modifier</button><button class="btn p l" data-pmv="${k}" data-vers="${k-1}" ${k===0?'disabled':''} title="Monter">▲</button><button class="btn p l" data-pmv="${k}" data-vers="${k+1}" ${k===projets.length-1?'disabled':''} title="Descendre">▼</button><button class="btn p r" data-supp="${esc(x.id)}">Supprimer</button></td></tr>`).join('')}</table></div>`:'<p class="muet">Aucune sortie en projet pour le moment.</p>'}
+    <div id="msgProjets"></div></div>`;
+  $('#nouvProjet').onclick=()=>formProjet(null);
+  z.querySelectorAll('[data-modp]').forEach(b=>b.onclick=()=>formProjet(projets.find(x=>x.id===b.dataset.modp)));
+  z.querySelectorAll('[data-transf]').forEach(b=>b.onclick=()=>{const x=projets.find(y=>y.id===b.dataset.transf);
+    formSortie(null,param,{titre:x.titre,categorie:x.categorie,description:x.description,lieu:x.lieu,photoUrl:x.photoUrl,places:param.placesParDefaut,attenteMax:param.attenteParDefaut,questionsFacultatives:[]},{projet:x})});
+  z.querySelectorAll('[data-pmv]').forEach(b=>b.onclick=async()=>{const k=+b.dataset.pmv,n=+b.dataset.vers;[projets[k],projets[n]]=[projets[n],projets[k]];
+    try{await api('projets-ordre',{method:'PUT',body:{ids:projets.map(x=>x.id)}});listeProjets(z,param)}catch(e){msg($('#msgProjets'),e.message)}});
+  z.querySelectorAll('[data-supp]').forEach(b=>b.onclick=async()=>{const x=projets.find(y=>y.id===b.dataset.supp);if(!confirm(`Supprimer le projet « ${x.titre} » ?`))return;
+    try{await api('projets/'+encodeURIComponent(x.id),{method:'DELETE',body:{raison:'supprime'}});listeProjets(z,param)}catch(e){msg($('#msgProjets'),e.message)}});
+}
+function formProjet(x){
+  const m=$('#vue');const v=x||{titre:'',categorie:'',description:'',lieu:'',periode:'',photoUrl:'',publie:false};
+  m.innerHTML=`<button class="btn p l" id="retourP">← Retour aux sorties</button>
+  <div class="carte"><h1>${x?'Modifier la sortie en projet':'Nouvelle sortie en projet'}</h1>
+  <p class="muet">Pas encore de date : la sortie sera présentée dans « Bientôt à l'ANA » sur la page d'accueil, sans inscription. Vous ajouterez la date et les détails en la transformant en sortie.</p>
+  <form id="fp" class="form2">
+    <label class="w">Titre *<input type="text" name="titre" maxlength="120" required value="${esc(v.titre)}" placeholder="Ex. : Visite de l'abbaye de Jumièges"><span class="muet" style="font-weight:400;font-size:13px">Une majuscule au début seulement, sans émoji ni point d'exclamation.</span></label>
+    <label>Catégorie<input type="text" name="categorie" maxlength="60" value="${esc(v.categorie)}" placeholder="Ex. : Visite culturelle"></label>
+    <label>Période envisagée<input type="text" name="periode" maxlength="80" value="${esc(v.periode)}" placeholder="Ex. : Au printemps, Courant mars…"></label>
+    <label class="w">Lieu (si vous le connaissez)<input type="text" name="lieu" maxlength="200" value="${esc(v.lieu)}"></label>
+    <label class="w">Description<textarea name="description" rows="6" maxlength="5000">${esc(v.description)}</textarea></label>
+    <div class="w"><strong>Photo</strong>
+      ${v.photoUrl?`<img class="photo-apercu" id="apercuP" src="${esc(v.photoUrl)}" alt="">`:'<img class="photo-apercu cache" id="apercuP" alt="">'}
+      <div class="ligne"><label class="btn p btn-fichier">📷 ${v.photoUrl?'Changer la photo':'Choisir une photo'}<input type="file" id="fichierP" accept="image/jpeg,image/png,image/webp"></label><span class="muet" id="msgPhotoP"></span></div>
+      <input type="hidden" name="photoUrl" value="${esc(v.photoUrl)}"></div>
+    <label class="chk w"><input type="checkbox" name="publie" ${v.publie?'checked':''}> <span><strong>Publiée</strong> : visible sur la page d'accueil, dans « Bientôt à l'ANA »</span></label>
+    <div class="w" id="msgP"></div>
+    <div class="w ligne"><button class="btn j" type="submit">Enregistrer</button></div>
+  </form></div>`;
+  $('#retourP').onclick=()=>aller('sorties');
+  $('#fichierP').onchange=async e=>{const f=e.target.files[0];if(!f)return;const mp=$('#msgPhotoP');mp.textContent='Envoi de la photo…';
+    try{const r=await api('photos',{method:'POST',body:{dataUrl:await reduirePhoto(f)}});$('#fp').photoUrl.value=r.url;const a=$('#apercuP');a.src=r.url;a.classList.remove('cache');mp.textContent='Photo enregistrée ✓'}catch(err){mp.textContent=err.message}finally{e.target.value=''}};
+  $('#fp').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');b.disabled=true;
+    const corps={titre:f.titre.value,categorie:f.categorie.value,periode:f.periode.value,lieu:f.lieu.value,description:f.description.value,photoUrl:f.photoUrl.value,publie:f.publie.checked};
+    try{if(x)await api('projets/'+encodeURIComponent(x.id),{method:'PUT',body:corps});else await api('projets',{method:'POST',body:corps});aller('sorties')}
+    catch(err){msg($('#msgP'),err.message)}finally{b.disabled=false}};
+}
 function ecrireAuxInscritsUI(s){
   if(!s)return;
   const quand=new Date(s.debut).toLocaleString('fr-FR',{timeZone:'Europe/Paris',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
@@ -345,14 +393,14 @@ L'équipe de l'ANA</textarea></label>
       b.textContent='Envoyé';f.querySelectorAll('input,textarea,select').forEach(x=>x.disabled=true)}
     catch(err){b.disabled=false;msg($('#mEcr'),err.message)}};
 }
-function formSortie(s,p,modele){
+function formSortie(s,p,modele,opts={}){
   const m=$('#vue');
   // Dupliquer : on reprend tout sauf la date ; la copie part en brouillon
   const v=s||(modele?{titre:modele.titre,categorie:modele.categorie||'',description:modele.description||'',lieu:modele.lieu||'',debutSaisie:'',photoUrl:modele.photoUrl||'',consignes:modele.consignes||'',prix:modele.prix||'',places:modele.places,attenteMax:modele.attenteMax,publiee:false,questionsFacultatives:[...(modele.questionsFacultatives||[])]}
     :{titre:'',categorie:'',description:'',lieu:'',debutSaisie:'',photoUrl:'',consignes:'',prix:'',places:p.placesParDefaut,attenteMax:p.attenteParDefaut,publiee:false,questionsFacultatives:[]});
   m.innerHTML=`<p><button class="btn l p" id="retour">← Retour aux sorties</button></p>
-  <div class="carte"><h1>${s?'Modifier la sortie':modele?'Nouvelle sortie (copie)':'Nouvelle sortie'}</h1>
-  ${modele?`<div class="msg info">Copie de « ${esc(modele.titre)} » : choisissez la nouvelle date, vérifiez le reste, puis enregistrez. La copie est créée en brouillon ; les inscrits, photos de l'album et avis ne sont pas repris.</div>`:''}
+  <div class="carte"><h1>${s?'Modifier la sortie':opts.projet?'Nouvelle sortie (à partir d\u2019un projet)':modele?'Nouvelle sortie (copie)':'Nouvelle sortie'}</h1>
+  ${opts.projet?`<div class="msg info">Sortie en projet « ${esc(opts.projet.titre)} » : ajoutez la date, les places, le prix et les consignes, puis enregistrez. Le projet sera alors retiré de la liste des projets et de la rubrique « Bientôt à l'ANA ». Cochez « Publier » pour ouvrir les inscriptions.</div>`:modele?`<div class="msg info">Copie de « ${esc(modele.titre)} » : choisissez la nouvelle date, vérifiez le reste, puis enregistrez. La copie est créée en brouillon ; les inscrits, photos de l'album et avis ne sont pas repris.</div>`:''}
   <form id="fs" class="form2">
     <label class="w">Titre *<input type="text" name="titre" maxlength="120" required value="${esc(v.titre)}" placeholder="Ex. : Visite du Gros-Horloge"><span class="muet" style="font-weight:400;font-size:13px">Pour une liste lisible : une majuscule au début seulement, sans émoji ni point d'exclamation.</span></label>
     <label>Catégorie<input type="text" name="categorie" maxlength="60" list="cats" value="${esc(v.categorie)}" placeholder="Sortie conviviale, Visite culturelle…"></label>
@@ -390,7 +438,9 @@ function formSortie(s,p,modele){
     const corps={titre:f.titre.value,categorie:f.categorie.value,description:f.description.value,lieu:f.lieu.value,debut:f.debut.value,photoUrl:f.photoUrl.value,consignes:f.consignes.value,prix:f.prix.value,places:+f.places.value,attenteMax:+f.attenteMax.value,publiee:f.publiee.checked,questionsFacultatives:[...f.querySelectorAll('[name=q]:checked')].map(x=>x.value)};
     try{
       if(s){const r=await api('sorties/'+encodeURIComponent(s.id),{method:'PATCH',body:corps});msg($('#msgS'),r.avertissement||'Sortie enregistrée ✓',r.avertissement?'info':'ok')}
-      else{await api('sorties',{method:'POST',body:corps});aller('sorties')}
+      else{await api('sorties',{method:'POST',body:corps});
+        if(opts.projet)await api('projets/'+encodeURIComponent(opts.projet.id),{method:'DELETE',body:{raison:'transforme'}}).catch(()=>{});
+        aller('sorties')}
     }catch(err){msg($('#msgS'),err.message)}finally{b.disabled=false}
   };
   if(s)$('#suppr').onclick=()=>supprimerSortieUI(s,$('#msgS'));

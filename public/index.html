@@ -254,6 +254,11 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
 .passee img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:var(--lav)}
 .passee .txt{padding:12px 14px 14px}
 .passee h3{margin:0 0 4px;font-size:17px;line-height:1.2;color:var(--violet);font-weight:800}
+#listeBientot{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.projet{cursor:default}
+.projet:hover{transform:none}
+.projet .quand{display:inline-block;margin:0 0 6px;background:var(--lav);color:var(--violet);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800}
+.projet p{margin:4px 0 0;color:var(--muted);font-size:14.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .passee small{display:block;color:var(--muted);font-weight:700}
 /* Comment ça marche ? */
 .etapes{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -380,6 +385,14 @@ footer .top{position:absolute;top:-1px;left:0;width:100%;height:56px}
       <p class="proto" id="mode"></p>
       <div class="avis" id="avis" hidden></div>
       <p class="note" style="margin-top:18px">Vous avez découvert une sortie sur les réseaux sociaux ou sur une autre plateforme ? <strong>Finalisez votre inscription ici</strong> : c'est elle qui réserve votre place.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="bientot" aria-labelledby="t-bientot" hidden style="padding-top:0">
+    <div class="wrap">
+      <h2 class="t" id="t-bientot" style="font-size:clamp(24px,3vw,32px)">Bientôt à l'ANA</h2>
+      <p class="intro">Ces sorties sont en préparation : les dates ne sont pas encore fixées. Elles apparaîtront dans « Nos prochaines sorties » dès que les inscriptions seront ouvertes.</p>
+      <div class="passees" id="listeBientot"></div>
     </div>
   </section>
 
@@ -752,7 +765,7 @@ window.addEventListener('hashchange',lienDirect);
 /* ===== Démarrage ===== */
 (async()=>{
   // Ces deux blocs ne dépendent de rien : ils se chargent en même temps que les sorties
-  chargerAvis();chargerPassees();chargerPresse();
+  chargerAvis();chargerPassees();chargerPresse();chargerBientot();
   try{await chargerSorties();$('#mode').textContent=''}
   catch(e){console.error(e);$('#mode').textContent="Les sorties n'ont pas pu être chargées. Rechargez la page dans un instant."}
   render();await chargerMes();await lienDirect();
@@ -772,6 +785,15 @@ async function chargerPresse(){
     const z=document.getElementById('presse');
     z.innerHTML=`📰 <strong>Vu dans la presse</strong>${a.media?` : ${esc(a.media)}`:''}${dp?` (${esc(dp)})`:''}, « ${esc(a.titre)} ». ${a.lien?`<a href="${esc(a.lien)}" rel="noopener" target="_blank">Lire l'article ↗</a> · `:''}<a href="/presse">Tous les articles</a>`;
     z.hidden=false;
+  }catch(e){}
+}
+/* Sorties en projet (pas encore de date), gérées dans l'espace organisateurs */
+async function chargerBientot(){
+  try{
+    const r=await fetch('/api/projets');const ps=(await r.json()).projets||[];if(!ps.length)return;
+    document.getElementById('listeBientot').innerHTML=ps.slice(0,6).map(x=>`<div class="passee projet">
+      ${imgReduite(x.photoUrl||'/img/hero.jpg',640,'alt="" loading="lazy"')}<div class="txt"><span class="quand">📅 ${x.periode?esc(x.periode):'Date à venir'}</span><h3>${esc(x.titre)}</h3>${x.lieu?`<small>${esc(x.lieu)}</small>`:''}${x.description?`<p>${esc(x.description)}</p>`:''}</div></div>`).join('');
+    document.getElementById('bientot').hidden=false;
   }catch(e){}
 }
 async function chargerPassees(){

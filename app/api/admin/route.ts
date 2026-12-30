@@ -34,6 +34,7 @@ import { lireReglagesSite, modifierReglagesSite, MAX_FAQ, MAX_PARTENAIRES, MAX_P
 import { chercherAdresse, COULEURS_RUBRIQUES, corrigerPosition, dansLaZone, lireCarte, MAX_LIEUX, MAX_RUBRIQUES, modifierLieux, oublierPosition, placerSortiesManquantes, sortiesSurLaCarte } from '@/lib/carte';
 import { ipClient, verifierLimite } from '@/lib/securite';
 import { statistiquesActivite } from '@/lib/statistiques';
+import { enregistrerProjet, ErreurProjet, listerProjets, ordonnerProjets, retirerProjet } from '@/lib/projets';
 import {
   creerSortie,
   ErreurSortie,
@@ -85,6 +86,11 @@ const AUTORISE_MEMBRE = new Set([
   'GET sorties',
   'POST sorties',
   'GET sorties/:id',
+  'GET projets',
+  'POST projets',
+  'PUT projets/:id',
+  'DELETE projets/:id',
+  'PUT projets-ordre',
   'PATCH sorties/:id',
   'DELETE sorties/:id',
   'PUT sorties/:id/album',
@@ -121,6 +127,21 @@ function sansTelephone<T extends { telephone?: string }>(x: T, visible: boolean)
 
 /* ---------- Schémas de validation ---------- */
 const texte = (max: number) => z.string().trim().max(max);
+
+const SCHEMA_PROJET = z.object({
+  titre: texte(120).min(3, 'Titre trop court'),
+  categorie: texte(60).default(''),
+  description: texte(5000).default(''),
+  lieu: texte(200).default(''),
+  periode: texte(80).default(''),
+  photoUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((u) => !u || u.startsWith('/') || u.startsWith('https://'), 'Adresse de photo invalide')
+    .default(''),
+  publie: z.boolean().default(false),
+});
 const ID_QUESTIONS = ['qualitePrix', 'duree', 'difficulte', 'connu', 'similaire', 'souhaits', 'remarques'] as const;
 
 const schemaSortie = z.object({
@@ -764,6 +785,37 @@ const routes: Route[] = [
     },
   },
 
+  // --- Sorties en projet (pas encore de date) ---
+  { methode: 'GET', motif: 'projets', f: async () => json({ projets: await listerProjets() }) },
+  {
+    methode: 'POST',
+    motif: 'projets',
+    f: async (c) => json({ projet: await enregistrerProjet(await lireCorps(c, SCHEMA_PROJET), c.org.uid) }, 201),
+  },
+  {
+    methode: 'PUT',
+    motif: 'projets/:id',
+    f: async (c) => json({ projet: await enregistrerProjet({ ...(await lireCorps(c, SCHEMA_PROJET)), id: c.p[0] }, c.org.uid) }),
+  },
+  {
+    methode: 'DELETE',
+    motif: 'projets/:id',
+    f: async (c) => {
+      const d = await lireCorps(c, z.object({ raison: z.enum(['supprime', 'transforme']).default('supprime') }));
+      await retirerProjet(c.p[0], c.org.uid, d.raison);
+      return json({ ok: true });
+    },
+  },
+  {
+    methode: 'PUT',
+    motif: 'projets-ordre',
+    f: async (c) => {
+      const d = await lireCorps(c, z.object({ ids: z.array(z.string().max(40)).max(50) }));
+      await ordonnerProjets(d.ids, c.org.uid);
+      return json({ ok: true });
+    },
+  },
+
   // --- Statistiques et « à faire » (Vue d'ensemble) ---
   { methode: 'GET', motif: 'statistiques', f: async () => json(await statistiquesActivite()) },
 
@@ -1142,7 +1194,7 @@ async function traiter(req: Request) {
     if (e instanceof ErreurAcces) return json({ erreur: e.message }, e.status);
     if (e instanceof ErreurDiscussion) return json({ erreur: e.message }, e.status);
     if (e instanceof ErreurSauvegarde) return json({ erreur: e.message }, 400);
-    if (e instanceof ErreurSortie || e instanceof ErreurSuivi || e instanceof ErreurAnnulation || e instanceof ErreurPhoto || e instanceof ErreurEvaluation) {
+    if (e instanceof ErreurSortie || e instanceof ErreurSuivi || e instanceof ErreurAnnulation || e instanceof ErreurPhoto || e instanceof ErreurEvaluation || e instanceof ErreurProjet) {
       return json({ erreur: e.message }, 400);
     }
     console.error(`[admin ${req.method} ${chemin}]`, e);
