@@ -7,6 +7,7 @@ import {
   creerOrganisateur,
   DUREE_SESSION_MS,
   envoyerLienMotDePasse,
+  envoyerMotDePasseProvisoire,
   ErreurAcces,
   exigerOrganisateur,
   modifierOrganisateur,
@@ -1004,6 +1005,15 @@ const routes: Route[] = [
     admin: true,
     f: async ({ p, org }) => {
       await supprimerOrganisateur(org, p[0]);
+      return json({ ok: true });
+    },
+  },
+  {
+    methode: 'POST',
+    motif: 'organisateurs/:uid/mot-de-passe-provisoire',
+    admin: true,
+    f: async ({ p, org }) => {
+      await envoyerMotDePasseProvisoire(org, p[0]);
       return json({ ok: true });
     },
   },

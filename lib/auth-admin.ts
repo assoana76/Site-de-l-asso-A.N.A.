@@ -2,6 +2,7 @@ import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { Timestamp } from 'firebase-admin/firestore';
 import { auth, db } from './firebase-admin';
+import { envoyerEmail, h, mise_en_page } from './email';
 import { journaliser } from './journal';
 import { COLLECTIONS, type Organisateur, type Role } from './modele';
 
@@ -185,6 +186,57 @@ export async function creerOrganisateur(
   await envoyerLienMotDePasse(email);
   await journaliser(par.uid, 'creation_compte', `organisateurs/${uid}`, { email, role: d.role });
   return uid;
+}
+
+/** Alphabet sans caractères ambigus (0/O, 1/l/I) pour un mot de passe lisible dans un e-mail. */
+const ALPHABET_PROVISOIRE = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+function motDePasseProvisoire(longueur = 12): string {
+  let resultat = '';
+  while (resultat.length < longueur) {
+    for (const octet of randomBytes(32)) {
+      // 56 caractères : on ignore les octets au-delà de 223 pour éviter tout biais
+      if (octet < 224 && resultat.length < longueur) resultat += ALPHABET_PROVISOIRE[octet % ALPHABET_PROVISOIRE.length];
+    }
+  }
+  return resultat;
+}
+
+/**
+ * Renvoie un mot de passe provisoire à un organisateur (administrateur seulement).
+ * - L'e-mail part d'abord : si l'envoi échoue, l'ancien mot de passe reste valable.
+ * - L'ancien mot de passe ne fonctionne plus, et les sessions ouvertes sont fermées.
+ * - Le mot de passe n'est jamais affiché dans l'espace organisateurs ni inscrit au journal.
+ */
+export async function envoyerMotDePasseProvisoire(par: OrganisateurConnecte, uid: string): Promise<void> {
+  if (uid === par.uid) throw new ErreurAcces(403, 'Pour changer votre propre mot de passe, utilisez « Mot de passe oublié ? ».');
+  const doc = await db().collection(COLLECTIONS.organisateurs).doc(uid).get();
+  const o = doc.data() as (Organisateur & { supprime?: boolean }) | undefined;
+  if (!o || o.supprime) throw new ErreurAcces(403, 'Compte introuvable.');
+  if (!o.actif) throw new ErreurAcces(403, 'Ce compte est révoqué. Réactivez-le avant de renvoyer un mot de passe.');
+  if (!o.email) throw new ErreurAcces(403, 'Aucune adresse e-mail enregistrée pour ce compte.');
+
+  const provisoire = motDePasseProvisoire();
+  const site = process.env.SITE_URL || 'https://www.asso-ana.fr';
+  await envoyerEmail({
+    a: o.email,
+    nom: o.prenom,
+    sujet: 'Votre mot de passe provisoire – espace organisateurs A.N.A.',
+    html: mise_en_page(
+      'Votre mot de passe provisoire',
+      `<p>Bonjour ${h(o.prenom)},</p>
+<p>Voici votre nouveau mot de passe provisoire pour l'espace organisateurs :</p>
+<p style="font-size:20px;font-weight:bold;letter-spacing:1px;font-family:monospace;background:#f5f0fd;padding:12px 16px;border-radius:8px">${h(provisoire)}</p>
+<p>Identifiant : <strong>${h(o.email)}</strong></p>
+<p><a href="${h(site)}/organisateurs" style="color:#9457E2;font-weight:bold">Ouvrir l'espace organisateurs</a></p>
+<p>Une fois connecté(e), choisissez un mot de passe personnel : sur la page de connexion, cliquez sur « Mot de passe oublié ? ». Le lien reçu vous permettra de le remplacer.</p>
+<p>Si vous n'êtes pas à l'origine de cette demande, prévenez un administrateur.</p>`,
+    ),
+    texte: `Bonjour ${o.prenom},\n\nVoici votre nouveau mot de passe provisoire pour l'espace organisateurs : ${provisoire}\nIdentifiant : ${o.email}\nEspace : ${site}/organisateurs\n\nUne fois connecté(e), choisissez un mot de passe personnel avec « Mot de passe oublié ? ».\nSi vous n'êtes pas à l'origine de cette demande, prévenez un administrateur.`,
+  });
+  await auth().updateUser(uid, { password: provisoire, disabled: false });
+  await auth().revokeRefreshTokens(uid);
+  await journaliser(par.uid, 'mot_de_passe_provisoire', `organisateurs/${uid}`, { email: o.email });
 }
 
 export async function modifierOrganisateur(
